@@ -1,0 +1,12 @@
+{
+ "fetched": 40113,
+ "generated": "2026-11-28T17:30:42+00:00",
+ "kept": 23850,
+ "reject_duplicate_content": 500,
+ "reject_kcal_inconsistent": 325,
+ "reject_missing_macros": 9399,
+ "reject_no_name": 6006,
+ "reject_out_of_range": 33,
+ "source": "csv_export",
+ "source_count_poland": 40113
+}

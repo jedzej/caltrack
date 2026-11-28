@@ -1,0 +1,111 @@
+// Run: node tests/merge.test.mjs
+// Extracts the pure-helper block from src/template.html and tests mergeStates & friends.
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
+const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
+assert.ok(m, 'pure block not found');
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForHour, addDays };')();
+const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForHour, addDays } = lib;
+
+let passed = 0;
+const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
+const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
+const st = (entries, settingsAt = 0, goals = { kcal: 2000, p: 120, f: 65, c: 230 }, dev = 'A') => ({ ...defaultState(dev), entries, settings: { goals, blindMode: false, driveClientId: '', updatedAt: settingsAt } });
+
+test('union of ids', () => {
+  const r = mergeStates(st([entry('a', 1)]), st([entry('b', 1)], 0, undefined, 'B'));
+  assert.deepEqual(r.entries.map(e => e.id).sort(), ['a', 'b']);
+  assert.equal(r.deviceId, 'A');
+});
+test('last writer wins by updatedAt (both directions)', () => {
+  const older = st([entry('a', 1, { grams: 50 })]), newer = st([entry('a', 5, { grams: 250 })]);
+  assert.equal(mergeStates(older, newer).entries[0].grams, 250);
+  assert.equal(mergeStates(newer, older).entries[0].grams, 250);
+});
+test('tombstone wins when newer, and on a tie', () => {
+  const live = st([entry('a', 3)]), dead = st([entry('a', 4, { deleted: true })]);
+  assert.equal(mergeStates(live, dead).entries[0].deleted, true);
+  assert.equal(mergeStates(dead, live).entries[0].deleted, true);
+  const tieDead = st([entry('a', 3, { deleted: true })]);
+  assert.equal(mergeStates(live, tieDead).entries[0].deleted, true);
+  assert.equal(mergeStates(tieDead, live).entries[0].deleted, true);
+});
+test('edit after delete resurrects (newer wins)', () => {
+  const dead = st([entry('a', 4, { deleted: true })]), edited = st([entry('a', 9, { grams: 70 })]);
+  const r = mergeStates(dead, edited).entries[0];
+  assert.equal(r.deleted, false); assert.equal(r.grams, 70);
+});
+test('settings by settings.updatedAt', () => {
+  const a = st([], 10, { kcal: 1800, p: 1, f: 1, c: 1 }), b = st([], 20, { kcal: 2500, p: 2, f: 2, c: 2 });
+  assert.equal(mergeStates(a, b).settings.goals.kcal, 2500);
+  assert.equal(mergeStates(b, a).settings.goals.kcal, 2500);
+});
+test('custom products merged like entries', () => {
+  const a = { ...st([]), customProducts: [{ id: 'x', name: 'Stary', kcal: 1, p: 0, f: 0, c: 0, updatedAt: 1, deleted: false }] };
+  const b = { ...st([]), customProducts: [{ id: 'x', name: 'Nowy', kcal: 2, p: 0, f: 0, c: 0, updatedAt: 2, deleted: false }, { id: 'y', name: 'Y', kcal: 3, p: 0, f: 0, c: 0, updatedAt: 1, deleted: false }] };
+  const r = mergeStates(a, b);
+  assert.equal(r.customProducts.length, 2);
+  assert.equal(r.customProducts.find(p => p.id === 'x').name, 'Nowy');
+});
+test('pure: inputs not mutated, idempotent, commutative on records', () => {
+  const a = st([entry('a', 1), entry('c', 7, { deleted: true })]), b = st([entry('a', 2, { grams: 9 }), entry('b', 1)]);
+  const ja = JSON.stringify(a), jb = JSON.stringify(b);
+  const ab = mergeStates(a, b), ba = mergeStates(b, a);
+  assert.equal(JSON.stringify(a), ja); assert.equal(JSON.stringify(b), jb);
+  assert.deepEqual(ab.entries, ba.entries);
+  assert.deepEqual(mergeStates(ab, ab), ab);
+  assert.deepEqual(mergeStates(ab, b).entries, ab.entries);
+});
+test('null handling', () => {
+  const a = st([entry('a', 1)]);
+  assert.deepEqual(mergeStates(a, null), a);
+  assert.deepEqual(mergeStates(null, a), a);
+});
+test('normalizeState validates and fills defaults', () => {
+  assert.throws(() => normalizeState({ schema: 2, entries: [] }));
+  assert.throws(() => normalizeState({ schema: 1 }));
+  const n = normalizeState({ schema: 1, entries: [{ id: 'q', date: '2026-01-01', grams: '120', per100: { kcal: 50 } }] });
+  assert.equal(n.entries[0].grams, 120); assert.equal(n.entries[0].meal, 'przekaska'); assert.equal(n.settings.goals.kcal, 2000);
+});
+test('verdict thresholds', () => {
+  assert.equal(verdict(1700, 2000).status, 'below'); assert.equal(verdict(1700, 2000).diff, 300);
+  assert.equal(verdict(1800, 2000).status, 'within'); assert.equal(verdict(2100, 2000).status, 'within');
+  assert.equal(verdict(2200, 2000).status, 'above'); assert.equal(verdict(2200, 2000).diff, 200);
+  assert.equal(verdict(100, 0).status, 'nogoal');
+});
+test('fold removes Polish diacritics', () => {
+  assert.equal(fold('Żółć Łódź ĄĘŚ'), 'zolc lodz aes');
+  assert.equal(fold('  Masło-extra '), 'maslo extra');
+});
+test('nutrition math, macro helper, meals, dates', () => {
+  const t = sumEntries([entry('a', 1, { grams: 150 }), entry('b', 1, { grams: 50, deleted: false })]);
+  assert.equal(t.kcal, 200);
+  assert.deepEqual(macroGramsFromPct(2000, 25, 30, 45), { p: 125, f: 67, c: 225 });
+  assert.equal(mealForHour(7), 'sniadanie'); assert.equal(mealForHour(13), 'obiad'); assert.equal(mealForHour(23), 'przekaska');
+  assert.equal(addDays('2026-03-31', 1), '2026-04-01'); assert.equal(addDays('2026-01-01', -1), '2025-12-31');
+});
+test('CSV: BOM, semicolons, decimal comma, deleted skipped', () => {
+  const s = st([entry('a', 1, { grams: 33, name: 'Ser; "gouda"' }), entry('b', 1, { deleted: true })]);
+  const csv = toCSV(s);
+  assert.ok(csv.startsWith('﻿'));
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 2);
+  assert.equal(lines[1], '2026-11-28;Obiad;"Ser; ""gouda""";;33;33;0,3;0,3;0,3');
+});
+test('CSV: formula-like names are neutralised for Excel', () => {
+  const csv = toCSV(st([entry('a', 1, { name: '=HYPERLINK("x")', brand: '+48' })]));
+  assert.equal(csv.trim().split('\r\n')[1].split(';').slice(2, 4).join(';'), `"'=HYPERLINK(""x"")";'+48`);
+});
+test('settings: a device that only stored a client ID (updatedAt 0) does not override synced goals', () => {
+  const local = st([], 0); local.settings.driveClientId = 'cid';
+  const remote = st([], 500, { kcal: 1600, p: 100, f: 50, c: 180 });
+  assert.equal(mergeStates(local, remote).settings.goals.kcal, 1600);
+});
+
+test('CSV keeps fractional grams', () => {
+  const csv = toCSV(st([entry('a', 1, { grams: 12.5 })]));
+  assert.match(csv.split('\r\n')[1], /;12,5;13;/);
+});
+console.log(`\n${passed} tests passed`);

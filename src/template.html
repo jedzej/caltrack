@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111'/%3E%3Crect x='4' y='9' width='24' height='3' fill='%23fff'/%3E%3Crect x='4' y='15' width='24' height='1.5' fill='%23fff'/%3E%3Crect x='4' y='20' width='16' height='1.5' fill='%2334a853'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15181a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CalTrack">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!--FRAGMENT-START-->
+<title>CalTrack</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column like a kitchen-scale readout; the day summary is drawn as the Polish
+   "Wartość odżywcza" package label (heavy ink rules, condensed black type, tabular numbers). */
+:root {
+  --paper: #eef0ec;
+  --card: #ffffff;
+  --ink: #15181a;
+  --muted: #5a625d;
+  --hair: #cfd4ce;
+  --soft: #e2e6e0;
+  --field: #ffffff;
+  --accent: #0a6b4d;
+  --accent-ink: #ffffff;
+  --accent-soft: #d5ebe1;
+  --ok: #1d7a44;
+  --warn: #9c5f00;
+  --over: #b02a20;
+  --focus: #1f6fd1;
+  --m-p: #2f6fb5; --m-f: #c88a12; --m-c: #0a6b4d;
+  --shadow: 0 1px 0 rgba(20, 24, 26, .06), 0 8px 24px rgba(20, 24, 26, .08);
+  --font-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --nav-h: 64px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
+    --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
+    --warn: #e3a845; --over: #f07064; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+    --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
+  --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
+  --warn: #e3a845; --over: #f07064; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+  --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 15px/1.45 var(--font-body);
+  min-height: 100vh;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 30; background: var(--paper);
+}
+.num, .tab { font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+a { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 640px; margin: 0 auto; }
+
+/* Header */
+.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  background: var(--paper); border-bottom: 2px solid var(--ink);
+}
+.top .wrap { display: flex; align-items: center; gap: 10px; padding-block: 10px; }
+.wordmark {
+  font-family: var(--font-display); font-weight: 900; font-stretch: 70%;
+  font-size: 26px; letter-spacing: -.01em; line-height: 1; margin: 0; text-transform: uppercase;
+}
+.wordmark span { color: var(--accent); }
+.top .spacer { flex: 1; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
+  border: 1px solid var(--hair); background: var(--card); border-radius: 999px;
+  font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; min-width: 0; max-width: 44vw;
+}
+.chip #sync-chip-text { overflow: hidden; text-overflow: ellipsis; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair); flex: none; }
+.chip[data-state="ok"] .dot { background: var(--ok); }
+.chip[data-state="syncing"] .dot { background: var(--warn); }
+.chip[data-state="error"] .dot, .chip[data-state="relogin"] .dot { background: var(--over); }
+.chip[data-state="offline"] .dot { background: var(--muted); }
+@media (max-width: 380px) { .wordmark { font-size: 22px; } .top .wrap { gap: 6px; } }
+
+/* Banners */
+.banner { margin-top: 12px; padding: 10px 12px; border-left: 4px solid var(--warn); background: var(--card); font-size: 14px; }
+.banner.err { border-left-color: var(--over); }
+
+main { padding-block: 16px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom, 0px)); }
+.view { display: grid; gap: 18px; }
+
+h2.section {
+  margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 22px;
+  text-transform: uppercase; letter-spacing: .01em; text-wrap: balance;
+}
+.eyebrow { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px;
+  border: 2px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer;
+  font-weight: 600; font-size: 14.5px; text-decoration: none;
+}
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: var(--hair); }
+.btn.danger { border-color: var(--over); color: var(--over); }
+.btn.danger[data-armed="1"] { background: var(--over); color: var(--card); }
+.btn.big { min-height: 56px; font-size: 17px; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; letter-spacing: .03em; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row > .grow { flex: 1 1 160px; min-width: 0; }
+
+/* Fields */
+label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+input[type="text"], input[type="number"], input[type="search"], select, textarea {
+  width: 100%; min-height: 44px; padding: 8px 10px; background: var(--field); border: 1.5px solid var(--hair);
+  border-radius: 3px; color: var(--ink); font-size: 16px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--ink); }
+textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 420px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.panel { background: var(--card); border: 1px solid var(--hair); padding: 16px; display: grid; gap: 12px; }
+
+/* Date nav */
+.datenav { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; }
+.datenav .iconbtn { width: 44px; height: 44px; border: 2px solid var(--ink); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 20px; line-height: 1; }
+.datenav .label { text-align: center; }
+.datenav .label strong { display: block; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 20px; text-transform: uppercase; }
+.datenav .label button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 2px 6px; min-height: 28px; }
+
+/* Nutrition label */
+.label-box { background: var(--card); border: 2px solid var(--ink); padding: 10px 12px 12px; }
+.label-box .lb-title { font-family: var(--font-display); font-weight: 900; font-stretch: 68%; font-size: 30px; line-height: 1; text-transform: uppercase; letter-spacing: -.005em; margin: 0; }
+.label-box .lb-title-rule { padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+.label-box .lb-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+.lb-kcal { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 0 4px; }
+.lb-kcal .k { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 44px; line-height: 1; }
+.lb-kcal .k small { font-size: 18px; font-weight: 800; margin-left: 4px; }
+.lb-kcal .goal { text-align: right; font-size: 13px; color: var(--muted); }
+.lb-kcal .goal b { color: var(--ink); font-size: 15px; }
+.lb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 7px 0; border-bottom: 1px solid var(--ink); align-items: baseline; }
+.lb-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.lb-row .nm { font-weight: 600; }
+.lb-row .vl { font-variant-numeric: tabular-nums; font-weight: 600; }
+.lb-row .vl span { color: var(--muted); font-weight: 400; }
+.bar { grid-column: 1 / -1; height: 6px; background: var(--soft); position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.bar.over i { background: var(--over); }
+.bar.thick { height: 10px; margin-top: 6px; }
+.remain { font-size: 13px; padding: 6px 0 6px; border-bottom: 8px solid var(--ink); }
+.remain.over { color: var(--over); font-weight: 600; }
+
+/* Macro rows: name centred, eaten | bar | remaining */
+.mx-row { padding: 8px 0 9px; border-bottom: 1px solid var(--ink); display: grid; gap: 5px; }
+.mx-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.mx-name { text-align: center; font-weight: 700; font-size: 14px; }
+.mx-name span { font-weight: 400; color: var(--muted); font-size: 12.5px; margin-left: 4px; }
+.mx-line { display: grid; grid-template-columns: 118px minmax(0, 1fr) 82px; gap: 10px; align-items: center; }
+@media (max-width: 420px) { .mx-line { grid-template-columns: 106px minmax(0, 1fr) 74px; gap: 8px; } }
+.mx-eaten > span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.mx-eaten > span b { color: var(--ink); }
+.mx-kcal { border-bottom: 8px solid var(--ink); padding-bottom: 12px; }
+.mx-kcal .bar { height: 14px; }
+.mx-kcal .mx-eaten > span b { font-size: 20px; }
+.mx-kcal .mx-left b { font-size: 17px; }
+.mx-line .bar { grid-column: auto; height: 10px; }
+.mx-eaten, .mx-left { display: grid; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mx-eaten { text-align: left; }
+.mx-left { text-align: right; }
+.mx-eaten b, .mx-left b { font-size: 15px; }
+.mx-eaten small, .mx-left small { font-size: 11px; color: var(--muted); }
+.mx-left.over, .mx-left.over small { color: var(--over); }
+
+/* Blind box */
+.blind-box { background: var(--ink); color: var(--paper); padding: 16px; display: grid; gap: 10px; }
+.blind-box h3 { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 70%; font-size: 28px; text-transform: uppercase; line-height: 1; }
+.blind-box p { margin: 0; font-size: 14px; opacity: .85; }
+.blind-box .btn { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+
+/* Meals */
+.meal { display: grid; gap: 0; }
+.meal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
+.meal-head h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 17px; text-transform: uppercase; letter-spacing: .02em; }
+.meal-head .sum { font-size: 13px; color: var(--muted); }
+.meal-add { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 8px 0; min-height: 40px; text-align: left; font-size: 14px; }
+.entry {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--hair);
+  background: none; width: 100%; text-align: left; cursor: pointer; align-items: center;
+}
+.entry:hover { background: var(--soft); }
+.entry .en { font-weight: 500; overflow-wrap: anywhere; }
+.entry .eb { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.entry .eg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; grid-row: span 2; }
+.entry .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.empty { padding: 18px; border: 1.5px dashed var(--hair); text-align: center; color: var(--muted); }
+
+/* Search */
+.search-box { position: relative; }
+.search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.scan-btn { min-height: 52px; padding: 0 14px; }
+.scan-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+@media (max-width: 420px) { .scan-btn span { display: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.scan-view { position: relative; background: #000; aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; left: 10%; right: 10%; top: 32%; bottom: 32%; border: 3px solid var(--accent); box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); }
+.search-box input { padding-left: 12px; font-size: 17px; min-height: 52px; border: 2px solid var(--ink); }
+.results { display: grid; }
+.res {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--hair);
+  background: none; text-align: left; cursor: pointer; width: 100%; align-items: center;
+}
+.res:hover, .res:focus-visible { background: var(--soft); }
+.res .rn { font-weight: 500; overflow-wrap: anywhere; }
+.res .rb { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.res .rk { grid-row: span 2; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-family: var(--font-display); font-stretch: 85%; font-size: 17px; }
+.res .rk small { display: block; font-family: var(--font-body); font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.tag { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; padding: 1px 5px; border: 1px solid var(--accent); color: var(--accent); border-radius: 2px; margin-right: 4px; vertical-align: 1px; }
+.list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 4px; }
+
+/* Add view: mini calendar + meal context */
+.add-ctx { display: grid; gap: 10px; }
+.minical-wrap { overflow-x: auto; }
+.minical { width: 100%; min-width: 340px; border-collapse: collapse; table-layout: fixed; border: 2px solid var(--ink); background: var(--card); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.minical caption { text-align: left; padding-bottom: 6px; }
+.minical th, .minical td { padding: 0; border: 1px solid var(--hair); text-align: center; }
+.minical thead th { font-size: 12px; font-weight: 700; padding: 5px 1px; border-bottom: 2px solid var(--ink); line-height: 1.15; }
+.minical thead th .dw { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 500; }
+.minical .corner { width: 92px; }
+.minical th[scope="row"] { text-align: left; padding: 0 8px; font-weight: 600; font-size: 12.5px; line-height: 1.15; }
+.minical td button { width: 100%; min-height: 34px; border: 0; background: none; cursor: pointer; color: var(--ink); padding: 2px 1px; font: inherit; }
+.minical td button:hover { background: var(--soft); }
+.minical td button .z { color: var(--hair); }
+.minical .sel { background: var(--accent-soft); }
+.minical td button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+.minical td button[aria-pressed="true"] .z { color: var(--paper); }
+.minical thead th.is-today, .minical thead th.is-today .dw { color: var(--accent); }
+.minical .sum-row th, .minical .sum-row td { border-top: 2px solid var(--ink); font-weight: 700; padding: 7px 1px; }
+.minical .sum-row th { padding: 7px 8px; }
+.minical .sum-row td.over { color: var(--over); }
+.minical .sum-row td.ok { color: var(--ok); }
+@media (max-width: 420px) { .minical .corner { width: 70px; } .minical th[scope="row"] { padding: 0 5px; font-size: 11.5px; } .minical { font-size: 11.5px; } }
+.in-meal { border: 1px solid var(--hair); background: var(--card); padding: 4px 12px; }
+.in-meal .im-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 0 4px; border-bottom: 2px solid var(--ink); }
+.in-meal .im-head b { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; letter-spacing: .02em; }
+.in-meal .entry { padding: 7px 0; }
+.in-meal .entry:last-child { border-bottom: 0; }
+.in-meal .im-empty { padding: 10px 0; color: var(--muted); font-size: 13.5px; }
+
+/* Dialogs */
+dialog {
+  border: 2px solid var(--ink); background: var(--card); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px); border-radius: 4px; box-shadow: var(--shadow);
+}
+dialog::backdrop { background: rgba(10, 12, 13, .55); }
+.dlg { padding: 16px; display: grid; gap: 14px; overflow-y: auto; max-height: calc(100dvh - 30px); }
+.dlg h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 24px; text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere; }
+.per100 { border: 1.5px solid var(--ink); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
+.per100 div { padding: 6px 2px; border-right: 1px solid var(--ink); }
+.per100 div:last-child { border-right: 0; }
+.per100 b { display: block; font-family: var(--font-display); font-stretch: 85%; font-size: 18px; font-variant-numeric: tabular-nums; }
+.per100 span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.per100-cap { font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: -8px; }
+.grams-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.grams-input { font-family: var(--font-display); font-weight: 800; font-size: 28px !important; font-variant-numeric: tabular-nums; min-height: 56px !important; border: 2px solid var(--ink) !important; }
+.unit { font-family: var(--font-display); font-weight: 800; font-size: 22px; padding-bottom: 12px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick button { min-height: 40px; min-width: 56px; padding: 0 10px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 3px; cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 600; }
+.quick button:hover { border-color: var(--ink); }
+.meals-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.meals-pick label { position: relative; }
+.meals-pick input { position: absolute; opacity: 0; inset: 0; }
+.meals-pick span { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 4px; border: 1.5px solid var(--hair); border-radius: 3px; cursor: pointer; font-size: 13.5px; text-align: center; line-height: 1.15; }
+.meals-pick input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--paper); font-weight: 600; }
+.meals-pick input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.preview { background: var(--accent-soft); padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.preview b { font-family: var(--font-display); font-size: 24px; font-weight: 900; font-stretch: 80%; }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.dlg-actions .rightside { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+
+/* B:T:W ratio */
+.ratio { display: grid; gap: 5px; margin-top: -4px; }
+.ratio-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.ratio-head b { font-variant-numeric: tabular-nums; }
+.ratio-bar { display: flex; height: 12px; border: 1.5px solid var(--ink); }
+.ratio-bar i { display: block; height: 100%; }
+.ratio-bar .rp, .ratio-leg .rp::before { background: var(--m-p); }
+.ratio-bar .rf, .ratio-leg .rf::before { background: var(--m-f); }
+.ratio-bar .rc, .ratio-leg .rc::before { background: var(--m-c); }
+.ratio-leg { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ratio-leg span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: 0; }
+
+/* Verdict */
+.verdict { border: 2px solid var(--ink); padding: 16px; display: grid; gap: 6px; text-align: center; }
+.verdict .v { font-family: var(--font-display); font-weight: 900; font-stretch: 70%; font-size: 42px; line-height: 1; text-transform: uppercase; }
+.verdict[data-v="below"] .v { color: var(--warn); }
+.verdict[data-v="within"] .v { color: var(--ok); }
+.verdict[data-v="above"] .v { color: var(--over); }
+
+/* History */
+.chart-wrap { position: relative; background: var(--card); border: 1px solid var(--hair); padding: 10px 6px 4px; }
+.chart-wrap svg { display: block; width: 100%; height: auto; }
+.chart-wrap .axis text { fill: var(--muted); font: 11px var(--font-body); }
+.chart-wrap .grid line { stroke: var(--hair); stroke-width: 1; }
+.chart-wrap .b { fill: var(--accent); }
+.chart-wrap .b.today { fill: var(--ink); }
+.chart-wrap .b.over { fill: var(--over); }
+.chart-wrap .goal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.macro-chart { display: grid; gap: 6px; }
+.mc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mc-head b { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 16px; text-transform: uppercase; letter-spacing: .02em; }
+.chart-wrap .goal-label { fill: var(--ink); font: 600 11px var(--font-body); }
+.blurred { filter: blur(9px); pointer-events: none; user-select: none; }
+.veil { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; text-align: center; padding: 16px; }
+.history-box { position: relative; display: grid; gap: 14px; }
+.hist-list { display: grid; }
+.hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hair); align-items: center; font-variant-numeric: tabular-nums; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; cursor: pointer; width: 100%; }
+.hist-row:hover { background: var(--soft); }
+.hist-row .pct { font-size: 12.5px; min-width: 46px; text-align: right; }
+.hist-row .pct.over { color: var(--over); }
+.hist-row .pct.ok { color: var(--ok); }
+
+/* Settings */
+.set-group { display: grid; gap: 12px; }
+.set-group + .set-group { border-top: 2px solid var(--ink); padding-top: 18px; }
+.status-line { font-size: 14px; padding: 10px 12px; background: var(--soft); }
+.msg { font-size: 13.5px; }
+.msg.ok { color: var(--ok); }
+.msg.err { color: var(--over); }
+.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.seg button { min-height: 40px; padding: 0 12px; border: 0; background: var(--card); cursor: pointer; font-size: 14px; }
+.seg button + button { border-left: 1.5px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
+.about { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+
+/* Drive how-to */
+.howto { border: 1px solid var(--hair); background: var(--card); padding: 0 14px; font-size: 14px; }
+.howto summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+.howto[open] { padding-bottom: 12px; }
+.howto p { margin: 8px 0; }
+.howto ol { margin: 6px 0; padding-left: 22px; display: grid; gap: 8px; }
+.howto ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.howto code { font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--soft); padding: 1px 4px; overflow-wrap: anywhere; }
+.howto .origin-row { margin: 6px 0; flex-wrap: nowrap; }
+.howto .origin { font-size: 14px; padding: 8px 10px; flex: 1; min-width: 0; }
+.howto .btn { min-height: 38px; }
+
+/* Toast */
+.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom, 0px)); z-index: 26; pointer-events: none; }
+.toast-in { pointer-events: auto; max-width: 640px; margin: 0 auto; background: var(--ink); color: var(--paper); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; box-shadow: var(--shadow); font-size: 14px; }
+.toast-in > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.toast-btn { min-height: 36px; padding: 0 10px; border: 1.5px solid var(--paper); background: none; color: var(--paper); border-radius: 3px; cursor: pointer; font-weight: 600; }
+.toast-btn:hover { background: rgba(127, 127, 127, .25); }
+
+/* Bottom nav */
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--card); border-top: 2px solid var(--ink);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.nav .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nav button {
+  height: var(--nav-h); border: 0; background: none; cursor: pointer; display: grid; place-items: center; align-content: center; gap: 3px;
+  font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .02em;
+}
+.nav button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; }
+.nav button[aria-current="page"] { color: var(--ink); box-shadow: inset 0 4px 0 var(--accent); }
+.loading { padding: 40px 0; text-align: center; color: var(--muted); }
+</style>
+<!--HEAD-END-->
+</head>
+<body>
+<!--BODY-START-->
+<header class="top gutter">
+  <div class="wrap">
+    <h1 class="wordmark">Cal<span>Track</span></h1>
+    <div class="spacer"></div>
+    <button type="button" class="chip" id="sync-chip" data-action="goto-sync" data-state="off" title="Synchronizacja"><span class="dot"></span><span id="sync-chip-text">Tylko lokalnie</span></button>
+  </div>
+</header>
+
+<main class="gutter">
+  <div class="wrap">
+    <div id="banner-storage" class="banner" hidden></div>
+    <div id="banner-db" class="banner err" hidden></div>
+
+    <section id="view-diary" class="view" aria-labelledby="h-diary">
+      <h2 id="h-diary" class="section" hidden>Dziennik</h2>
+      <div class="datenav">
+        <button type="button" class="iconbtn" id="date-prev" data-action="date-prev" aria-label="Poprzedni dzień">&#8249;</button>
+        <div class="label"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <button type="button" id="date-today" data-action="date-today" hidden>Wróć do dziś</button></div>
+        <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
+      </div>
+      <div id="day-summary"></div>
+      <div id="day-meals" class="view"></div>
+    </section>
+
+    <section id="view-add" class="view" aria-labelledby="h-add" hidden>
+      <div class="list-head"><h2 id="h-add" class="section">Dodaj produkt</h2><span class="muted small" id="add-date-hint"></span></div>
+      <div class="add-ctx">
+        <div class="minical-wrap"><table class="minical" id="minical"><caption class="eyebrow">Wybierz dzień i posiłek</caption></table></div>
+        <div class="in-meal" id="add-in-meal" aria-live="polite"></div>
+      </div>
+      <div class="search-box">
+        <label for="search" class="eyebrow">Szukaj w bazie (nazwa, marka lub kod kreskowy)</label>
+        <div class="search-row">
+          <input type="search" id="search" autocomplete="off" spellcheck="false" placeholder="np. jogurt piątnica, 5900512300108" enterkeyhint="search">
+          <button type="button" class="btn scan-btn" id="scan-open" data-action="scan-open" aria-label="Skanuj kod kreskowy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span>Skanuj</span></button>
+        </div>
+      </div>
+      <div id="search-info" class="muted small" aria-live="polite"></div>
+      <div id="results" class="results"></div>
+      <div id="add-idle" class="view">
+        <div>
+          <div class="list-head"><h3 class="eyebrow" style="margin:0" id="recent-title">Ostatnio używane</h3></div>
+          <div id="recent" class="results"></div>
+        </div>
+        <div>
+          <div class="list-head"><h3 class="eyebrow" style="margin:0">Moje produkty</h3><button type="button" class="btn ghost" id="custom-new" data-action="custom-new">Nowy własny produkt</button></div>
+          <form id="custom-form" class="panel" hidden novalidate>
+            <div class="eyebrow">Własny produkt · wartości w 100 g</div>
+            <label class="f" for="cp-name">Nazwa<input type="text" id="cp-name" required maxlength="120"></label>
+            <div class="grid4">
+              <label class="f" for="cp-kcal">kcal<input type="number" id="cp-kcal" inputmode="decimal" min="0" step="any" required></label>
+              <label class="f" for="cp-p">Białko g<input type="number" id="cp-p" inputmode="decimal" min="0" step="any"></label>
+              <label class="f" for="cp-f">Tłuszcz g<input type="number" id="cp-f" inputmode="decimal" min="0" step="any"></label>
+              <label class="f" for="cp-c">Węglowodany g<input type="number" id="cp-c" inputmode="decimal" min="0" step="any"></label>
+            </div>
+            <div id="cp-msg" class="msg err" aria-live="polite"></div>
+            <div class="row"><button type="submit" class="btn primary" id="cp-save">Zapisz produkt</button><button type="button" class="btn ghost" id="cp-cancel" data-action="custom-cancel">Anuluj</button><button type="button" class="btn danger" id="cp-delete" data-action="custom-delete" hidden>Usuń produkt</button></div>
+          </form>
+          <div id="custom-list" class="results"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-history" class="view" aria-labelledby="h-history" hidden>
+      <h2 id="h-history" class="section">Historia · 30 dni</h2>
+      <div class="history-box">
+        <div id="history-content" class="history-box"></div>
+        <div id="history-veil" class="veil" hidden>
+          <p style="margin:0;font-weight:600">Tryb w ciemno ukrywa historię kalorii.</p>
+          <button type="button" class="btn" id="history-reveal" data-action="history-reveal">Pokaż mimo to</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view" aria-labelledby="h-settings" hidden>
+      <h2 id="h-settings" class="section">Ustawienia</h2>
+
+      <form class="set-group" id="goals-form" novalidate>
+        <h3 class="eyebrow" style="margin:0">Cele dzienne</h3>
+        <div class="grid4">
+          <label class="f" for="g-kcal">Kalorie (kcal)<input type="number" id="g-kcal" inputmode="numeric" min="0" step="1"></label>
+          <label class="f" for="g-p">Białko (g)<input type="number" id="g-p" inputmode="decimal" min="0" step="any"></label>
+          <label class="f" for="g-f">Tłuszcz (g)<input type="number" id="g-f" inputmode="decimal" min="0" step="any"></label>
+          <label class="f" for="g-c">Węglowodany (g)<input type="number" id="g-c" inputmode="decimal" min="0" step="any"></label>
+        </div>
+        <div class="panel">
+          <div class="eyebrow">Przelicz makro z procentów kalorii</div>
+          <div class="grid4">
+            <label class="f" for="g-pp">Białko %<input type="number" id="g-pp" inputmode="numeric" min="0" max="100" step="1" value="25"></label>
+            <label class="f" for="g-fp">Tłuszcz %<input type="number" id="g-fp" inputmode="numeric" min="0" max="100" step="1" value="30"></label>
+            <label class="f" for="g-cp">Węglow. %<input type="number" id="g-cp" inputmode="numeric" min="0" max="100" step="1" value="45"></label>
+            <div class="f" style="align-self:end"><button type="button" class="btn" id="g-calc" data-action="goals-calc">Przelicz</button></div>
+          </div>
+          <div class="muted small" id="g-calc-info">Białko i węglowodany: 4 kcal/g, tłuszcz: 9 kcal/g.</div>
+        </div>
+        <div class="row"><button type="submit" class="btn primary" id="g-save">Zapisz cele</button><span id="g-msg" class="msg" aria-live="polite"></span></div>
+      </form>
+
+      <div class="set-group">
+        <h3 class="eyebrow" style="margin:0">Wygląd i tryb</h3>
+        <div class="row"><span class="grow">Tryb w ciemno (ukrywa kalorie, makro i historię)</span><button type="button" class="btn" id="set-blind" data-action="toggle-blind">Włącz</button></div>
+        <div class="row"><span class="grow">Motyw</span>
+          <div class="seg" role="group" aria-label="Motyw">
+            <button type="button" id="theme-system" data-action="theme" data-theme-val="system">System</button>
+            <button type="button" id="theme-light" data-action="theme" data-theme-val="light">Jasny</button>
+            <button type="button" id="theme-dark" data-action="theme" data-theme-val="dark">Ciemny</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-group" id="sync-section">
+        <h3 class="eyebrow" style="margin:0">Synchronizacja z Google Drive</h3>
+        <p class="small muted" style="margin:0">Opcjonalna. Dane trafiają do jednego pliku <b>caltrack-data.json</b> na Twoim Dysku Google (aplikacja widzi tylko pliki, które sama utworzyła). Bez synchronizacji wszystko działa w tej przeglądarce.</p>
+        <details class="howto" id="sync-howto">
+          <summary>Jak połączyć z Google Drive (jednorazowo, ok. 10 minut)</summary>
+          <p>Potrzebujesz własnego identyfikatora klienta OAuth z Google Cloud. Jest darmowy i nie jest tajny.</p>
+          <ol>
+            <li>Otwórz <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> i utwórz nowy projekt, np. „CalTrack”.</li>
+            <li>Wejdź w <b>APIs &amp; Services → Library</b>, wyszukaj <b>Google Drive API</b> i kliknij <b>Enable</b>.</li>
+            <li>Wejdź w <b>Google Auth Platform</b> (dawniej <b>OAuth consent screen</b>):
+              <ul>
+                <li><b>Branding</b>: podaj nazwę aplikacji i swój e-mail.</li>
+                <li><b>Audience</b>: typ <b>External</b>, a w <b>Test users</b> dodaj swój adres Gmail. W trybie testowym logować się mogą tylko dodani użytkownicy, do prywatnego użytku to wystarczy.</li>
+                <li><b>Data access</b>: dodaj zakres <code>…/auth/drive.file</code> (dostęp tylko do plików utworzonych przez aplikację).</li>
+              </ul>
+            </li>
+            <li>W <b>Clients</b> (lub <b>Credentials → Create credentials → OAuth client ID</b>) utwórz klienta typu <b>Web application</b>.</li>
+            <li>W <b>Authorized JavaScript origins</b> dodaj adres, pod którym otwierasz aplikację. Dla tej kopii to:
+              <div class="row origin-row"><code id="howto-origin" class="origin">—</code><button type="button" class="btn ghost" id="howto-copy" data-action="howto-copy">Kopiuj</button></div>
+              <div id="howto-origin-warn" class="msg err" hidden></div>
+              Wpisz sam adres, bez ścieżki i ukośnika na końcu. Redirect URI nie jest potrzebne.
+            </li>
+            <li>Zapisz i skopiuj <b>Client ID</b> (kończy się na <code>.apps.googleusercontent.com</code>).</li>
+            <li>Wklej go w pole poniżej i kliknij <b>Połącz z Google Drive</b>. Zezwól na okno logowania Google.</li>
+          </ol>
+          <p>Na innym urządzeniu wpisz ten sam Client ID i połącz się z tym samym kontem Google. Dane zostaną scalone.</p>
+          <p class="muted">Token Google wygasa po ok. godzinie. Wtedy w nagłówku pojawi się „Zaloguj ponownie”, wystarczy jedno kliknięcie.</p>
+        </details>
+        <div id="sync-status" class="status-line">Synchronizacja wyłączona. Dane są zapisane tylko w tej przeglądarce.</div>
+        <div id="sync-env" class="banner" hidden></div>
+        <label class="f" for="client-id">OAuth Client ID (Google Cloud)<input type="text" id="client-id" autocomplete="off" spellcheck="false" placeholder="123456789-abc.apps.googleusercontent.com"></label>
+        <div class="row">
+          <button type="button" class="btn primary" id="sync-connect" data-action="sync-connect">Połącz z Google Drive</button>
+          <button type="button" class="btn" id="sync-now" data-action="sync-now" hidden>Synchronizuj teraz</button>
+          <button type="button" class="btn" id="sync-relogin" data-action="sync-relogin" hidden>Zaloguj ponownie</button>
+          <button type="button" class="btn danger" id="sync-disconnect" data-action="sync-disconnect" hidden>Rozłącz</button>
+        </div>
+        <div id="sync-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group">
+        <h3 class="eyebrow" style="margin:0">Dane: eksport i import</h3>
+        <div class="row">
+          <button type="button" class="btn" id="exp-json" data-action="export-json">Eksportuj dane (JSON)</button>
+          <button type="button" class="btn" id="exp-csv" data-action="export-csv">Eksportuj dziennik (CSV)</button>
+          <button type="button" class="btn ghost" id="exp-show" data-action="export-show">Pokaż/Kopiuj JSON</button>
+        </div>
+        <div id="exp-box" class="panel" hidden>
+          <label class="f" for="exp-text">Kopia danych (JSON)<textarea id="exp-text" readonly></textarea></label>
+          <div class="row"><button type="button" class="btn" id="exp-copy" data-action="export-copy">Kopiuj do schowka</button><button type="button" class="btn ghost" id="exp-hide" data-action="export-hide">Zamknij</button><span id="exp-msg" class="msg"></span></div>
+        </div>
+        <div class="panel">
+          <label class="f" for="imp-file">Importuj z pliku (JSON z CalTrack, dane zostaną scalone)<input type="file" id="imp-file" accept="application/json,.json"></label>
+          <label class="f" for="imp-text">…albo wklej JSON<textarea id="imp-text" placeholder='{"schema":1, ...}'></textarea></label>
+          <div class="row"><button type="button" class="btn" id="imp-paste" data-action="import-paste">Importuj wklejony JSON</button><span id="imp-msg" class="msg" aria-live="polite"></span></div>
+        </div>
+      </div>
+
+      <div class="set-group about" id="about">
+        <div id="about-db">Baza produktów: wczytywanie…</div>
+        <div>Dane produktów: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licencja <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Wartości mogą zawierać błędy, sprawdzaj etykietę.</div>
+        <div id="about-storage"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<nav class="nav gutter" aria-label="Nawigacja">
+  <div class="wrap">
+    <button type="button" id="nav-diary" data-action="nav" data-view="diary" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Dziennik</button>
+    <button type="button" id="nav-add" data-action="nav" data-view="add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>Dodaj</button>
+    <button type="button" id="nav-history" data-action="nav" data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Historia</button>
+    <button type="button" id="nav-settings" data-action="nav" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ustawienia</button>
+  </div>
+</nav>
+
+<dialog id="dlg-entry" aria-labelledby="de-title">
+  <form class="dlg" id="entry-form" method="dialog" novalidate>
+    <div>
+      <div class="eyebrow" id="de-eyebrow">Dodaj do dziennika</div>
+      <h2 id="de-title">Produkt</h2>
+      <div class="muted small" id="de-brand"></div>
+    </div>
+    <div class="per100-cap nutri" id="de-per100-cap">Wartość odżywcza w 100 g</div>
+    <div class="per100 nutri" id="de-per100"></div>
+    <div class="ratio nutri" id="de-ratio"></div>
+    <div class="grams-row">
+      <label class="f" for="entry-grams">Ilość (g / ml)<input type="number" id="entry-grams" class="grams-input" inputmode="decimal" min="1" step="any"></label>
+      <span class="unit">g</span>
+    </div>
+    <div class="quick" id="de-quick"></div>
+    <fieldset style="border:0;padding:0;margin:0;display:grid;gap:6px">
+      <legend class="eyebrow" style="padding:0;margin-bottom:6px">Posiłek</legend>
+      <div class="meals-pick" id="de-meals"></div>
+    </fieldset>
+    <div class="preview nutri" id="de-preview" aria-live="polite"></div>
+    <div id="de-msg" class="msg err"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="de-delete" data-action="entry-delete" hidden>Usuń wpis</button>
+      <div class="rightside">
+        <button type="button" class="btn ghost" id="de-cancel" data-action="dlg-close">Anuluj</button>
+        <button type="submit" class="btn primary" id="de-save">Dodaj</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast gutter" role="status" hidden>
+  <div class="toast-in"><span id="toast-text"></span>
+    <button type="button" class="toast-btn" id="toast-edit" data-action="toast-edit">Zmień</button>
+    <button type="button" class="toast-btn" id="toast-undo" data-action="toast-undo">Cofnij</button>
+    <button type="button" class="toast-btn" id="toast-scan" data-action="scan-open">Skanuj dalej</button>
+  </div>
+</div>
+
+<dialog id="dlg-scan" aria-labelledby="ds-title">
+  <div class="dlg">
+    <div>
+      <div class="eyebrow">Kod kreskowy</div>
+      <h2 id="ds-title">Skanuj produkt</h2>
+    </div>
+    <div class="scan-view" id="scan-view" hidden><video id="scan-video" playsinline muted autoplay></video><div class="scan-frame" aria-hidden="true"></div></div>
+    <div id="scan-msg" class="msg" aria-live="polite"></div>
+    <div class="row">
+      <label class="btn" for="scan-photo" id="scan-photo-label">Zrób zdjęcie kodu</label>
+      <input type="file" id="scan-photo" class="sr-only" accept="image/*" capture="environment">
+    </div>
+    <div class="dlg-actions"><div class="rightside"><button type="button" class="btn ghost" id="scan-close" data-action="dlg-close">Zamknij</button></div></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-check" aria-labelledby="dc-title">
+  <div class="dlg">
+    <div>
+      <div class="eyebrow" id="dc-date">Dziś</div>
+      <h2 id="dc-title">Sprawdź cel</h2>
+    </div>
+    <div class="verdict" id="dc-verdict" data-v="within"><div class="v" id="dc-v">W celu</div><div id="dc-text"></div></div>
+    <div id="dc-details" hidden></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" id="dc-more" data-action="check-details">Pokaż szczegóły</button>
+      <div class="rightside"><button type="button" class="btn primary" id="dc-close" data-action="dlg-close">Zamknij i ukryj</button></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+/* CalTrack: kalorie z bazy Open Food Facts (polskie produkty). */
+const DEFAULT_CLIENT_ID = '';
+const DB_B64 = "__PRODUCT_DB__";
+
+// ==PURE-START== (pure helpers; extracted by tests/merge.test.mjs, no DOM access here)
+const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja', 'przekaska'];
+const MEAL_LABELS = { sniadanie: 'Śniadanie', drugie: 'II śniadanie', obiad: 'Obiad', podwieczorek: 'Podwieczorek', kolacja: 'Kolacja', przekaska: 'Przekąska' };
+const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };
+
+function fold(s) {
+  return String(s == null ? '' : s).toLowerCase().replace(/ł/g, 'l').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}%]+/gu, ' ').trim();
+}
+function num(x, def) { const n = typeof x === 'number' ? x : parseFloat(String(x).replace(',', '.')); return Number.isFinite(n) ? n : def; }
+function mealForHour(h) {
+  if (h < 10) return 'sniadanie';
+  if (h < 12) return 'drugie';
+  if (h < 15) return 'obiad';
+  if (h < 17) return 'podwieczorek';
+  if (h < 21) return 'kolacja';
+  return 'przekaska';
+}
+function dateKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function parseKey(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); }
+function addDays(k, n) { const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d); }
+function entryNutrition(e) {
+  const k = num(e.grams, 0) / 100, p = e.per100 || {};
+  return { kcal: num(p.kcal, 0) * k, p: num(p.p, 0) * k, f: num(p.f, 0) * k, c: num(p.c, 0) * k };
+}
+function sumEntries(list) {
+  const t = { kcal: 0, p: 0, f: 0, c: 0 };
+  for (const e of list) { const n = entryNutrition(e); t.kcal += n.kcal; t.p += n.p; t.f += n.f; t.c += n.c; }
+  return t;
+}
+function liveEntries(state, date) { return state.entries.filter(e => !e.deleted && (date == null || e.date === date)); }
+function verdict(kcal, goal) {
+  goal = num(goal, 0);
+  if (!(goal > 0)) return { status: 'nogoal', ratio: 0, diff: 0 };
+  const r = kcal / goal;
+  if (r < 0.9) return { status: 'below', ratio: r, diff: Math.round(goal - kcal) };
+  if (r <= 1.05) return { status: 'within', ratio: r, diff: Math.round(goal - kcal) };
+  return { status: 'above', ratio: r, diff: Math.round(kcal - goal) };
+}
+function macroGramsFromPct(kcal, pp, fp, cp) {
+  return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
+}
+function defaultState(deviceId) {
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', updatedAt: 0 }, entries: [], customProducts: [] };
+}
+function normalizeState(s) {
+  if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
+  if (s.schema !== 1) throw new Error('Nieobsługiwana wersja danych (schema ' + s.schema + ').');
+  if (!Array.isArray(s.entries)) throw new Error('Brak listy wpisów (entries).');
+  const base = defaultState(s.deviceId);
+  const st = s.settings && typeof s.settings === 'object' ? s.settings : {};
+  const g = st.goals || {};
+  base.settings = {
+    goals: { kcal: num(g.kcal, DEFAULT_GOALS.kcal), p: num(g.p, DEFAULT_GOALS.p), f: num(g.f, DEFAULT_GOALS.f), c: num(g.c, DEFAULT_GOALS.c) },
+    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', updatedAt: num(st.updatedAt, 0)
+  };
+  base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({
+    id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'przekaska', code: e.code || null, customId: e.customId || null,
+    name: String(e.name || ''), brand: String(e.brand || ''), grams: num(e.grams, 0),
+    per100: { kcal: num(e.per100 && e.per100.kcal, 0), p: num(e.per100 && e.per100.p, 0), f: num(e.per100 && e.per100.f, 0), c: num(e.per100 && e.per100.c, 0) },
+    createdAt: num(e.createdAt, 0), updatedAt: num(e.updatedAt, 0), deleted: !!e.deleted
+  }));
+  base.customProducts = (Array.isArray(s.customProducts) ? s.customProducts : []).filter(p => p && typeof p.id === 'string').map(p => ({
+    id: p.id, name: String(p.name || ''), kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0),
+    updatedAt: num(p.updatedAt, 0), deleted: !!p.deleted
+  }));
+  return base;
+}
+// Per-record last-writer-wins by updatedAt; on a tie a tombstone wins, otherwise the first argument wins.
+function mergeRecords(a, b) {
+  const map = new Map();
+  for (const r of a || []) map.set(r.id, r);
+  for (const r of b || []) {
+    const cur = map.get(r.id);
+    if (!cur) { map.set(r.id, r); continue; }
+    const tc = cur.updatedAt || 0, tr = r.updatedAt || 0;
+    if (tr > tc || (tr === tc && r.deleted && !cur.deleted)) map.set(r.id, r);
+  }
+  return [...map.values()].map(r => JSON.parse(JSON.stringify(r)))
+    .sort((x, y) => ((x.createdAt || 0) - (y.createdAt || 0)) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+}
+function mergeStates(a, b) {
+  if (!a) return b ? JSON.parse(JSON.stringify(b)) : null;
+  if (!b) return JSON.parse(JSON.stringify(a));
+  const sa = a.settings || {}, sb = b.settings || {};
+  const settings = JSON.parse(JSON.stringify((sb.updatedAt || 0) > (sa.updatedAt || 0) ? sb : sa));
+  return {
+    schema: 1,
+    deviceId: a.deviceId || b.deviceId || '',
+    settings,
+    entries: mergeRecords(a.entries, b.entries),
+    customProducts: mergeRecords(a.customProducts, b.customProducts)
+  };
+}
+function plNum(x, dec) { return (Math.round(x * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec).replace('.', ','); }
+function toCSV(state) {
+  const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [['data', 'posiłek', 'produkt', 'marka', 'gramy', 'kcal', 'białko_g', 'tłuszcz_g', 'węglowodany_g'].join(';')];
+  const list = liveEntries(state).slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : MEALS.indexOf(x.meal) - MEALS.indexOf(y.meal) || x.createdAt - y.createdAt);
+  for (const e of list) {
+    const n = entryNutrition(e);
+    lines.push([e.date, MEAL_LABELS[e.meal] || e.meal, q(e.name), q(e.brand), plNum(e.grams, Number.isInteger(e.grams) ? 0 : 1), plNum(n.kcal, 0), plNum(n.p, 1), plNum(n.f, 1), plNum(n.c, 1)].join(';'));
+  }
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+// ==PURE-END==
+
+/* ---------- DOM helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, dec = 0) => Number(x || 0).toLocaleString('pl-PL', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const uuid = () => (crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+const todayKey = () => dateKey(new Date());
+const DOW = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const MON = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+function plWpis(n) { if (n === 1) return 'wpis'; const d = n % 10, h = n % 100; return d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'wpisy' : 'wpisów'; }
+function longDate(k) { const d = parseKey(k); return DOW[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+function dayTitle(k) { const t = todayKey(); if (k === t) return 'Dziś'; if (k === addDays(t, -1)) return 'Wczoraj'; if (k === addDays(t, 1)) return 'Jutro'; const d = parseKey(k); return d.getDate() + ' ' + MON[d.getMonth()]; }
+
+/* ---------- Storage (IndexedDB -> localStorage -> memory) ---------- */
+const Store = {
+  mode: 'mem', idb: null, mem: {},
+  async open() {
+    try {
+      if (!window.indexedDB) throw new Error('no idb');
+      this.idb = await new Promise((res, rej) => {
+        let late = false;
+        const t = setTimeout(() => { late = true; rej(new Error('idb timeout')); }, 10000);
+        const r = indexedDB.open('caltrack', 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('kv'); };
+        r.onsuccess = () => { clearTimeout(t); if (late) { try { r.result.close(); } catch (e) { } return; } res(r.result); };
+        r.onerror = () => { clearTimeout(t); rej(r.error); };
+        r.onblocked = () => { clearTimeout(t); rej(new Error('blocked')); };
+      });
+      this.mode = 'idb'; return;
+    } catch (e) { this.idb = null; }
+    try { localStorage.setItem('caltrack:probe', '1'); localStorage.removeItem('caltrack:probe'); this.mode = 'ls'; return; } catch (e) { }
+    this.mode = 'mem';
+  },
+  async get(key) {
+    try {
+      if (this.mode === 'idb') return await new Promise((res, rej) => { const r = this.idb.transaction('kv', 'readonly').objectStore('kv').get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      if (this.mode === 'ls') { const v = localStorage.getItem('caltrack:' + key); if (!v) return undefined; try { return JSON.parse(v); } catch (e) { return undefined; } }   // corrupt JSON: start fresh, not a read failure
+    } catch (e) { console.warn('Store.get', e); throw Object.assign(new Error('odczyt nie powiódł się: ' + (e && e.message || e)), { readFailed: true }); }
+    return this.mem[key];
+  },
+  async set(key, val) {
+    this.mem[key] = val;
+    try {
+      if (this.mode === 'idb') {
+        const copy = JSON.parse(JSON.stringify(val));
+        await new Promise((res, rej) => { const tx = this.idb.transaction('kv', 'readwrite'); tx.objectStore('kv').put(copy, key); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+      } else if (this.mode === 'ls') localStorage.setItem('caltrack:' + key, JSON.stringify(val));
+    } catch (e) { console.warn('Store.set', e); showStorageBanner('Nie udało się zapisać danych w przeglądarce (' + (e && e.name || 'błąd') + '). Zrób eksport, żeby ich nie stracić.'); }
+  }
+};
+function prefGet(k) { try { return localStorage.getItem('caltrack:pref:' + k); } catch (e) { return null; } }
+function prefSet(k, v) { try { localStorage.setItem('caltrack:pref:' + k, v); } catch (e) { } }
+
+/* ---------- App state ---------- */
+let state = defaultState(uuid());
+let local = { fileId: null, connected: false, lastSync: 0 };   // device-only, never synced
+const ui = { view: 'diary', date: todayKey(), prefMeal: null, historyReveal: false, editing: null, product: null, customEditing: null };
+const DB = { ready: false, rows: [], normName: [], normFull: [], byCode: new Map(), generated: '', sample: false, error: null };
+
+function saveState() { return Store.set('state', state); }
+function saveLocal() { return Store.set('local', local); }
+function commit() { saveState(); render(); Sync.schedule(); }
+function touchSettings() { state.settings.updatedAt = Date.now(); }
+
+function showStorageBanner(msg) { const b = $('banner-storage'); b.textContent = msg; b.hidden = false; }
+
+/* ---------- Product DB ---------- */
+async function loadDB() {
+  const t0 = performance.now();
+  try {
+    if (DB_B64.length < 40) throw new Error('Plik nie zawiera bazy produktów. Uruchom build.py.');
+    if (typeof DecompressionStream === 'undefined') throw new Error('Ta przeglądarka nie obsługuje DecompressionStream. Użyj aktualnego Chrome, Edge, Firefoksa lub Safari (16.4+).');
+    const bin = atob(DB_B64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const json = JSON.parse(await new Response(stream).text());
+    const F = json.fields, ix = n => F.indexOf(n);
+    const I = { code: ix('code'), name: ix('name'), brand: ix('brand'), qty: ix('qty'), kcal: ix('kcal'), p: ix('p'), f: ix('f'), c: ix('c'), serv: ix('serv') };
+    const rows = json.rows;
+    const normName = new Array(rows.length), normFull = new Array(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const n = fold(r[I.name]);
+      normName[i] = n;
+      normFull[i] = n + ' ' + fold(r[I.brand]);
+      if (r[I.code]) DB.byCode.set(String(r[I.code]), i);
+    }
+    Object.assign(DB, { ready: true, rows, I, normName, normFull, generated: json.generated || '', sample: !!json.sample, ms: Math.round(performance.now() - t0) });
+  } catch (e) {
+    DB.error = e && e.message || String(e);
+    const b = $('banner-db'); b.textContent = 'Nie udało się wczytać bazy produktów: ' + DB.error + ' Możesz nadal dodawać własne produkty.'; b.hidden = false;
+    console.error(e);
+  }
+}
+function rowToProduct(i) {
+  const r = DB.rows[i], I = DB.I;
+  return { code: String(r[I.code]), customId: null, name: r[I.name], brand: r[I.brand] || '', qty: r[I.qty] || '', kcal: r[I.kcal], p: r[I.p], f: r[I.f], c: r[I.c], serv: r[I.serv] || null };
+}
+function customToProduct(cp) { return { code: null, customId: cp.id, name: cp.name, brand: '', qty: '', kcal: cp.kcal, p: cp.p, f: cp.f, c: cp.c, serv: null, custom: true }; }
+
+function searchProducts(q, limit = 50) {
+  const tokens = fold(q).split(' ').filter(Boolean);
+  if (!tokens.length) return { items: [], total: 0 };
+  const out = [];
+  const digits = q.replace(/\s/g, '');
+  if (/^\d{6,14}$/.test(digits) && DB.byCode.has(digits)) out.push({ p: rowToProduct(DB.byCode.get(digits)), s: -10, l: 0 });
+  const t0 = tokens[0];
+  const rank = (name) => name.startsWith(t0) ? 0 : (name.includes(' ' + t0) ? 1 : 2);
+  for (const cp of state.customProducts) {
+    if (cp.deleted) continue;
+    const n = fold(cp.name);
+    if (tokens.every(t => n.includes(t))) out.push({ p: customToProduct(cp), s: rank(n) - 5, l: n.length });
+  }
+  let total = out.length;
+  // Bucket by rank while scanning so a short query never loses prefix matches that sit late in the (alphabetical) DB.
+  const buckets = [[], [], []];
+  const nf = DB.normFull, nn = DB.normName;
+  for (let i = 0; i < nf.length; i++) {
+    const s = nf[i];
+    let ok = true;
+    for (let k = 0; k < tokens.length; k++) if (s.indexOf(tokens[k]) === -1) { ok = false; break; }
+    if (!ok) continue;
+    total++;
+    buckets[rank(nn[i])].push(i);
+  }
+  const cand = [];
+  for (const bk of buckets) {
+    if (cand.length >= limit + 1) break;
+    bk.sort((a, b) => nn[a].length - nn[b].length || a - b);
+    for (let j = 0; j < bk.length && cand.length < limit + 1; j++) cand.push(bk[j]);
+  }
+  out.sort((a, b) => a.s - b.s || a.l - b.l);
+  const items = out.map(o => o.p);
+  for (const i of cand) { if (items.length >= limit) break; if (items[0] && items[0].code === String(DB.rows[i][DB.I.code]) && out[0] && out[0].s === -10) continue; items.push(rowToProduct(i)); }
+  return { items: items.slice(0, limit), total };
+}
+function recentProducts(meal, limit = 12) {
+  const seen = new Set(), out = [];
+  const list = liveEntries(state).filter(e => !meal || e.meal === meal).sort((a, b) => b.createdAt - a.createdAt);
+  for (const e of list) {
+    const key = e.code ? 'c:' + e.code : e.customId ? 'u:' + e.customId : 'n:' + e.name;
+    if (seen.has(key)) continue; seen.add(key);
+    let serv = null;
+    if (e.code && DB.byCode.has(e.code)) serv = DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null;
+    out.push({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv, lastGrams: e.grams });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/* ---------- Rendering ---------- */
+const blind = () => !!state.settings.blindMode;
+let productCache = [];
+function productButton(p, idx) {
+  const meta = [p.brand, p.qty, p.lastGrams ? 'ostatnio ' + fmt(p.lastGrams) + ' g' : ''].filter(Boolean).join(' · ');
+  return '<button type="button" class="res" data-action="pick" data-idx="' + idx + '">' +
+    '<span class="rn">' + (p.custom || (p.customId && !p.code) ? '<span class="tag">własny</span>' : '') + esc(p.name) + '</span>' +
+    (blind() ? '' : '<span class="rk">' + fmt(p.kcal) + '<small>kcal / 100 g</small></span>') +
+    '<span class="rb">' + (esc(meta) || '&nbsp;') + '</span></button>';
+}
+function render() {
+  document.documentElement.dataset.blind = blind() ? '1' : '0';
+  $('set-blind').textContent = blind() ? 'Wyłącz' : 'Włącz';
+  for (const v of ['diary', 'add', 'history', 'settings']) {
+    $('view-' + v).hidden = ui.view !== v;
+    const nb = $('nav-' + v); if (ui.view === v) nb.setAttribute('aria-current', 'page'); else nb.removeAttribute('aria-current');
+  }
+  if (ui.view === 'diary') renderDiary();
+  if (ui.view === 'add') renderAdd();
+  if (ui.view === 'history') renderHistory();
+  if (ui.view === 'settings') renderSettings();
+  renderSyncStatus();
+}
+
+function renderDiary() {
+  const k = ui.date;
+  $('date-label').textContent = dayTitle(k);
+  $('date-sub').textContent = longDate(k);
+  $('date-today').hidden = k === todayKey();
+  const list = liveEntries(state, k);
+  const g = state.settings.goals;
+  let html = '';
+  if (blind()) {
+    html = '<div class="blind-box"><h3>Tryb w ciemno</h3><p>Liczby są ukryte. Dodawaj wszystko, co jesz, a na koniec dnia sprawdź wynik.</p>' +
+      '<p>Wpisów w tym dniu: <b>' + list.length + '</b></p>' +
+      '<button type="button" class="btn big" id="check-goal" data-action="check-open">Sprawdź cel</button></div>';
+  } else {
+    const t = sumEntries(list);
+    const mrow = (nm, v, goal, unit = 'g', cls = '') => {
+      const r = goal > 0 ? v / goal : 0, rest = goal - v;
+      return '<div class="mx-row' + cls + '"><div class="mx-name">' + nm + '</div>' +
+        '<div class="mx-line"><span class="mx-eaten num"><span><b>' + fmt(v) + '</b> / ' + fmt(goal) + ' ' + unit + '</span><small>zjedzone / cel</small></span>' +
+        '<div class="bar' + (r > 1.05 ? ' over' : '') + '"><i style="width:' + Math.min(100, r * 100).toFixed(1) + '%"></i></div>' +
+        '<span class="mx-left num' + (rest < 0 ? ' over' : '') + '"><b>' + (rest >= 0 ? fmt(rest) : '+' + fmt(-rest)) + ' ' + unit + '</b><small>' + (rest >= 0 ? 'zostało' : 'ponad cel') + '</small></span></div></div>';
+    };
+    html = '<div class="label-box" id="day-label"><p class="lb-title lb-title-rule">Wartość odżywcza</p>' +
+      mrow('Kalorie', t.kcal, g.kcal, 'kcal', ' mx-kcal') +
+      mrow('Białko', t.p, g.p) + mrow('Tłuszcz', t.f, g.f) + mrow('Węglowodany', t.c, g.c) + '</div>';
+  }
+  $('day-summary').innerHTML = html;
+  let mh = '';
+  for (const m of MEALS) {
+    const items = list.filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
+    const sum = sumEntries(items);
+    mh += '<div class="meal"><div class="meal-head"><h3>' + MEAL_LABELS[m] + '</h3>' + (!blind() && items.length ? '<span class="sum num">' + fmt(sum.kcal) + ' kcal</span>' : '') + '</div>';
+    for (const e of items) {
+      const n = entryNutrition(e);
+      mh += '<button type="button" class="entry" data-action="edit-entry" data-id="' + esc(e.id) + '"><span class="en">' + esc(e.name) + '</span>' +
+        '<span class="eg">' + fmt(e.grams) + ' g' + (blind() ? '' : '<small>' + fmt(n.kcal) + ' kcal</small>') + '</span>' +
+        '<span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></button>';
+    }
+    mh += '<button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '">+ Dodaj do: ' + MEAL_LABELS[m] + '</button></div>';
+  }
+  $('day-meals').innerHTML = mh;
+}
+
+let searchTimer = null;
+function renderAdd() {
+  $('add-date-hint').textContent = 'do dnia: ' + dayTitle(ui.date).toLowerCase();
+  if (!ui.prefMeal) ui.prefMeal = mealForHour(new Date().getHours());
+  // Mini calendar: columns = previous 7 days + today (oldest left), rows = meals, last row = day total
+  const today = todayKey(), g = state.settings.goals.kcal;
+  const days = [];
+  for (let i = 7; i >= 0; i--) { const k = addDays(today, -i); days.push({ k, d: parseKey(k), list: liveEntries(state, k) }); }
+  const colCls = x => (x.k === ui.date ? 'sel' : '') + (x.k === today ? ' is-today' : '');
+  let tb = '<thead><tr><th scope="col" class="corner"></th>' + days.map(x => '<th scope="col" class="' + colCls(x) + '"><span class="dw">' +
+    (x.k === today ? 'dziś' : x.k === addDays(today, -1) ? 'wczoraj' : DOW[x.d.getDay()].slice(0, 3)) + '</span>' + x.d.getDate() + '.' + String(x.d.getMonth() + 1).padStart(2, '0') + '</th>').join('') + '</tr></thead><tbody>';
+  for (const m of MEALS) {
+    tb += '<tr><th scope="row">' + MEAL_LABELS[m] + '</th>';
+    for (const x of days) {
+      const items = x.list.filter(e => e.meal === m);
+      const txt = !items.length ? '<span class="z">·</span>' : blind() ? '●'.repeat(Math.min(3, items.length)) : fmt(sumEntries(items).kcal);
+      tb += '<td class="' + colCls(x) + '"><button type="button" data-action="add-cell" data-date="' + x.k + '" data-meal="' + m + '" aria-pressed="' + (x.k === ui.date && m === ui.prefMeal) + '" aria-label="' +
+        esc(longDate(x.k) + ', ' + MEAL_LABELS[m] + ', ' + items.length + ' ' + plWpis(items.length)) + '">' + txt + '</button></td>';
+    }
+    tb += '</tr>';
+  }
+  tb += '<tr class="sum-row"><th scope="row">' + (blind() ? 'Wpisy' : 'Suma kcal') + '</th>' + days.map(x => {
+    if (blind()) return '<td class="' + colCls(x) + '">' + (x.list.length || '') + '</td>';
+    const kc = sumEntries(x.list).kcal, v = verdict(kc, g);
+    return '<td class="' + colCls(x) + (x.list.length ? (v.status === 'above' ? ' over' : v.status === 'within' ? ' ok' : '') : '') + '">' + (x.list.length ? fmt(kc) : '') + '</td>';
+  }).join('') + '</tr>';
+  $('minical').innerHTML = '<caption class="eyebrow">Wybierz dzień i posiłek</caption>' + tb + '</tbody>';
+  // What is already in this meal
+  const items = liveEntries(state, ui.date).filter(e => e.meal === ui.prefMeal).sort((a, b) => a.createdAt - b.createdAt);
+  const sum = sumEntries(items);
+  let h = '<div class="im-head"><b>' + MEAL_LABELS[ui.prefMeal] + ' · ' + esc(dayTitle(ui.date).toLowerCase()) + '</b><span class="muted small num">' +
+    (items.length ? items.length + ' ' + plWpis(items.length) + (blind() ? '' : ' · ' + fmt(sum.kcal) + ' kcal') : '') + '</span></div>';
+  if (!items.length) h += '<div class="im-empty">Nic tu jeszcze nie ma. Wyszukaj produkt poniżej.</div>';
+  for (const e of items) {
+    const n = entryNutrition(e);
+    h += '<button type="button" class="entry" data-action="edit-entry" data-id="' + esc(e.id) + '"><span class="en">' + esc(e.name) + '</span>' +
+      '<span class="eg">' + fmt(e.grams) + ' g' + (blind() ? '' : '<small>' + fmt(n.kcal) + ' kcal</small>') + '</span>' +
+      '<span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></button>';
+  }
+  $('add-in-meal').innerHTML = h;
+  runSearch();
+}
+function runSearch() {
+  const q = $('search').value.trim();
+  const idle = !q;
+  $('add-idle').hidden = !idle;
+  $('results').hidden = idle;
+  if (idle) {
+    $('search-info').textContent = DB.ready ? 'Baza: ' + fmt(DB.rows.length) + ' polskich produktów.' : (DB.error ? '' : 'Wczytywanie bazy produktów…');
+    const rec = recentProducts(ui.prefMeal);
+    $('recent-title').textContent = 'Ostatnio używane' + (ui.prefMeal ? ': ' + MEAL_LABELS[ui.prefMeal].toLowerCase() : '');
+    productCache = rec.slice();
+    $('recent').innerHTML = rec.length ? rec.map((p, i) => productButton(p, i)).join('') : '<div class="empty">Tu pojawią się produkty, które dodasz do tego posiłku.</div>';
+    renderCustomList();
+    return;
+  }
+  const t0 = performance.now();
+  const { items, total } = searchProducts(q);
+  productCache = items;
+  $('search-info').textContent = total ? (total > items.length ? 'Pokazano ' + items.length + ' z ' + fmt(total) + ' wyników. Dopisz kolejne słowo, aby zawęzić.' : 'Wyników: ' + total) + ' (' + Math.round(performance.now() - t0) + ' ms)' : 'Brak wyników. Spróbuj innej nazwy albo dodaj własny produkt.';
+  $('results').innerHTML = items.map((p, i) => productButton(p, i)).join('') + (total ? '' : '<button type="button" class="btn" data-action="custom-new-from-search">Dodaj „' + esc(q) + '” jako własny produkt</button>');
+}
+function renderCustomList() {
+  const list = state.customProducts.filter(p => !p.deleted).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  const base = productCache.length;
+  $('custom-list').innerHTML = list.length ? list.map((cp, i) => {
+    productCache[base + i] = customToProduct(cp);
+    return '<div class="row" style="flex-wrap:nowrap;gap:4px">' + productButton(productCache[base + i], base + i).replace('class="res"', 'class="res" style="flex:1;min-width:0"') +
+      '<button type="button" class="btn ghost" style="min-height:40px;padding:0 10px" data-action="custom-edit" data-id="' + esc(cp.id) + '" aria-label="Edytuj ' + esc(cp.name) + '">Edytuj</button></div>';
+  }).join('') : '<div class="muted small" style="padding:8px 0">Nie masz jeszcze własnych produktów.</div>';
+}
+
+function dayTotals(k) { return sumEntries(liveEntries(state, k)); }
+function niceStep(maxV) {
+  const raw = maxV / 4, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (raw <= m * pow) return m * pow;
+  return 10 * pow;
+}
+function barChart(days, key, g, unit, W, H, aria) {
+  const padL = 40, padR = 8, padT = 14, padB = 26, end = todayKey();
+  const maxV = Math.max(g * 1.25, ...days.map(d => d.t[key]), unit === 'kcal' ? 500 : 20);
+  const step = niceStep(maxV), top = Math.ceil(maxV / step) * step;
+  const y = v => padT + (H - padT - padB) * (1 - v / top);
+  const bw = (W - padL - padR) / days.length;
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '"><g class="grid">';
+  for (let v = 0; v <= top; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
+  svg += '</g><g class="axis">';
+  for (let v = 0; v <= top; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
+  days.forEach((d, i) => { if ((days.length - 1 - i) % 7 === 0) { const dd = parseKey(d.k); svg += '<text x="' + (padL + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + dd.getDate() + '.' + String(dd.getMonth() + 1).padStart(2, '0') + '</text>'; } });
+  svg += '</g>';
+  days.forEach((d, i) => {
+    const v = d.t[key];
+    if (v <= 0) return;
+    const cls = 'b' + (d.k === end ? ' today' : '') + (g > 0 && v > g * 1.05 ? ' over' : '');
+    svg += '<rect class="' + cls + '" x="' + (padL + bw * i + 2).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + Math.max(1, bw - 4).toFixed(1) + '" height="' + Math.max(1, y(0) - y(v)).toFixed(1) + '"><title>' + d.k + ': ' + fmt(v) + ' ' + unit + '</title></rect>';
+  });
+  if (g > 0) svg += '<line class="goal" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g).toFixed(1) + '" y2="' + y(g).toFixed(1) + '"/><text class="goal-label" x="' + (padL + 4) + '" y="' + (y(g) - 5).toFixed(1) + '" text-anchor="start">cel ' + fmt(g) + ' ' + unit + '</text>';
+  return svg + '</svg>';
+}
+function renderHistory() {
+  const g = state.settings.goals.kcal;
+  const end = todayKey();
+  const days = [];
+  for (let i = 29; i >= 0; i--) { const k = addDays(end, -i); days.push({ k, t: dayTotals(k), n: liveEntries(state, k).length }); }
+  const W = Math.max(300, Math.min(640, $('history-content').clientWidth || 600));
+  const svg = barChart(days, 'kcal', g, 'kcal', W, 220, 'Kalorie z ostatnich 30 dni na tle celu');
+  const G = state.settings.goals;
+  const loggedM = days.filter(d => d.n > 0);
+  const avgOf = k => loggedM.length ? loggedM.reduce((s, d) => s + d.t[k], 0) / loggedM.length : 0;
+  const macroCharts = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']].map(([k, nm]) =>
+    '<div class="macro-chart"><div class="mc-head"><b>' + nm + '</b><span class="muted small num">cel ' + fmt(G[k]) + ' g · średnio ' + fmt(avgOf(k)) + ' g</span></div>' +
+    '<div class="chart-wrap">' + barChart(days, k, G[k], 'g', W, 150, nm + ' z ostatnich 30 dni na tle celu') + '</div></div>').join('');
+  const logged = days.filter(d => d.n > 0);
+  const avg = logged.length ? logged.reduce((s, d) => s + d.t.kcal, 0) / logged.length : 0;
+  const inGoal = logged.filter(d => verdict(d.t.kcal, g).status === 'within').length;
+  let list = '<div class="hist-list">';
+  for (const d of days.slice().reverse()) {
+    if (!d.n) continue;
+    const v = verdict(d.t.kcal, g);
+    list += '<button type="button" class="hist-row" data-action="goto-day" data-date="' + d.k + '"><span>' + esc(dayTitle(d.k)) + ' <span class="muted small">' + DOW[parseKey(d.k).getDay()] + '</span></span>' +
+      '<span class="num"><b>' + fmt(d.t.kcal) + '</b> kcal <span class="muted small">B ' + fmt(d.t.p) + ' · T ' + fmt(d.t.f) + ' · W ' + fmt(d.t.c) + '</span></span>' +
+      '<span class="pct ' + (v.status === 'above' ? 'over' : v.status === 'within' ? 'ok' : '') + '">' + fmt(v.ratio * 100) + '%</span></button>';
+  }
+  list += logged.length ? '</div>' : '<div class="empty">Brak wpisów z ostatnich 30 dni.</div></div>';
+  const hidden = blind() && !ui.historyReveal;
+  $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
+    '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W celu (90–105%): <b class="num">' + inGoal + '</b></span></div>' +
+    '<div class="chart-wrap">' + svg + '</div>' + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
+  $('history-content').classList.toggle('blurred', hidden);
+  $('history-veil').hidden = !hidden;
+}
+
+function renderSettings() {
+  const g = state.settings.goals;
+  for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) { const el = $(id); if (document.activeElement !== el) el.value = g[k]; }
+  const cid = $('client-id'); if (document.activeElement !== cid) cid.value = state.settings.driveClientId || DEFAULT_CLIENT_ID;
+  const th = prefGet('theme') || 'system';
+  for (const t of ['system', 'light', 'dark']) $('theme-' + t).setAttribute('aria-pressed', String(th === t));
+  $('about-db').textContent = DB.ready ? 'Baza produktów: ' + fmt(DB.rows.length) + ' produktów' + (DB.generated ? ', wygenerowana ' + new Date(DB.generated).toLocaleDateString('pl-PL') : '') + (DB.sample ? ' (DANE PRZYKŁADOWE)' : '') + '. Wczytana w ' + DB.ms + ' ms.' : (DB.error ? 'Baza produktów niedostępna.' : 'Baza produktów: wczytywanie…');
+  if (Sync.clientId() && !Sync.envProblem()) Sync.loadGIS().catch(() => { });
+  $('howto-origin').textContent = /^https?:$/.test(location.protocol) ? location.origin : '(otwórz aplikację przez http:// lub https://)';
+  { const h = location.hostname, w = $('howto-origin-warn');
+    const priv = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || /\.local$/.test(h);
+    w.hidden = !(priv && location.protocol === 'http:');
+    w.textContent = 'Google nie przyjmie tego adresu: dozwolone są tylko http://localhost albo https:// w publicznej domenie. Na telefonie otwieraj aplikację z hostingu https (np. GitHub Pages, Netlify).'; }
+  $('about-storage').textContent = 'Zapis lokalny: ' + ({ idb: 'IndexedDB', ls: 'localStorage', mem: 'tylko pamięć (dane znikną po zamknięciu karty)' })[Store.mode] + '. Wpisów: ' + liveEntries(state).length + '.';
+}
+
+/* ---------- Entry dialog ---------- */
+function openDialog(d) { try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+function closeDialog(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+
+function openEntryDialog(product, entry) {
+  ui.product = product; ui.editing = entry || null;
+  $('de-eyebrow').textContent = (entry ? 'Edytuj wpis · ' : 'Dodaj do dziennika · ') + dayTitle(entry ? entry.date : ui.date).toLowerCase();
+  $('de-title').textContent = product.name;
+  $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
+  const showN = !blind();
+  for (const el of document.querySelectorAll('#dlg-entry .nutri')) el.hidden = !showN;
+  $('de-per100').innerHTML = showN ? [['kcal', fmt(product.kcal)], ['białko', fmt(product.p, 1)], ['tłuszcz', fmt(product.f, 1)], ['węglow.', fmt(product.c, 1)]].map(([l, v]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('') : '';
+  $('de-ratio').innerHTML = showN ? ratioHTML(product) : '';
+  const grams = entry ? entry.grams : (product.lastGrams || product.serv || 100);
+  $('entry-grams').value = Math.round(grams * 10) / 10;
+  const q = [50, 100, 150, 200];
+  $('de-quick').innerHTML = q.map(v => '<button type="button" data-action="quick" data-g="' + v + '">' + v + ' g</button>').join('') +
+    (product.serv ? '<button type="button" data-action="quick" data-g="' + product.serv + '">porcja ' + fmt(product.serv, product.serv % 1 ? 1 : 0) + ' g</button>' : '');
+  const meal = entry ? entry.meal : (ui.prefMeal || mealForHour(new Date().getHours()));
+  $('de-meals').innerHTML = MEALS.map(m => '<label for="meal-' + m + '"><input type="radio" name="meal" id="meal-' + m + '" value="' + m + '"' + (m === meal ? ' checked' : '') + '><span>' + MEAL_LABELS[m] + '</span></label>').join('');
+  $('de-delete').hidden = !entry; disarm($('de-delete'));
+  $('de-save').textContent = entry ? 'Zapisz' : 'Dodaj';
+  $('de-msg').textContent = '';
+  updatePreview();
+  openDialog($('dlg-entry'));
+  setTimeout(() => { const g = $('entry-grams'); g.focus(); g.select(); }, 30);
+}
+function ratioHTML(p) {
+  const P = num(p.p, 0), F = num(p.f, 0), C = num(p.c, 0), mass = P + F + C;
+  if (!(mass > 0)) return '<div class="ratio-head muted">Brak makroskładników do porównania.</div>';
+  const r = x => fmt(x, x >= 10 ? 1 : 2);
+  const gp = P / mass * 100, gf = F / mass * 100, gc = C / mass * 100;
+  const head = F > 0
+    ? '<div class="ratio-head"><span>Stosunek B : T : W (w gramach)</span><b>' + r(P / F) + ' : 1 : ' + r(C / F) + '</b></div>'
+    : '<div class="ratio-head"><span>Stosunek B : T : W (w gramach)</span><b>' + r(P) + ' : 0 : ' + r(C) + '</b></div>';
+  return head +
+    '<div class="ratio-bar" role="img" aria-label="Udział w masie makroskładników: białko ' + Math.round(gp) + '%, tłuszcz ' + Math.round(gf) + '%, węglowodany ' + Math.round(gc) + '%">' +
+    '<i class="rp" style="width:' + gp.toFixed(1) + '%"></i><i class="rf" style="width:' + gf.toFixed(1) + '%"></i><i class="rc" style="width:' + gc.toFixed(1) + '%"></i></div>' +
+    '<div class="ratio-leg"><span class="rp">B ' + fmt(P, 1) + ' g</span><span class="rf">T ' + fmt(F, 1) + ' g</span><span class="rc">W ' + fmt(C, 1) + ' g</span></div>';
+}
+function updatePreview() {
+  if (blind() || !ui.product) { $('de-preview').innerHTML = ''; return; }
+  const g = num($('entry-grams').value, 0), p = ui.product, k = g / 100;
+  $('de-preview').innerHTML = '<span><b class="num">' + fmt(p.kcal * k) + '</b> kcal</span><span class="num">B ' + fmt(p.p * k, 1) + ' g</span><span class="num">T ' + fmt(p.f * k, 1) + ' g</span><span class="num">W ' + fmt(p.c * k, 1) + ' g</span>';
+}
+function saveEntry() {
+  const g = num($('entry-grams').value, NaN);
+  if (!(g > 0) || g > 10000) { $('de-msg').textContent = 'Podaj ilość w gramach (od 1 do 10 000).'; $('entry-grams').focus(); return; }
+  const mealEl = document.querySelector('#de-meals input:checked');
+  const meal = mealEl ? mealEl.value : 'przekaska';
+  const now = Date.now(), p = ui.product;
+  if (ui.editing) {
+    const e = state.entries.find(x => x.id === ui.editing.id);
+    if (e) { e.grams = g; e.meal = meal; e.updatedAt = now; }
+  } else {
+    state.entries.push({ id: uuid(), date: ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
+      per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false });
+  }
+  const wasAdd = !ui.editing;
+  ui.editing = null;
+  closeDialog($('dlg-entry'));
+  if (ui.view === 'add') {   // stay in the add view so the meal list above shows what was just added
+    ui.prefMeal = meal;
+    if (wasAdd) { $('search').value = ''; setTimeout(() => { const s = $('search'); s.focus(); }, 30); }
+  } else ui.prefMeal = null;
+  commit();
+  if (ui.view === 'add') window.scrollTo(0, 0);
+}
+
+/* ---------- Two-step confirm ---------- */
+function armed(btn) {
+  if (btn.dataset.armed === '1') { disarm(btn); return true; }
+  btn.dataset.orig = btn.textContent; btn.dataset.armed = '1'; btn.textContent = 'Na pewno? Kliknij ponownie';
+  clearTimeout(btn._t); btn._t = setTimeout(() => disarm(btn), 4000);
+  return false;
+}
+function disarm(btn) { if (btn.dataset.armed === '1') { btn.textContent = btn.dataset.orig; } btn.dataset.armed = '0'; clearTimeout(btn._t); }
+
+/* ---------- Check goal (blind mode reveal) ---------- */
+function openCheck() {
+  const k = ui.date, t = dayTotals(k), g = state.settings.goals, v = verdict(t.kcal, g.kcal);
+  $('dc-date').textContent = dayTitle(k) + ' · ' + longDate(k);
+  const box = $('dc-verdict'); box.dataset.v = v.status;
+  const labels = { below: 'Poniżej celu', within: 'W celu', above: 'Powyżej celu', nogoal: 'Brak celu' };
+  $('dc-v').textContent = labels[v.status];
+  $('dc-text').textContent = v.status === 'below' ? 'Możesz jeszcze zjeść około ' + fmt(v.diff) + ' kcal.' :
+    v.status === 'above' ? 'Cel przekroczony o około ' + fmt(v.diff) + ' kcal.' :
+      v.status === 'within' ? 'Jesteś w przedziale 90–105% celu kalorii.' : 'Ustaw cel kalorii w Ustawieniach.';
+  const row = (nm, a, b, u) => '<div class="lb-row"><span class="nm">' + nm + '</span><span class="vl">' + fmt(a, u === 'kcal' ? 0 : 1) + ' <span>/ ' + fmt(b) + ' ' + u + '</span></span></div>';
+  $('dc-details').innerHTML = '<div class="label-box"><p class="lb-title" style="font-size:22px">Wartość odżywcza</p><div class="lb-sub">suma dnia</div>' +
+    row('Energia', t.kcal, g.kcal, 'kcal') + row('Białko', t.p, g.p, 'g') + row('Tłuszcz', t.f, g.f, 'g') + row('Węglowodany', t.c, g.c, 'g') + '</div>';
+  $('dc-details').hidden = true;
+  $('dc-more').hidden = false;
+  openDialog($('dlg-check'));
+}
+$('dlg-check').addEventListener('close', () => { $('dc-details').hidden = true; $('dc-details').innerHTML = ''; });
+
+/* ---------- Barcode scanner ---------- */
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+function lookupCode(raw) {
+  const c = String(raw || '').replace(/\D/g, '');
+  if (!c) return null;
+  const cands = [c, c.replace(/^0+/, ''), '0' + c, c.padStart(13, '0'), c.padStart(8, '0')];
+  for (const k of cands) if (DB.byCode.has(k)) return DB.byCode.get(k);
+  return null;
+}
+const Scanner = {
+  stream: null, timer: null, reader: null, found: false, _zx: null,
+  msg(text, cls) { const m = $('scan-msg'); m.className = 'msg' + (cls ? ' ' + cls : ''); m.textContent = text || ''; },
+  loadZXing() {
+    if (window.ZXing) return Promise.resolve(window.ZXing);
+    if (this._zx) return this._zx;
+    this._zx = new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = ZXING_URL; s.async = true;
+      const to = setTimeout(() => rej(new Error('Przekroczono czas ładowania czytnika kodów.')), 15000);
+      s.onload = () => { clearTimeout(to); window.ZXing ? res(window.ZXing) : rej(new Error('Czytnik kodów załadował się niepoprawnie.')); };
+      s.onerror = () => { clearTimeout(to); rej(new Error('Nie udało się pobrać czytnika kodów (potrzebny internet).')); };
+      (document.head || document.body).appendChild(s);
+    }).catch(e => { this._zx = null; throw e; });
+    return this._zx;
+  },
+  zxHints(Z) {
+    const h = new Map(), F = Z.BarcodeFormat;
+    h.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128]);
+    h.set(Z.DecodeHintType.TRY_HARDER, true);
+    return h;
+  },
+  async detector() {
+    if (!('BarcodeDetector' in window)) return null;
+    try {
+      const want = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
+      const sup = await BarcodeDetector.getSupportedFormats();
+      const formats = want.filter(f => sup.includes(f));
+      return formats.length ? new BarcodeDetector({ formats }) : null;
+    } catch (e) { return null; }
+  },
+  async open() {
+    this.found = false; this.msg('');
+    $('scan-view').hidden = true;
+    openDialog($('dlg-scan'));
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      this.msg('Podgląd z kamery działa tylko przez https:// lub na localhost. Zrób zdjęcie kodu przyciskiem poniżej.');
+      return;
+    }
+    this.msg('Uruchamiam kamerę…');
+    const video = $('scan-video');
+    try {
+      const det = await this.detector();
+      if (det) {
+        this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+        if (!$('dlg-scan').open) { this.stop(); return; }
+        video.srcObject = this.stream; await video.play();
+        $('scan-view').hidden = false; this.msg('Skieruj kamerę na kod kreskowy. Produkt doda się od razu po odczycie.');
+        let busy = false;
+        this.timer = setInterval(async () => {
+          if (busy || video.readyState < 2) return; busy = true;
+          try { const r = await det.detect(video); if (r && r[0]) this.hit(r[0].rawValue); } catch (e) { } finally { busy = false; }
+        }, 180);
+      } else {
+        const Z = await this.loadZXing();
+        if (!$('dlg-scan').open) return;
+        this.reader = new Z.BrowserMultiFormatReader(this.zxHints(Z));
+        $('scan-view').hidden = false;
+        await this.reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } }, audio: false }, video, (res) => { if (res) this.hit(res.getText()); });
+        this.msg('Skieruj kamerę na kod kreskowy. Produkt doda się od razu po odczycie.');
+      }
+    } catch (e) {
+      this.stop(); $('scan-view').hidden = true;
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      this.msg((denied ? 'Brak zgody na użycie kamery.' : 'Nie udało się uruchomić kamery (' + (e && (e.message || e.name) || 'błąd') + ').') + ' Możesz zrobić zdjęcie kodu.', 'err');
+    }
+  },
+  stop() {
+    clearInterval(this.timer); this.timer = null;
+    try { if (this.reader) this.reader.reset(); } catch (e) { } this.reader = null;
+    if (this.stream) { for (const tr of this.stream.getTracks()) tr.stop(); this.stream = null; }
+    const v = $('scan-video'); try { v.pause(); v.srcObject = null; } catch (e) { }
+  },
+  hit(code) {
+    if (this.found) return; this.found = true;
+    try { navigator.vibrate && navigator.vibrate(60); } catch (e) { }
+    this.stop(); closeDialog($('dlg-scan'));
+    handleScannedCode(code);
+  },
+  async photo(file) {
+    if (!file) return;
+    this.msg('Odczytuję kod ze zdjęcia…');
+    try {
+      let code = null;
+      const det = await this.detector();
+      if (det) { const bmp = await createImageBitmap(file); const r = await det.detect(bmp); if (r && r[0]) code = r[0].rawValue; }
+      if (!code) {
+        const Z = await this.loadZXing(), url = URL.createObjectURL(file);
+        try { const r = await new Z.BrowserMultiFormatReader(this.zxHints(Z)).decodeFromImageUrl(url); code = r && r.getText(); } catch (e) { } finally { URL.revokeObjectURL(url); }
+      }
+      if (code) this.hit(code);
+      else this.msg('Nie znaleziono kodu na zdjęciu. Zrób zdjęcie z bliska, ostre i z całym kodem w kadrze.', 'err');
+    } catch (e) { this.msg('Nie udało się odczytać zdjęcia: ' + (e.message || e), 'err'); }
+  }
+};
+// Scanned product is accepted at once: default amount = last amount used for it, else serving, else 100 g.
+function quickAdd(p) {
+  const prev = liveEntries(state).filter(e => e.code && e.code === p.code).sort((a, b) => b.createdAt - a.createdAt)[0];
+  const grams = prev ? prev.grams : (p.serv || 100);
+  const meal = ui.prefMeal || mealForHour(new Date().getHours()), now = Date.now();
+  const e = { id: uuid(), date: ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams,
+    per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false };
+  state.entries.push(e);
+  ui.prefMeal = meal; $('search').value = '';
+  commit();
+  showToast(e);
+}
+let toastTimer = null;
+function showToast(e) {
+  ui.toastId = e.id;
+  $('toast-text').textContent = 'Dodano: ' + e.name + ' · ' + fmt(e.grams) + ' g' + (blind() ? '' : ' · ' + fmt(entryNutrition(e).kcal) + ' kcal') + ' → ' + MEAL_LABELS[e.meal].toLowerCase();
+  $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 7000);
+}
+function hideToast() { $('toast').hidden = true; ui.toastId = null; }
+function handleScannedCode(code) {
+  const digits = String(code).replace(/\D/g, '') || String(code);
+  const idx = lookupCode(digits);
+  if (idx != null) { quickAdd(rowToProduct(idx)); return; }
+  $('search').value = digits; runSearch();
+  $('search-info').textContent = 'Kodu ' + digits + ' nie ma w bazie polskich produktów. Wyszukaj produkt po nazwie albo dodaj go jako własny.';
+}
+$('dlg-scan').addEventListener('close', () => Scanner.stop());
+$('scan-photo').addEventListener('change', (ev) => { const f = ev.target.files && ev.target.files[0]; Scanner.photo(f); ev.target.value = ''; });
+
+/* ---------- Theme ---------- */
+function applyTheme() {
+  const t = prefGet('theme') || 'system';
+  if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+}
+
+/* ---------- Export / import ---------- */
+function exportJSON() { return JSON.stringify(state, null, 1); }
+function download(name, text, type) {
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    return true;
+  } catch (e) { return false; }
+}
+function importText(text) {
+  const msg = $('imp-msg');
+  try {
+    const incoming = normalizeState(JSON.parse(text));
+    const before = liveEntries(state).length;
+    state = mergeStates(state, incoming);
+    commit();
+    msg.className = 'msg ok'; msg.textContent = 'Zaimportowano. Wpisów: ' + before + ' → ' + liveEntries(state).length + '.';
+  } catch (e) { msg.className = 'msg err'; msg.textContent = 'Nie udało się zaimportować: ' + (e instanceof SyntaxError ? 'to nie jest poprawny JSON.' : e.message); }
+}
+
+/* ---------- Google Drive sync ---------- */
+const FILE_NAME = 'caltrack-data.json';
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const Sync = {
+  status: 'off', detail: '', busy: false, gen: 0, pending: false, timer: null, token: null, tokenExp: 0, client: null, clientFor: '', silentTried: false, resolver: null, gisError: null,
+  clientId() { return (state.settings.driveClientId || DEFAULT_CLIENT_ID || '').trim(); },
+  set(status, detail) { this.status = status; this.detail = detail || ''; renderSyncStatus(); },
+  envProblem() {
+    if (location.protocol === 'file:') return 'Ta kopia jest otwarta jako plik (file://). Google nie pozwala logować się z plików lokalnych. Uruchom aplikację przez serwer http(s), np. „python3 -m http.server 8000” w folderze dist, i dodaj ten adres w Google Cloud jako Authorized JavaScript origin.';
+    if (location.origin === 'null' || /claude\.(ai|site)|claudeusercontent/.test(location.hostname)) return 'Synchronizacja nie działa w podglądzie artefaktu (sandbox blokuje logowanie Google). Użyj samodzielnego pliku caltrack.html udostępnionego przez http(s) z adresu dodanego w Google Cloud. Eksport/import JSON działa tutaj normalnie.';
+    return null;
+  },
+  loadGIS() {
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    if (this._gisPromise) return this._gisPromise;
+    this._gisPromise = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      const t = setTimeout(() => rej(new Error('Przekroczono czas ładowania Google Identity Services.')), 12000);
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => { clearTimeout(t); (window.google && google.accounts && google.accounts.oauth2) ? res() : rej(new Error('Skrypt Google załadował się niepoprawnie.')); };
+      s.onerror = () => { clearTimeout(t); rej(new Error('Nie udało się wczytać skryptu logowania Google (blokada sieci, rozszerzenie lub sandbox).')); };
+      (document.head || document.body).appendChild(s);
+    }).catch(e => { this._gisPromise = null; throw e; });
+    return this._gisPromise;
+  },
+  tokenValid() { return this.token && Date.now() < this.tokenExp - 60000; },
+  getToken(interactive) {
+    const cid = this.clientId();
+    if (!cid) return Promise.reject(Object.assign(new Error('Wpisz OAuth Client ID.'), { auth: true }));
+    if (!this.client || this.clientFor !== cid) {
+      this.client = google.accounts.oauth2.initTokenClient({
+        client_id: cid, scope: SCOPE,
+        callback: (resp) => { const r = this.resolver; this.resolver = null; if (!r) return; if (resp && resp.access_token) { this.token = resp.access_token; this.tokenExp = Date.now() + (Number(resp.expires_in) || 3600) * 1000; r.res(); } else r.rej(Object.assign(new Error((resp && (resp.error_description || resp.error)) || 'Brak tokenu'), { auth: true })); },
+        error_callback: (err) => { const r = this.resolver; this.resolver = null; if (r) r.rej(Object.assign(new Error(err && err.type === 'popup_closed' ? 'Okno logowania zostało zamknięte.' : err && err.type === 'popup_failed_to_open' ? 'Przeglądarka zablokowała okno logowania.' : 'Logowanie nieudane (' + (err && (err.type || err.message) || 'nieznany błąd') + ').'), { auth: true })); }
+      });
+      this.clientFor = cid;
+    }
+    return new Promise((res, rej) => {
+      this.resolver = { res, rej };
+      const to = setTimeout(() => { if (this.resolver && this.resolver.rej === rej) { this.resolver = null; rej(Object.assign(new Error('Logowanie nie zostało dokończone.'), { auth: true })); } }, interactive ? 180000 : 20000);
+      const r0 = this.resolver; r0.res = (...a) => { clearTimeout(to); res(...a); }; r0.rej = (e) => { clearTimeout(to); rej(e); };
+      try { this.client.requestAccessToken({ prompt: '' }); } catch (e) { clearTimeout(to); this.resolver = null; rej(Object.assign(e, { auth: true })); }
+    });
+  },
+  async api(url, opts = {}) {
+    const r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + this.token } });
+    if (r.status === 401) { this.token = null; throw Object.assign(new Error('Sesja Google wygasła.'), { auth: true, status: 401 }); }
+    if (!r.ok) { let t = ''; try { t = (await r.json()).error.message; } catch (e) { } throw Object.assign(new Error('Google Drive: ' + r.status + (t ? ' ' + t : '')), { status: r.status }); }
+    return r;
+  },
+  async findFile() {
+    const q = encodeURIComponent("name='" + FILE_NAME + "' and trashed=false");
+    const r = await this.api('https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&q=' + q);
+    const j = await r.json();
+    return j.files && j.files.length ? j.files[0].id : null;
+  },
+  async download(id) { const r = await this.api('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media'); return r.text(); },
+  async create(body) {
+    const boundary = 'caltrack' + Math.random().toString(36).slice(2);
+    const meta = { name: FILE_NAME, mimeType: 'application/json', description: 'Dane aplikacji CalTrack' };
+    const payload = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + boundary + '--';
+    const r = await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: payload });
+    return (await r.json()).id;
+  },
+  async upload(id, body) { await this.api('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(id) + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); },
+  schedule(ms = 3000) {
+    if (!local.connected) return;
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.run('change'), ms);
+  },
+  async run(reason, interactive = false) {
+    if (!local.connected && !interactive) return;
+    if (this.busy) { this.pending = true; return; }
+    const env = this.envProblem();
+    if (env) { this.set('error', 'Niedostępna w tym środowisku'); return; }
+    if (!navigator.onLine) { this.set('offline'); return; }
+    this.busy = true; this.set('syncing');
+    const gen = this.gen;   // bumped by disconnect(); a run that outlives it must not reconnect or write
+    try {
+      await this.loadGIS();
+      if (!this.tokenValid()) {
+        if (interactive || !this.silentTried) { this.silentTried = true; await this.getToken(interactive); }
+        else { this.set('relogin', 'Sesja Google wygasła.'); return; }
+      }
+      let fileId, remoteText;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          fileId = local.fileId; remoteText = null;
+          if (fileId) { try { remoteText = await this.download(fileId); } catch (e) { if (e.status === 404) fileId = null; else throw e; } }
+          if (!fileId) { fileId = await this.findFile(); if (fileId) remoteText = await this.download(fileId); }
+          break;
+        } catch (e) {
+          // Token revoked/expired early (401): get a fresh one once, then retry. Only one popup per run.
+          if (e.status !== 401 || attempt > 0) throw e;
+          if (!interactive && this.silentTried) throw e;
+          this.silentTried = true;
+          await this.getToken(interactive);
+        }
+      }
+      let remote = null;
+      if (remoteText && remoteText.trim()) { try { remote = normalizeState(JSON.parse(remoteText)); } catch (e) { throw new Error('Plik na Dysku jest uszkodzony: ' + e.message); } }
+      if (gen !== this.gen) return;
+      const merged = remote ? mergeStates(state, remote) : JSON.parse(JSON.stringify(state));
+      merged.deviceId = state.deviceId;
+      const body = JSON.stringify({ ...merged, deviceId: 'drive' });
+      if (!fileId) fileId = await this.create(body);
+      else if (!remote || JSON.stringify({ ...remote, deviceId: 'drive' }) !== body) await this.upload(fileId, body);
+      if (gen !== this.gen) return;
+      const cid = this.clientId();
+      state = mergeStates(state, merged);   // keeps edits made while the sync was running
+      if (!state.settings.driveClientId && cid) state.settings.driveClientId = cid;
+      saveState();
+      local.fileId = fileId; local.connected = true; local.lastSync = Date.now(); saveLocal();
+      this.set('ok');
+      render();
+    } catch (e) {
+      console.warn('sync', reason, e);
+      if (gen !== this.gen) return;
+      if (e.auth) this.set('relogin', e.message);
+      else if (!navigator.onLine) this.set('offline');
+      else this.set('error', e.message || String(e));
+    } finally {
+      this.busy = false;
+      if (this.pending) { this.pending = false; if (gen === this.gen) this.schedule(800); }
+    }
+  },
+  async connect() {
+    const cidInput = $('client-id').value.trim();
+    if (cidInput !== (state.settings.driveClientId || '')) { state.settings.driveClientId = cidInput; saveState(); }   // no touchSettings(): a device-level value must not make this device's goals win the merge
+    const env = this.envProblem();
+    if (env) { showSyncEnv(env); this.set('off'); return; }
+    if (!this.clientId()) { $('sync-msg').className = 'msg err'; $('sync-msg').textContent = 'Najpierw wpisz OAuth Client ID (instrukcja w README).'; $('client-id').focus(); return; }
+    $('sync-msg').textContent = '';
+    try { await this.loadGIS(); } catch (e) { showSyncEnv(e.message + ' Synchronizacja wymaga samodzielnego pliku caltrack.html otwartego przez http(s) z adresu dodanego w Google Cloud.'); return; }
+    local.connected = true; saveLocal();
+    await this.run('connect', true);
+    if (this.status !== 'ok') {
+      const m = $('sync-msg'); m.className = 'msg err'; m.textContent = 'Nie udało się połączyć: ' + (this.detail || 'nieznany błąd') + (this.status === 'relogin' ? ' Spróbuj ponownie i zezwól na okno logowania Google.' : '');
+      if (!local.fileId) { local.connected = false; saveLocal(); }
+    } else { $('sync-msg').className = 'msg ok'; $('sync-msg').textContent = 'Połączono. Plik caltrack-data.json jest na Twoim Dysku.'; }
+    renderSyncStatus();
+  },
+  async relogin() {   // user gesture: interactive token request, keeps the stored client ID and fileId
+    this.token = null; this.tokenExp = 0;
+    await this.run('relogin', true);
+    const m = $('sync-msg');
+    if (this.status === 'ok') { m.className = 'msg ok'; m.textContent = 'Zalogowano ponownie.'; }
+    else { m.className = 'msg err'; m.textContent = 'Nie udało się zalogować: ' + (this.detail || 'nieznany błąd'); }
+  },
+  disconnect() {
+    try { if (this.token && window.google && google.accounts) google.accounts.oauth2.revoke(this.token, () => { }); } catch (e) { }
+    this.token = null; this.tokenExp = 0; clearTimeout(this.timer); this.gen++; this.pending = false; this.silentTried = false;
+    local.connected = false; local.fileId = null; saveLocal();
+    this.set('off');
+    $('sync-msg').className = 'msg ok'; $('sync-msg').textContent = 'Rozłączono. Dane zostały w tej przeglądarce, plik na Dysku nie został usunięty.';
+  }
+};
+function showSyncEnv(text) { const b = $('sync-env'); b.textContent = text; b.hidden = false; }
+function hhmm(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function renderSyncStatus() {
+  const s = local.connected ? Sync.status : 'off';
+  const chip = $('sync-chip'); chip.dataset.state = s;
+  const txt = { off: 'Lokalnie', ok: 'Zsynchronizowano ' + (local.lastSync ? hhmm(local.lastSync) : ''), syncing: 'Synchronizacja…', offline: 'Offline', relogin: 'Zaloguj ponownie', error: 'Błąd synchronizacji', idle: 'Google Drive' }[s] || s;
+  $('sync-chip-text').textContent = txt;
+  chip.title = Sync.detail || txt;
+  const line = $('sync-status');
+  line.textContent = !local.connected ? 'Synchronizacja wyłączona. Dane są zapisane tylko w tej przeglądarce.' :
+    s === 'ok' ? 'Połączono z Google Drive. Ostatnia synchronizacja: ' + (local.lastSync ? new Date(local.lastSync).toLocaleString('pl-PL') : '–') + '.' :
+      s === 'syncing' ? 'Synchronizacja w toku…' : s === 'offline' ? 'Brak internetu. Zmiany zostaną wysłane po powrocie sieci.' :
+        s === 'relogin' ? 'Trzeba zalogować się ponownie do Google. ' + Sync.detail :
+          s === 'error' ? 'Błąd: ' + Sync.detail : 'Połączono z Google Drive' + (local.lastSync ? ', ostatnia synchronizacja ' + new Date(local.lastSync).toLocaleString('pl-PL') : '') + '.';
+  $('sync-connect').hidden = local.connected;
+  $('sync-now').hidden = !local.connected || s === 'relogin';
+  $('sync-relogin').hidden = !(local.connected && s === 'relogin');
+  $('sync-disconnect').hidden = !local.connected;
+  const env = Sync.envProblem();
+  if (env) showSyncEnv(env);
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-action]');
+  if (!t) return;
+  const a = t.dataset.action;
+  switch (a) {
+    case 'nav': ui.view = t.dataset.view; if (ui.view === 'add') ui.prefMeal = null; if (ui.view !== 'history') ui.historyReveal = false; render(); window.scrollTo(0, 0); if (ui.view === 'add') setTimeout(() => $('search').focus(), 30); break;
+    case 'toggle-blind': state.settings.blindMode = !state.settings.blindMode; ui.historyReveal = false; touchSettings(); commit(); break;
+    case 'goto-sync': ui.view = 'settings'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
+    case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
+    case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
+    case 'date-today': ui.date = todayKey(); render(); break;
+    case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); window.scrollTo(0, 0); break;
+    case 'scan-open': hideToast(); Scanner.open(); break;
+    case 'toast-undo': { const e = state.entries.find(x => x.id === ui.toastId); if (e) { e.deleted = true; e.updatedAt = Date.now(); commit(); } hideToast(); break; }
+    case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] : null }, e); break; }
+    case 'add-cell': ui.date = t.dataset.date; ui.prefMeal = t.dataset.meal; renderAdd(); break;
+    case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; render(); setTimeout(() => $('search').focus(), 30); break;
+    case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
+    case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] : null }, e); break; }
+    case 'quick': $('entry-grams').value = t.dataset.g; updatePreview(); break;
+    case 'entry-delete': if (armed(t)) { const e = state.entries.find(x => x.id === ui.editing.id); if (e) { e.deleted = true; e.updatedAt = Date.now(); } ui.editing = null; closeDialog($('dlg-entry')); commit(); } break;
+    case 'dlg-close': closeDialog(t.closest('dialog')); break;
+    case 'check-open': openCheck(); break;
+    case 'check-details': $('dc-details').hidden = false; t.hidden = true; break;
+    case 'history-reveal': ui.historyReveal = true; renderHistory(); break;
+    case 'custom-new': case 'custom-new-from-search': openCustomForm(null, a === 'custom-new-from-search' ? $('search').value.trim() : ''); break;
+    case 'custom-edit': openCustomForm(state.customProducts.find(p => p.id === t.dataset.id)); break;
+    case 'custom-cancel': $('custom-form').hidden = true; break;
+    case 'custom-delete': if (armed(t)) { const cp = state.customProducts.find(p => p.id === ui.customEditing); if (cp) { cp.deleted = true; cp.updatedAt = Date.now(); } $('custom-form').hidden = true; commit(); } break;
+    case 'goals-calc': {
+      const k = num($('g-kcal').value, 0), pp = num($('g-pp').value, 0), fp = num($('g-fp').value, 0), cp = num($('g-cp').value, 0);
+      const sum = pp + fp + cp;
+      if (Math.abs(sum - 100) > 0.5) { $('g-calc-info').textContent = 'Procenty sumują się do ' + sum + '%, a powinny do 100%.'; break; }
+      const r = macroGramsFromPct(k, pp, fp, cp);
+      $('g-p').value = r.p; $('g-f').value = r.f; $('g-c').value = r.c;
+      $('g-calc-info').textContent = 'Przeliczono dla ' + fmt(k) + ' kcal. Zapisz cele, aby zatwierdzić.';
+      break;
+    }
+    case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
+    case 'sync-connect': Sync.connect(); break;
+    case 'sync-now': Sync.run('manual', true); break;
+    case 'sync-relogin': Sync.relogin(); break;
+    case 'sync-disconnect': if (armed(t)) Sync.disconnect(); break;
+    case 'export-json': {
+      const ok = download('caltrack-' + todayKey() + '.json', exportJSON(), 'application/json');
+      if (!ok) { showExport(); }
+      break;
+    }
+    case 'export-csv': download('caltrack-dziennik-' + todayKey() + '.csv', toCSV(state), 'text/csv;charset=utf-8'); break;
+    case 'export-show': showExport(); break;
+    case 'export-hide': $('exp-box').hidden = true; break;
+    case 'export-copy': {
+      const ta = $('exp-text'), m = $('exp-msg');
+      const fallback = () => { ta.focus(); ta.select(); m.className = 'msg'; m.textContent = 'Zaznaczono tekst. Skopiuj go skrótem Ctrl+C (Cmd+C).'; };
+      try { navigator.clipboard.writeText(ta.value).then(() => { m.className = 'msg ok'; m.textContent = 'Skopiowano.'; }, fallback); } catch (e) { fallback(); }
+      break;
+    }
+    case 'howto-copy': {
+      const o = $('howto-origin').textContent, sel = () => { const r = document.createRange(); r.selectNodeContents($('howto-origin')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+      try { navigator.clipboard.writeText(o).then(() => { t.textContent = 'Skopiowano'; setTimeout(() => { t.textContent = 'Kopiuj'; }, 1500); }, sel); } catch (e) { sel(); }
+      break;
+    }
+    case 'import-paste': { const v = $('imp-text').value.trim(); if (!v) { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Wklej najpierw dane JSON.'; } else { importText(v); $('imp-text').value = ''; } break; }
+  }
+});
+function showExport() { $('exp-text').value = exportJSON(); $('exp-box').hidden = false; $('exp-msg').textContent = ''; $('exp-text').focus(); }
+function openCustomForm(cp, presetName) {
+  ui.customEditing = cp ? cp.id : null;
+  $('cp-name').value = cp ? cp.name : (presetName || '');
+  $('cp-kcal').value = cp ? cp.kcal : ''; $('cp-p').value = cp ? cp.p : ''; $('cp-f').value = cp ? cp.f : ''; $('cp-c').value = cp ? cp.c : '';
+  $('cp-delete').hidden = !cp; disarm($('cp-delete'));
+  $('cp-msg').textContent = '';
+  if (presetName) { $('search').value = ''; runSearch(); }
+  $('custom-form').hidden = false;
+  $('cp-name').focus();
+}
+$('custom-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const name = $('cp-name').value.trim(), kcal = num($('cp-kcal').value, NaN);
+  if (!name) { $('cp-msg').textContent = 'Podaj nazwę produktu.'; return; }
+  if (!(kcal >= 0) || kcal > 950) { $('cp-msg').textContent = 'Podaj kalorie w 100 g (0–950).'; return; }
+  const vals = { name, kcal: Math.round(kcal), p: num($('cp-p').value, 0), f: num($('cp-f').value, 0), c: num($('cp-c').value, 0), updatedAt: Date.now() };
+  if (ui.customEditing) { const cp = state.customProducts.find(p => p.id === ui.customEditing); if (cp) Object.assign(cp, vals); }
+  else state.customProducts.push({ id: uuid(), ...vals, deleted: false });
+  $('custom-form').hidden = true;
+  commit();
+});
+$('entry-form').addEventListener('submit', (ev) => { ev.preventDefault(); saveEntry(); });
+$('entry-grams').addEventListener('input', updatePreview);
+$('dlg-entry').addEventListener('close', () => { ui.editing = null; });
+$('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+$('search').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(searchTimer); runSearch(); const first = document.querySelector('#results .res'); if (first) first.focus(); } });
+$('goals-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const g = { kcal: Math.round(num($('g-kcal').value, NaN)), p: num($('g-p').value, NaN), f: num($('g-f').value, NaN), c: num($('g-c').value, NaN) };
+  if (Object.values(g).some(v => !(v >= 0))) { $('g-msg').className = 'msg err'; $('g-msg').textContent = 'Uzupełnij wszystkie cele liczbami ≥ 0.'; return; }
+  state.settings.goals = g; touchSettings(); commit();
+  $('g-msg').className = 'msg ok'; $('g-msg').textContent = 'Zapisano cele.';
+});
+$('client-id').addEventListener('change', () => { state.settings.driveClientId = $('client-id').value.trim(); saveState(); Sync.client = null; });
+$('imp-file').addEventListener('change', (ev) => {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { importText(String(r.result)); ev.target.value = ''; }; r.onerror = () => { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Nie udało się odczytać pliku.'; }; r.readAsText(f);
+});
+let lastFocusSync = 0;
+function onFocusSync() { if (!local.connected || document.visibilityState === 'hidden') return; if (Date.now() - lastFocusSync < 20000) return; lastFocusSync = Date.now(); Sync.run('focus'); }
+window.addEventListener('focus', onFocusSync);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (ui.view === 'diary' || ui.view === 'history') render(); onFocusSync(); } });
+window.addEventListener('online', () => { if (local.connected) Sync.run('online'); });
+window.addEventListener('offline', () => { if (local.connected) Sync.set('offline'); });
+
+/* ---------- Boot ---------- */
+async function boot() {
+  applyTheme();
+  render();
+  $('search-info').textContent = 'Wczytywanie bazy produktów…';
+  const storeP = Store.open();   // start IndexedDB before the CPU-heavy DB decode so its callbacks are not starved
+  const dbP = loadDB();
+  await storeP;
+  if (Store.mode === 'mem') showStorageBanner('Przeglądarka nie pozwala zapisywać danych (tryb prywatny lub zablokowane dane witryny). Wpisy znikną po zamknięciu karty. Użyj eksportu, aby je zachować.');
+  try {
+    const saved = await Store.get('state');
+    if (saved) state = normalizeState(saved);
+    else state.settings.driveClientId = DEFAULT_CLIENT_ID;
+    if (!state.deviceId) state.deviceId = uuid();
+    const l = await Store.get('local');
+    if (l && typeof l === 'object') local = { fileId: l.fileId || null, connected: !!l.connected, lastSync: num(l.lastSync, 0) };
+  } catch (e) {
+    console.error(e);
+    if (e.readFailed) {   // don't overwrite data we merely failed to read: keep this session in memory only
+      Store.mode = 'mem';
+      showStorageBanner('Nie udało się odczytać zapisanych danych (' + e.message + '). Ta sesja działa tylko w pamięci, aby niczego nie nadpisać. Odśwież stronę; zmiany z tej sesji zachowaj eksportem.');
+    } else showStorageBanner('Zapisane dane są nieczytelne (' + e.message + '). Zaczynam od pustego dziennika.');
+  }
+  render();
+  await dbP;
+  render();
+  if (local.connected) { Sync.set('idle'); Sync.run('start'); }
+  // Day rollover: keep "today" fresh if the app stays open past midnight.
+  let lastToday = todayKey();
+  setInterval(() => { const t = todayKey(); if (t !== lastToday) { if (ui.date === lastToday) ui.date = t; lastToday = t; render(); } }, 60000);
+}
+boot();
+</script>
+<!--FRAGMENT-END-->
+<script>
+/* PWA: service worker for offline use + install (standalone build only) */
+if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)); });
+}
+</script>
+</body>
+</html>
