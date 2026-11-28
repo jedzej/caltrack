@@ -115,6 +115,8 @@ main {
 }
 .view { display: grid; gap: 18px; }
 #view-add { gap: 10px; }
+#view-add.searching #add-in-meal { display: none; }
+@media (pointer: coarse) { html.kb .nav, html.kb .toast { display: none; } }
 #view-add .add-ctx { margin-bottom: 0; }
 
 h2.section {
@@ -1036,6 +1038,7 @@ function renderDiary() {
 
 let searchTimer = null;
 function renderAdd() {
+  $('view-add').classList.toggle('searching', document.activeElement === $('search') || !!$('search').value.trim());
   if (!ui.prefMeal) ui.prefMeal = mealForHour(new Date().getHours());
   // Two single-choice rows: meal and day (today + previous 7 days)
   const today = todayKey(), dayList = liveEntries(state, ui.date);
@@ -1243,7 +1246,7 @@ function saveEntry() {
   closeDialog($('dlg-entry'));
   if (ui.view === 'add') {   // stay in the add view so the meal list above shows what was just added
     ui.prefMeal = meal;
-    if (wasAdd) { $('search').value = ''; setTimeout(() => { const s = $('search'); s.focus(); }, 30); }
+    if (wasAdd) { $('search').value = ''; $('view-add').classList.remove('searching'); }
   } else ui.prefMeal = null;
   commit();
   if (ui.view === 'add') scrollTop();
@@ -1664,7 +1667,7 @@ document.addEventListener('click', (ev) => {
   if (!t) return;
   const a = t.dataset.action;
   switch (a) {
-    case 'nav': ui.view = t.dataset.view; if (ui.view === 'add') ui.prefMeal = null; if (ui.view !== 'history') ui.historyReveal = false; render(); scrollTop(); if (ui.view === 'add') setTimeout(() => $('search').focus(), 30); break;
+    case 'nav': ui.view = t.dataset.view; if (ui.view === 'add') ui.prefMeal = null; if (ui.view !== 'history') ui.historyReveal = false; render(); scrollTop(); break;
     case 'toggle-blind': state.settings.blindMode = !state.settings.blindMode; ui.historyReveal = false; touchSettings(); commit(); break;
     case 'goto-sync': ui.view = 'settings'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
@@ -1676,7 +1679,7 @@ document.addEventListener('click', (ev) => {
     case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog(entryProduct(e), e); break; }
     case 'pick-meal': ui.prefMeal = t.dataset.meal; renderAdd(); break;
     case 'pick-day': ui.date = t.dataset.date; renderAdd(); break;
-    case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; render(); setTimeout(() => $('search').focus(), 30); break;
+    case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; render(); scrollTop(); break;
     case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': $('entry-grams').value = t.dataset.g; updatePreview(); break;
@@ -1752,6 +1755,21 @@ $('entry-form').addEventListener('submit', (ev) => { ev.preventDefault(); saveEn
 $('entry-grams').addEventListener('input', updatePreview);
 $('dlg-entry').addEventListener('close', () => { ui.editing = null; });
 $('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+// While searching, hide the "already in this meal" box to free space. Restore after a short delay on blur,
+// so a tap on a result is not shifted by the layout change.
+let searchBlurT = null;
+$('search').addEventListener('focus', () => { clearTimeout(searchBlurT); $('view-add').classList.add('searching'); });
+$('search').addEventListener('blur', () => { clearTimeout(searchBlurT); searchBlurT = setTimeout(() => { if (document.activeElement !== $('search') && !$('search').value.trim()) $('view-add').classList.remove('searching'); }, 250); });
+$('search').addEventListener('search', () => { if (!$('search').value) $('view-add').classList.remove('searching'); });
+// iOS on-screen keyboard: hide the bottom nav while a text field is focused, and undo the page shift iOS leaves behind.
+const isField = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|file|submit|range|color)$/.test(el.type)));
+let kbT = null;
+document.addEventListener('focusin', e => { if (isField(e.target)) { clearTimeout(kbT); document.documentElement.classList.add('kb'); } });
+document.addEventListener('focusout', () => {
+  clearTimeout(kbT);
+  kbT = setTimeout(() => { if (!isField(document.activeElement)) { document.documentElement.classList.remove('kb'); if (window.scrollY) window.scrollTo(0, 0); } }, 120);
+});
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!isField(document.activeElement) && window.scrollY) window.scrollTo(0, 0); });
 $('search').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(searchTimer); runSearch(); const first = document.querySelector('#results .res'); if (first) first.focus(); } });
 $('goals-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
