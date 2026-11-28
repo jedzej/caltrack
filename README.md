@@ -7,6 +7,7 @@ Licznik kalorii w jednym pliku HTML. Cała baza polskich produktów z [Open Food
 więc wyszukiwanie działa bez internetu i bez serwera.
 
 - **Dziennik**: dni z nawigacją, wpisy pogrupowane w posiłki (Śniadanie, II śniadanie, Obiad, Podwieczorek, Kolacja; domyślny wg godziny: do 11 śniadanie, do 12 II śniadanie, do 16 obiad, do 20 podwieczorek, potem kolacja), suma kcal i makro na tle celów.
+- **Kopiuj z / Kopiuj do / Udostępnij** (przy każdym posiłku w Dzienniku): kopiowanie posiłku między dniami i posiłkami; „Udostępnij” tworzy link (`#share=…`, dane posiłku zakodowane w linku, bez serwera). Kto go otworzy, wybiera dzień i posiłek i zatwierdza dodanie. Link można też wkleić w wyszukiwarkę na ekranie Dodaj (przydatne w zainstalowanej PWA na iOS, która ma osobne dane niż Safari).
 - **Dodaj**: produkty podstawowe (np. jabłko, chleb pszenno-żytni, pierś z kurczaka) na początku wyników, z podpowiedziami ilości w sztukach (1 szt., 2 kromki, 1 łyżka…); wyszukiwanie bez polskich znaków (np. `zolty ser` znajdzie „Ser żółty”), po kilku słowach, marce albo kodzie kreskowym; ostatnio używane produkty; własne produkty.
 - **Cele**: kcal oraz gramy białka, tłuszczu i węglowodanów, z przelicznikiem z procentów kalorii.
 - **Tryb w ciemno**: przez cały dzień tylko dodajesz produkty, bez żadnych liczb. Przycisk „Sprawdź cel” pokazuje werdykt: poniżej celu (< 90%), w celu (90–105%) lub powyżej celu (> 105%), a na życzenie szczegóły.

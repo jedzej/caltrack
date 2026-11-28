@@ -242,6 +242,13 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .meal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
 .meal-head h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 17px; text-transform: uppercase; letter-spacing: .02em; }
 .meal-head .sum { font-size: 13px; color: var(--muted); }
+.meal-actions { display: flex; align-items: center; gap: 2px 14px; flex-wrap: wrap; }
+.meal-actions .lnk { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 8px 0; min-height: 40px; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hair); }
+.meal-actions .lnk:hover { color: var(--ink); }
+.meal-actions .meal-add { margin-right: auto; }
+.dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
+.dcp-list .entry { cursor: default; }
+.dcp-list { max-height: 38vh; overflow-y: auto; }
 .meal-add { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 8px 0; min-height: 40px; text-align: left; font-size: 14px; }
 .entry {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--hair);
@@ -288,7 +295,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .pick button[aria-checked="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .pick button.has::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .pick-meal button, .pick-day button { flex: 1 1 0; padding: 0 2px; font-size: 12.5px; }
-.pick-day button { flex: 1 1 0; min-width: 38px; padding: 3px 0; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pick-day button { flex: 1 1 0; min-width: 0; padding: 3px 0; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pick-day button .dw { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .pick-day button.is-today:not([aria-checked="true"]) { color: var(--accent); }
 .in-meal { border: 1px solid var(--hair); background: var(--card); padding: 2px 10px; }
@@ -671,6 +678,21 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
       <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń</button>
       <button type="button" class="btn ghost sm" id="de-cancel" data-action="dlg-close">Anuluj</button>
       <button type="submit" class="btn primary sm" id="de-save">Dodaj</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-copy" class="dlg-top" aria-labelledby="dcp-title">
+  <form class="dlg de" id="copy-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow" id="dcp-eyebrow"></div><h2 id="dcp-title">Kopiuj</h2></div>
+    <div class="dcp-sub" id="dcp-sub"></div>
+    <div class="pick pick-day" id="dcp-days" role="radiogroup" aria-label="Dzień"></div>
+    <div class="pick pick-meal" id="dcp-meals" role="radiogroup" aria-label="Posiłek"></div>
+    <div class="in-meal dcp-list" id="dcp-list"></div>
+    <div id="dcp-msg" class="msg err"></div>
+    <div class="de-actions">
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm" id="dcp-ok">Kopiuj</button>
     </div>
   </form>
 </dialog>
@@ -1072,20 +1094,22 @@ function renderDiary() {
         '<span class="eg">' + fmt(e.grams) + ' g' + (blind() ? '' : '<small>' + fmt(n.kcal) + ' kcal</small>') + '</span>' +
         '<span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></button>';
     }
-    mh += '<button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '">+ Dodaj do: ' + MEAL_LABELS[m] + '</button></div>';
+    mh += '<div class="meal-actions"><button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">+ Dodaj</button>' +
+      '<button type="button" class="lnk" data-action="copy-from" data-meal="' + m + '">Kopiuj z</button>' +
+      (items.length ? '<button type="button" class="lnk" data-action="copy-to" data-meal="' + m + '">Kopiuj do</button><button type="button" class="lnk" data-action="share-meal" data-meal="' + m + '">Udostępnij</button>' : '') + '</div></div>';
   }
   $('day-meals').innerHTML = mh;
 }
 
 let searchTimer = null;
-function dayPickHTML(sel, action) {   // today + previous 7 days; an older selected date replaces the oldest slot
+function dayPickHTML(sel, action, ahead = 0) {   // previous 7 days + today (+ days ahead); an out-of-range selected date replaces the oldest slot
   const today = todayKey(), keys = [];
-  for (let i = 7; i >= 0; i--) keys.push(addDays(today, -i));
+  for (let i = 7; i >= -ahead; i--) keys.push(addDays(today, -i));
   if (sel && !keys.includes(sel)) { keys[0] = sel; keys.sort(); }
   return keys.map(k => {
     const d = parseKey(k), n = liveEntries(state, k).length;
     return '<button type="button" role="radio" data-action="' + action + '" data-date="' + k + '" aria-checked="' + (k === sel) + '" class="' + (n ? 'has' : '') + (k === today ? ' is-today' : '') +
-      '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
+      '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : k === addDays(today, 1) ? 'jutro' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
   }).join('');
 }
 function renderAdd() {
@@ -1577,8 +1601,98 @@ function showToast(e) {
   $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 7000);
 }
+/* ---------- Copy between days / share a meal ---------- */
+const mealItems = (date, meal) => liveEntries(state, date).filter(e => e.meal === meal).sort((a, b) => a.createdAt - b.createdAt);
+function openCopy(mode, meal, items) {
+  const today = todayKey();
+  if (mode === 'to') ui.copy = { mode, srcDate: ui.date, srcMeal: meal, date: ui.date === today ? addDays(today, 1) : today, meal };
+  else if (mode === 'from') ui.copy = { mode, dstDate: ui.date, dstMeal: meal, date: addDays(ui.date, -1), meal };
+  else ui.copy = { mode, items, sharedMeal: meal, date: today, meal: mealForHour(new Date().getHours()) };
+  $('dcp-msg').textContent = '';
+  renderCopy();
+  openDialog($('dlg-copy'));
+}
+function copySource() {
+  const c = ui.copy;
+  return c.mode === 'to' ? mealItems(c.srcDate, c.srcMeal) : c.mode === 'from' ? mealItems(c.date, c.meal) : c.items;
+}
+function renderCopy() {
+  const c = ui.copy, items = copySource(), where = (d, m) => MEAL_LABELS[m] + ' · ' + dayTitle(d).toLowerCase();
+  $('dcp-title').textContent = c.mode === 'to' ? 'Kopiuj do' : c.mode === 'from' ? 'Kopiuj z' : 'Udostępniony posiłek';
+  $('dcp-eyebrow').textContent = c.mode === 'to' ? 'Z: ' + where(c.srcDate, c.srcMeal) : c.mode === 'from' ? 'Do: ' + where(c.dstDate, c.dstMeal) : (c.sharedMeal && MEAL_LABELS[c.sharedMeal] ? 'Udostępniono: ' + MEAL_LABELS[c.sharedMeal] : 'Dodaj do dziennika');
+  $('dcp-sub').textContent = c.mode === 'from' ? 'Skąd skopiować' : 'Dokąd dodać';
+  $('dcp-days').innerHTML = dayPickHTML(c.date, 'copy-day', c.mode === 'from' ? 0 : 1);
+  $('dcp-meals').innerHTML = MEALS.map(m => '<button type="button" role="radio" data-action="copy-meal" data-meal="' + m + '" aria-checked="' + (m === c.meal) + '" aria-label="' + MEAL_LABELS[m] + '">' + MEAL_SHORT[m] + '</button>').join('');
+  const sum = sumEntries(items);
+  let h = '<div class="im-head"><b>' + (c.mode === 'from' ? esc(where(c.date, c.meal)) : 'Pozycje') + '</b><span class="muted small num">' +
+    (items.length ? items.length + ' poz.' + (blind() ? '' : ' · ' + fmt(sum.kcal) + ' kcal') : '') + '</span></div>';
+  if (!items.length) h += '<div class="im-empty">Brak wpisów w tym posiłku.</div>';
+  for (const e of items) h += '<div class="entry"><span class="en">' + esc(e.name) + '</span><span class="eg">' + fmt(e.grams) + ' g' + (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span><span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></div>';
+  $('dcp-list').innerHTML = h;
+  const same = c.mode === 'to' && c.date === c.srcDate && c.meal === c.srcMeal || c.mode === 'from' && c.date === c.dstDate && c.meal === c.dstMeal;
+  $('dcp-ok').disabled = !items.length || same;
+  $('dcp-ok').textContent = (c.mode === 'import' ? 'Dodaj' : 'Kopiuj') + (items.length ? ' (' + items.length + ')' : '');
+  $('dcp-msg').textContent = same ? 'Wybierz inny dzień lub posiłek.' : '';
+}
+function confirmCopy(ev) {
+  ev.preventDefault();
+  const c = ui.copy; if (!c) return;
+  const items = copySource(); if (!items.length) return;
+  const date = c.mode === 'from' ? c.dstDate : c.date, meal = c.mode === 'from' ? c.dstMeal : c.meal, now = Date.now();
+  items.forEach((e, i) => state.entries.push({ id: uuid(), date, meal, code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams,
+    per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false }));
+  closeDialog($('dlg-copy'));
+  ui.copy = null; ui.date = date; ui.view = 'diary';
+  commit();
+  const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' });
+  flash((c.mode === 'import' ? 'Dodano ' : 'Skopiowano ') + items.length + ' poz. → ' + MEAL_LABELS[meal].toLowerCase() + ', ' + dayTitle(date).toLowerCase());
+}
+function flash(text) {
+  ui.toastId = null;
+  $('toast-text').textContent = text;
+  for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = true;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 4000);
+}
+const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = str => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
+async function encodeShare(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  try { return 'z' + b64u(new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())); }
+  catch (e) { return 'j' + b64u(bytes); }
+}
+async function decodeShare(str) {
+  const bytes = unb64u(str.slice(1));
+  const text = str[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes);
+  const o = JSON.parse(text);
+  if (!o || o.v !== 1 || !Array.isArray(o.i)) throw new Error('format');
+  const items = o.i.slice(0, 100).filter(r => Array.isArray(r) && typeof r[0] === 'string' && num(r[2], 0) > 0 && num(r[2], 0) <= 10000).map(r => ({
+    name: r[0].slice(0, 200), brand: String(r[1] || '').slice(0, 120), grams: num(r[2], 0), code: typeof r[7] === 'string' && r[7] ? r[7].slice(0, 40) : null, customId: null,
+    per100: { kcal: Math.max(0, num(r[3], 0)), p: Math.max(0, num(r[4], 0)), f: Math.max(0, num(r[5], 0)), c: Math.max(0, num(r[6], 0)) } }));
+  if (!items.length) throw new Error('empty');
+  return { meal: MEALS.includes(o.m) ? o.m : null, items };
+}
+async function shareMeal(meal) {
+  const items = mealItems(ui.date, meal); if (!items.length) return;
+  const code = await encodeShare({ v: 1, m: meal, i: items.map(e => [e.name, e.brand || '', e.grams, e.per100.kcal, e.per100.p, e.per100.f, e.per100.c, e.code || '']) });
+  const url = location.origin + location.pathname + '#share=' + code;
+  const text = MEAL_LABELS[meal] + ': ' + items.map(e => e.name).slice(0, 4).join(', ') + (items.length > 4 ? '…' : '') + ' (' + items.length + ' poz.' + (blind() ? '' : ', ' + fmt(sumEntries(items).kcal) + ' kcal') + ')';
+  if (navigator.share) { try { await navigator.share({ title: 'CalTrack · ' + MEAL_LABELS[meal], text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); flash('Skopiowano link do posiłku. Wyślij go komuś.'); }
+  catch (e) { window.prompt('Skopiuj link do posiłku:', url); }
+}
+async function openShareCode(code) {
+  try { const d = await decodeShare(code); ui.view = 'diary'; render(); openCopy('import', d.meal, d.items); }
+  catch (e) { flash('Nieprawidłowy lub uszkodzony link do posiłku.'); }
+}
+function handleShareHash() {
+  const m = /[#&]share=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+  openShareCode(m[1]);
+}
 function scrollTop() { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
-function hideToast() { $('toast').hidden = true; ui.toastId = null; }
+function hideToast() { $('toast').hidden = true; ui.toastId = null; for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = false; }
 function handleScannedCode(code) {
   const digits = String(code).replace(/\D/g, '') || String(code);
   const idx = lookupCode(digits);
@@ -1816,6 +1930,11 @@ document.addEventListener('click', (ev) => {
     case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': $('entry-grams').value = t.dataset.g; updatePreview(); break;
+    case 'copy-from': openCopy('from', t.dataset.meal); break;
+    case 'copy-to': openCopy('to', t.dataset.meal); break;
+    case 'share-meal': shareMeal(t.dataset.meal); break;
+    case 'copy-day': ui.copy.date = t.dataset.date; renderCopy(); break;
+    case 'copy-meal': ui.copy.meal = t.dataset.meal; renderCopy(); break;
     case 'entry-meal': ui.entryMeal = t.dataset.meal; renderEntryMeals(); break;
     case 'entry-day': ui.entryDate = t.dataset.date; renderEntryMeals(); break;
     case 'weight-del': if (armed(t)) { const w = (state.weights || []).find(x => x.id === t.dataset.id); if (w) { w.deleted = true; w.updatedAt = Date.now(); commit(); } } break;
@@ -1889,9 +2008,15 @@ $('custom-form').addEventListener('submit', (ev) => {
 $('entry-form').addEventListener('submit', (ev) => { ev.preventDefault(); saveEntry(); });
 $('entry-grams').addEventListener('input', updatePreview);
 $('weight-form').addEventListener('submit', saveWeight);
+$('copy-form').addEventListener('submit', confirmCopy);
+window.addEventListener('hashchange', handleShareHash);
 $('w-date').addEventListener('change', () => { $('w-kg').value = ''; renderMeasure(); });
 $('dlg-entry').addEventListener('close', () => { ui.editing = null; });
-$('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+$('search').addEventListener('input', () => {
+  const m = /[#&]share=([A-Za-z0-9_-]+)/.exec($('search').value);   // a pasted share link opens the import dialog
+  if (m) { $('search').value = ''; $('search').blur(); openShareCode(m[1]); return; }
+  clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120);
+});
 // While searching, hide the "already in this meal" box to free space. Restore after a short delay on blur,
 // so a tap on a result is not shifted by the layout change.
 let searchBlurT = null;
@@ -1953,6 +2078,7 @@ async function boot() {
   render();
   await dbP;
   render();
+  handleShareHash();
   if (local.connected) { Sync.set('idle'); Sync.run('start'); }
   // Day rollover: keep "today" fresh if the app stays open past midnight.
   let lastToday = todayKey();
