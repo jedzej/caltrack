@@ -37,7 +37,6 @@ CATALOG = {
     'podwieczorek': [(['prince polo'], (480, 560), 35), (['wafel'], (450, 560), 30), (['kubuś'], (40, 90), 200), (['orzech'], (550, 700), 25)],
     'kolacja': [(['chleb'], (200, 290), 70), (['serek'], (150, 300), 50), (['pomidor'], (10, 40), 120), (['parówk'], (200, 320), 100),
                 (['hummus'], (200, 350), 60), (['sałat'], (10, 60), 80)],
-    'przekaska': [(['chips'], (480, 580), 40), (['czekolad'], (480, 600), 25), (['coca'], (35, 50), 330), (['piwo'], (30, 50), 500)],
 }
 pool = {}
 for meal, items in CATALOG.items():
@@ -50,14 +49,13 @@ for meal, items in CATALOG.items():
 end = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else dt.date.today()
 random.seed(42)
 entries = []
-HOUR = {'sniadanie': 8, 'drugie': 11, 'obiad': 14, 'podwieczorek': 16, 'kolacja': 19, 'przekaska': 21}
+HOUR = {'sniadanie': 8, 'drugie': 11, 'obiad': 14, 'podwieczorek': 16, 'kolacja': 19}
 for back in range(30, -1, -1):
     day = end - dt.timedelta(days=back)
     if random.random() < 0.07 and back: continue           # czasem dzień bez wpisów
     meals = ['sniadanie', 'obiad', 'kolacja']
     if random.random() < 0.6: meals.insert(1, 'drugie')
     if random.random() < 0.5: meals.insert(-1, 'podwieczorek')
-    if random.random() < 0.35 or day.weekday() >= 5: meals.append('przekaska')
     if back == 0: meals = [m for m in meals if HOUR[m] <= 14]   # dzisiaj: tylko do obiadu
     day_entries = []
     for m in meals:
@@ -65,7 +63,7 @@ for back in range(30, -1, -1):
             grams = max(5, round(g * random.uniform(0.7, 1.4) / 5) * 5)
             ts = int(dt.datetime(day.year, day.month, day.day, HOUR[m], random.randint(0, 59)).timestamp() * 1000)
             day_entries.append({
-                'id': str(uuid.UUID(int=random.getrandbits(128))), 'date': day.isoformat(), 'meal': 'kolacja' if m == 'przekaska' else m,
+                'id': str(uuid.UUID(int=random.getrandbits(128))), 'date': day.isoformat(), 'meal': m,
                 'code': str(r[I['code']]), 'customId': None, 'name': r[I['name']], 'brand': r[I['brand']] or '',
                 'grams': grams, 'per100': {'kcal': r[I['kcal']], 'p': r[I['p']], 'f': r[I['f']], 'c': r[I['c']]},
                 'createdAt': ts, 'updatedAt': ts, 'deleted': False,
