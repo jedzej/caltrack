@@ -65,7 +65,7 @@ html { -webkit-text-size-adjust: 100%; height: 100%; box-sizing: border-box; ove
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 15px/1.45 var(--font-body);
-  height: 100%; overflow: hidden; overscroll-behavior: none;
+  position: fixed; inset: 0; height: auto; overflow: hidden; overscroll-behavior: none;
   display: flex; flex-direction: column;
 }
 .num, .tab { font-variant-numeric: tabular-nums; }
@@ -101,6 +101,7 @@ a { color: var(--accent); }
 .chip[data-state="syncing"] .dot { background: var(--warn); }
 .chip[data-state="error"] .dot, .chip[data-state="relogin"] .dot { background: var(--over); }
 .chip[data-state="offline"] .dot { background: var(--muted); }
+@media (max-width: 480px) { :root { --nav-h: 56px; } .top .wrap { padding-block: 6px; } .chip { min-height: 32px; } main { padding-block: 10px 24px !important; } }
 @media (max-width: 380px) { .wordmark { font-size: 22px; } .top .wrap { gap: 6px; } }
 
 /* Banners */
@@ -113,6 +114,8 @@ main {
   padding-block: 16px 32px;
 }
 .view { display: grid; gap: 18px; }
+#view-add { gap: 10px; }
+#view-add .add-ctx { margin-bottom: 0; }
 
 h2.section {
   margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 22px;
@@ -188,7 +191,16 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .mx-name { text-align: center; font-weight: 700; font-size: 14px; }
 .mx-name span { font-weight: 400; color: var(--muted); font-size: 12.5px; margin-left: 4px; }
 .mx-line { display: grid; grid-template-columns: 118px minmax(0, 1fr) 82px; gap: 10px; align-items: center; }
-@media (max-width: 420px) { .mx-line { grid-template-columns: 106px minmax(0, 1fr) 74px; gap: 8px; } }
+@media (max-width: 420px) {
+  .mx-line { grid-template-columns: 120px minmax(0, 1fr) 72px; gap: 8px; }
+  .mx-eaten > span { font-size: 12px; }
+  .mx-left b { font-size: 14px; }
+  .mx-kcal .mx-left b { font-size: 15px; }
+  .mx-row { padding: 6px 0 7px; gap: 3px; }
+  .mx-kcal { padding-bottom: 9px; border-bottom-width: 6px; }
+  .mx-kcal .mx-eaten > span b { font-size: 16px; }
+  .label-box .lb-title { font-size: 24px; }
+}
 .mx-eaten > span { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .mx-eaten > span b { color: var(--ink); }
 .mx-kcal { border-bottom: 8px solid var(--ink); padding-bottom: 12px; }
@@ -229,7 +241,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 /* Search */
 .search-box { position: relative; }
 .search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.scan-btn { min-height: 52px; padding: 0 14px; }
+.scan-btn { min-height: 46px; padding: 0 14px; }
 .scan-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
 @media (max-width: 420px) { .scan-btn span { display: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -238,7 +250,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .scan-frame { position: absolute; left: 7%; right: 7%; top: 25%; bottom: 25%; border: 3px solid var(--accent); box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); }
 .scan-frame::after { content: ""; position: absolute; left: 4%; right: 4%; top: 50%; height: 2px; background: var(--over); box-shadow: 0 0 8px var(--over); animation: scanline 1.6s ease-in-out infinite alternate; }
 @keyframes scanline { from { transform: translateY(-38px); } to { transform: translateY(38px); } }
-.search-box input { padding-left: 12px; font-size: 17px; min-height: 52px; border: 2px solid var(--ink); }
+.search-box input { padding-left: 12px; font-size: 17px; min-height: 46px; border: 2px solid var(--ink); }
 .results { display: grid; }
 .res {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--hair);
@@ -253,33 +265,22 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 4px; }
 
 /* Add view: mini calendar + meal context */
-.add-ctx { display: grid; gap: 10px; }
-.minical-wrap { overflow-x: auto; }
-.minical { width: 100%; min-width: 340px; border-collapse: collapse; table-layout: fixed; border: 2px solid var(--ink); background: var(--card); font-variant-numeric: tabular-nums; font-size: 12.5px; }
-.minical caption { text-align: left; padding-bottom: 6px; }
-.minical th, .minical td { padding: 0; border: 1px solid var(--hair); text-align: center; }
-.minical thead th { font-size: 12px; font-weight: 700; padding: 5px 1px; border-bottom: 2px solid var(--ink); line-height: 1.15; }
-.minical thead th .dw { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 500; }
-.minical .corner { width: 92px; }
-.minical th[scope="row"] { text-align: left; padding: 0 8px; font-weight: 600; font-size: 12.5px; line-height: 1.15; }
-.minical td button { width: 100%; min-height: 34px; border: 0; background: none; cursor: pointer; color: var(--ink); padding: 2px 1px; font: inherit; }
-.minical td button:hover { background: var(--soft); }
-.minical td button .z { color: var(--hair); }
-.minical .sel { background: var(--accent-soft); }
-.minical td button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
-.minical td button[aria-pressed="true"] .z { color: var(--paper); }
-.minical thead th.is-today, .minical thead th.is-today .dw { color: var(--accent); }
-.minical .sum-row th, .minical .sum-row td { border-top: 2px solid var(--ink); font-weight: 700; padding: 7px 1px; }
-.minical .sum-row th { padding: 7px 8px; }
-.minical .sum-row td.over { color: var(--over); }
-.minical .sum-row td.ok { color: var(--ok); }
-@media (max-width: 420px) { .minical .corner { width: 70px; } .minical th[scope="row"] { padding: 0 5px; font-size: 11.5px; } .minical { font-size: 11.5px; } }
-.in-meal { border: 1px solid var(--hair); background: var(--card); padding: 4px 12px; }
-.in-meal .im-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 0 4px; border-bottom: 2px solid var(--ink); }
+.add-ctx { display: grid; gap: 4px; margin-bottom: 4px; }
+.pick { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.pick::-webkit-scrollbar { display: none; }
+.pick button { flex: none; position: relative; min-height: 34px; padding: 0 11px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; white-space: nowrap; }
+.pick button[aria-checked="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+.pick button.has::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.pick-meal button, .pick-day button { flex: 1 1 0; padding: 0 2px; font-size: 12.5px; }
+.pick-day button { flex: 1 1 0; min-width: 38px; padding: 3px 0; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pick-day button .dw { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+.pick-day button.is-today:not([aria-checked="true"]) { color: var(--accent); }
+.in-meal { border: 1px solid var(--hair); background: var(--card); padding: 2px 10px; }
+.in-meal .im-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 4px 0 3px; border-bottom: 1.5px solid var(--ink); font-size: 13px; }
 .in-meal .im-head b { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; letter-spacing: .02em; }
-.in-meal .entry { padding: 7px 0; }
+.in-meal .entry { padding: 5px 0; }
 .in-meal .entry:last-child { border-bottom: 0; }
-.in-meal .im-empty { padding: 10px 0; color: var(--muted); font-size: 13.5px; }
+.in-meal .im-empty { padding: 6px 0; color: var(--muted); font-size: 13.5px; }
 
 /* Dialogs */
 dialog {
@@ -380,7 +381,7 @@ dialog::backdrop { background: rgba(10, 12, 13, .55); }
 .howto .btn { min-height: 38px; }
 
 /* Toast */
-.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom, 0px)); z-index: 26; pointer-events: none; }
+.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px))); z-index: 26; pointer-events: none; }
 .toast-in { pointer-events: auto; max-width: 640px; margin: 0 auto; background: var(--ink); color: var(--paper); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; box-shadow: var(--shadow); font-size: 14px; }
 .toast-in > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .toast-btn { min-height: 36px; padding: 0 10px; border: 1.5px solid var(--paper); background: none; color: var(--paper); border-radius: 3px; cursor: pointer; font-weight: 600; }
@@ -389,7 +390,7 @@ dialog::backdrop { background: rgba(10, 12, 13, .55); }
 /* Bottom nav */
 .nav {
   flex: none; position: relative; z-index: 25; background: var(--card); border-top: 2px solid var(--ink);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px));
 }
 .nav .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .nav button {
@@ -429,15 +430,16 @@ dialog::backdrop { background: rgba(10, 12, 13, .55); }
     </section>
 
     <section id="view-add" class="view" aria-labelledby="h-add" hidden>
-      <div class="list-head"><h2 id="h-add" class="section">Dodaj produkt</h2><span class="muted small" id="add-date-hint"></span></div>
+      <h2 id="h-add" class="sr-only">Dodaj produkt</h2>
       <div class="add-ctx">
-        <div class="minical-wrap"><table class="minical" id="minical"><caption class="eyebrow">Wybierz dzień i posiłek</caption></table></div>
+        <div class="pick pick-day" id="pick-day" role="radiogroup" aria-label="Dzień"></div>
+        <div class="pick pick-meal" id="pick-meal" role="radiogroup" aria-label="Posiłek"></div>
         <div class="in-meal" id="add-in-meal" aria-live="polite"></div>
       </div>
       <div class="search-box">
-        <label for="search" class="eyebrow">Szukaj w bazie (nazwa, marka lub kod kreskowy)</label>
+        <label for="search" class="sr-only">Szukaj produktu (nazwa, marka lub kod kreskowy)</label>
         <div class="search-row">
-          <input type="search" id="search" autocomplete="off" spellcheck="false" placeholder="np. jogurt piątnica, 5900512300108" enterkeyhint="search">
+          <input type="search" id="search" autocomplete="off" spellcheck="false" placeholder="Szukaj: nazwa, marka, kod" enterkeyhint="search">
           <button type="button" class="btn scan-btn" id="scan-open" data-action="scan-open" aria-label="Skanuj kod kreskowy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span>Skanuj</span></button>
         </div>
       </div>
@@ -669,6 +671,7 @@ const DB_B64 = "__PRODUCT_DB__";
 
 // ==PURE-START== (pure helpers; extracted by tests/merge.test.mjs, no DOM access here)
 const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja', 'przekaska'];
+const MEAL_SHORT = { sniadanie: 'Śniad.', drugie: 'II śn.', obiad: 'Obiad', podwieczorek: 'Podw.', kolacja: 'Kolacja', przekaska: 'Przek.' };
 const MEAL_LABELS = { sniadanie: 'Śniadanie', drugie: 'II śniadanie', obiad: 'Obiad', podwieczorek: 'Podwieczorek', kolacja: 'Kolacja', przekaska: 'Przekąska' };
 const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };
 
@@ -994,37 +997,26 @@ function renderDiary() {
 
 let searchTimer = null;
 function renderAdd() {
-  $('add-date-hint').textContent = 'do dnia: ' + dayTitle(ui.date).toLowerCase();
   if (!ui.prefMeal) ui.prefMeal = mealForHour(new Date().getHours());
-  // Mini calendar: columns = previous 7 days + today (oldest left), rows = meals, last row = day total
-  const today = todayKey(), g = state.settings.goals.kcal;
-  const days = [];
-  for (let i = 7; i >= 0; i--) { const k = addDays(today, -i); days.push({ k, d: parseKey(k), list: liveEntries(state, k) }); }
-  const colCls = x => (x.k === ui.date ? 'sel' : '') + (x.k === today ? ' is-today' : '');
-  let tb = '<thead><tr><th scope="col" class="corner"></th>' + days.map(x => '<th scope="col" class="' + colCls(x) + '"><span class="dw">' +
-    (x.k === today ? 'dziś' : x.k === addDays(today, -1) ? 'wczoraj' : DOW[x.d.getDay()].slice(0, 3)) + '</span>' + x.d.getDate() + '.' + String(x.d.getMonth() + 1).padStart(2, '0') + '</th>').join('') + '</tr></thead><tbody>';
-  for (const m of MEALS) {
-    tb += '<tr><th scope="row">' + MEAL_LABELS[m] + '</th>';
-    for (const x of days) {
-      const items = x.list.filter(e => e.meal === m);
-      const txt = !items.length ? '<span class="z">·</span>' : blind() ? '●'.repeat(Math.min(3, items.length)) : fmt(sumEntries(items).kcal);
-      tb += '<td class="' + colCls(x) + '"><button type="button" data-action="add-cell" data-date="' + x.k + '" data-meal="' + m + '" aria-pressed="' + (x.k === ui.date && m === ui.prefMeal) + '" aria-label="' +
-        esc(longDate(x.k) + ', ' + MEAL_LABELS[m] + ', ' + items.length + ' ' + plWpis(items.length)) + '">' + txt + '</button></td>';
-    }
-    tb += '</tr>';
+  // Two single-choice rows: meal and day (today + previous 7 days)
+  const today = todayKey(), dayList = liveEntries(state, ui.date);
+  $('pick-meal').innerHTML = MEALS.map(m => '<button type="button" role="radio" data-action="pick-meal" data-meal="' + m + '" aria-checked="' + (m === ui.prefMeal) + '"' +
+    (dayList.some(e => e.meal === m) ? ' class="has"' : '') + ' aria-label="' + MEAL_LABELS[m] + '">' + MEAL_SHORT[m] + '</button>').join('');
+  let dh = '';
+  for (let i = 7; i >= 0; i--) {
+    const k = addDays(today, -i), d = parseKey(k), n = liveEntries(state, k).length;
+    dh += '<button type="button" role="radio" data-action="pick-day" data-date="' + k + '" aria-checked="' + (k === ui.date) + '" class="' + (n ? 'has' : '') + (k === today ? ' is-today' : '') +
+      '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
   }
-  tb += '<tr class="sum-row"><th scope="row">' + (blind() ? 'Wpisy' : 'Suma kcal') + '</th>' + days.map(x => {
-    if (blind()) return '<td class="' + colCls(x) + '">' + (x.list.length || '') + '</td>';
-    const kc = sumEntries(x.list).kcal, v = verdict(kc, g);
-    return '<td class="' + colCls(x) + (x.list.length ? (v.status === 'above' ? ' over' : v.status === 'within' ? ' ok' : '') : '') + '">' + (x.list.length ? fmt(kc) : '') + '</td>';
-  }).join('') + '</tr>';
-  $('minical').innerHTML = '<caption class="eyebrow">Wybierz dzień i posiłek</caption>' + tb + '</tbody>';
+  $('pick-day').innerHTML = dh;
+  const selM = $('pick-meal').querySelector('[aria-checked="true"]');
+  if (selM) selM.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   // What is already in this meal
   const items = liveEntries(state, ui.date).filter(e => e.meal === ui.prefMeal).sort((a, b) => a.createdAt - b.createdAt);
   const sum = sumEntries(items);
   let h = '<div class="im-head"><b>' + MEAL_LABELS[ui.prefMeal] + ' · ' + esc(dayTitle(ui.date).toLowerCase()) + '</b><span class="muted small num">' +
     (items.length ? items.length + ' ' + plWpis(items.length) + (blind() ? '' : ' · ' + fmt(sum.kcal) + ' kcal') : '') + '</span></div>';
-  if (!items.length) h += '<div class="im-empty">Nic tu jeszcze nie ma. Wyszukaj produkt poniżej.</div>';
+  if (!items.length) h += '<div class="im-empty">Pusto. Wyszukaj albo zeskanuj produkt.</div>';
   for (const e of items) {
     const n = entryNutrition(e);
     h += '<button type="button" class="entry" data-action="edit-entry" data-id="' + esc(e.id) + '"><span class="en">' + esc(e.name) + '</span>' +
@@ -1634,7 +1626,8 @@ document.addEventListener('click', (ev) => {
     case 'scan-open': hideToast(); Scanner.open(); break;
     case 'toast-undo': { const e = state.entries.find(x => x.id === ui.toastId); if (e) { e.deleted = true; e.updatedAt = Date.now(); commit(); } hideToast(); break; }
     case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] : null }, e); break; }
-    case 'add-cell': ui.date = t.dataset.date; ui.prefMeal = t.dataset.meal; renderAdd(); break;
+    case 'pick-meal': ui.prefMeal = t.dataset.meal; renderAdd(); break;
+    case 'pick-day': ui.date = t.dataset.date; renderAdd(); break;
     case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; render(); setTimeout(() => $('search').focus(), 30); break;
     case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] : null }, e); break; }
