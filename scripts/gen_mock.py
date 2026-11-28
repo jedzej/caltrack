@@ -77,9 +77,15 @@ for back in range(30, -1, -1):
     for e in day_entries: e['grams'] = max(5, round(e['grams'] * k / 5) * 5)
     entries.extend(day_entries)
 
+weights, kg = [], 82.4
+for back in range(30, -1, -1):
+    kg += -0.06 + random.uniform(-0.25, 0.25)
+    if random.random() < 0.65 or back == 0:
+        day = end - dt.timedelta(days=back); ts = int(dt.datetime(day.year, day.month, day.day, 7, 30).timestamp() * 1000)
+        weights.append({'id': 'w:' + day.isoformat(), 'date': day.isoformat(), 'kg': round(kg, 1), 'createdAt': ts, 'updatedAt': ts, 'deleted': False})
 state = {'schema': 1, 'deviceId': 'mock',
          'settings': {'goals': {'kcal': 2000, 'p': 120, 'f': 65, 'c': 230}, 'blindMode': False, 'driveClientId': '', 'updatedAt': 0},
-         'entries': entries, 'customProducts': []}
+         'entries': entries, 'customProducts': [], 'weights': weights}
 out = ROOT / 'dist' / 'caltrack-mock.json'
 out.write_text(json.dumps(state, ensure_ascii=False), encoding='utf-8')
 days = {}

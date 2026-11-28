@@ -108,4 +108,18 @@ test('CSV keeps fractional grams', () => {
   const csv = toCSV(st([entry('a', 1, { grams: 12.5 })]));
   assert.match(csv.split('\r\n')[1], /;12,5;13;/);
 });
+test('weights merge per record (last writer wins, tombstones)', () => {
+  const w = (id, kg, at, extra = {}) => ({ id, date: id.slice(2), kg, createdAt: 1, updatedAt: at, deleted: false, ...extra });
+  const a = { ...st([]), weights: [w('w:2026-11-27', 80, 1), w('w:2026-11-28', 79.5, 5)] };
+  const b = { ...st([]), weights: [w('w:2026-11-28', 79.8, 3), w('w:2026-11-26', 81, 2, { deleted: true })] };
+  const r = mergeStates(a, b);
+  assert.equal(r.weights.length, 3);
+  assert.equal(r.weights.find(x => x.id === 'w:2026-11-28').kg, 79.5);
+  assert.equal(r.weights.find(x => x.id === 'w:2026-11-26').deleted, true);
+});
+test('normalizeState keeps weights and tolerates their absence', () => {
+  assert.deepEqual(normalizeState({ schema: 1, entries: [] }).weights, []);
+  const n = normalizeState({ schema: 1, entries: [], weights: [{ id: 'w:2026-11-28', date: '2026-11-28', kg: '78.4', updatedAt: 2 }, { bad: 1 }] });
+  assert.equal(n.weights.length, 1); assert.equal(n.weights[0].kg, 78.4);
+});
 console.log(`\n${passed} tests passed`);
