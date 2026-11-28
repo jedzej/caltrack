@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" class="standalone">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -60,15 +60,13 @@
 }
 [hidden] { display: none !important; }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* App shell: header and nav stay put, only <main> scrolls (no iOS rubber-band jumps of the bars). */
+html { -webkit-text-size-adjust: 100%; height: 100%; box-sizing: border-box; overscroll-behavior: none; background: var(--paper); }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 15px/1.45 var(--font-body);
-  min-height: 100vh;
-}
-body::before {
-  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
-  z-index: 30; background: var(--paper);
+  height: 100%; overflow: hidden; overscroll-behavior: none;
+  display: flex; flex-direction: column;
 }
 .num, .tab { font-variant-numeric: tabular-nums; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -81,10 +79,11 @@ a { color: var(--accent); }
 
 /* Header */
 .top {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  flex: none; position: relative; z-index: 20;
   background: var(--paper); border-bottom: 2px solid var(--ink);
 }
-.top .wrap { display: flex; align-items: center; gap: 10px; padding-block: 10px; }
+.standalone .top { padding-top: env(safe-area-inset-top, 0px); }
+.top .wrap { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding-block: 10px; min-width: 0; }
 .wordmark {
   font-family: var(--font-display); font-weight: 900; font-stretch: 70%;
   font-size: 26px; letter-spacing: -.01em; line-height: 1; margin: 0; text-transform: uppercase;
@@ -108,7 +107,11 @@ a { color: var(--accent); }
 .banner { margin-top: 12px; padding: 10px 12px; border-left: 4px solid var(--warn); background: var(--card); font-size: 14px; }
 .banner.err { border-left-color: var(--over); }
 
-main { padding-block: 16px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom, 0px)); }
+main {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+  padding-block: 16px 32px;
+}
 .view { display: grid; gap: 18px; }
 
 h2.section {
@@ -383,7 +386,7 @@ dialog::backdrop { background: rgba(10, 12, 13, .55); }
 
 /* Bottom nav */
 .nav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--card); border-top: 2px solid var(--ink);
+  flex: none; position: relative; z-index: 25; background: var(--card); border-top: 2px solid var(--ink);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .nav .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1200,7 +1203,7 @@ function saveEntry() {
     if (wasAdd) { $('search').value = ''; setTimeout(() => { const s = $('search'); s.focus(); }, 30); }
   } else ui.prefMeal = null;
   commit();
-  if (ui.view === 'add') window.scrollTo(0, 0);
+  if (ui.view === 'add') scrollTop();
 }
 
 /* ---------- Two-step confirm ---------- */
@@ -1353,6 +1356,7 @@ function showToast(e) {
   $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 7000);
 }
+function scrollTop() { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
 function hideToast() { $('toast').hidden = true; ui.toastId = null; }
 function handleScannedCode(code) {
   const digits = String(code).replace(/\D/g, '') || String(code);
@@ -1575,13 +1579,13 @@ document.addEventListener('click', (ev) => {
   if (!t) return;
   const a = t.dataset.action;
   switch (a) {
-    case 'nav': ui.view = t.dataset.view; if (ui.view === 'add') ui.prefMeal = null; if (ui.view !== 'history') ui.historyReveal = false; render(); window.scrollTo(0, 0); if (ui.view === 'add') setTimeout(() => $('search').focus(), 30); break;
+    case 'nav': ui.view = t.dataset.view; if (ui.view === 'add') ui.prefMeal = null; if (ui.view !== 'history') ui.historyReveal = false; render(); scrollTop(); if (ui.view === 'add') setTimeout(() => $('search').focus(), 30); break;
     case 'toggle-blind': state.settings.blindMode = !state.settings.blindMode; ui.historyReveal = false; touchSettings(); commit(); break;
     case 'goto-sync': ui.view = 'settings'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
-    case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); window.scrollTo(0, 0); break;
+    case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); scrollTop(); break;
     case 'scan-open': hideToast(); Scanner.open(); break;
     case 'toast-undo': { const e = state.entries.find(x => x.id === ui.toastId); if (e) { e.deleted = true; e.updatedAt = Date.now(); commit(); } hideToast(); break; }
     case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] : null }, e); break; }
