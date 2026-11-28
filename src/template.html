@@ -267,6 +267,9 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .entry .en { font-weight: 500; overflow-wrap: anywhere; }
 .entry .eb { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .entry .eg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; grid-row: span 2; }
+.entry .em { font-size: 12px; color: var(--muted); grid-column: 1; }
+#day-meals .entry .eg { grid-row: span 3; align-self: start; }
+.meal-head .sum b { color: var(--ink); font-weight: 600; }
 .entry .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .empty { padding: 18px; border: 1.5px dashed var(--hair); text-align: center; color: var(--muted); }
 
@@ -1173,12 +1176,13 @@ function renderDiary() {
   for (const m of MEALS) {
     const items = list.filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
     const sum = sumEntries(items);
-    mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head"><h3>' + MEAL_LABELS[m] + '</h3>' + (!blind() && items.length ? '<span class="sum num">' + fmt(sum.kcal) + ' kcal</span>' : '') + '</div>';
+    mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head"><h3>' + MEAL_LABELS[m] + '</h3>' + (!blind() && items.length ? '<span class="sum num"><b>' + fmt(sum.kcal) + ' kcal</b> · B ' + fmt(sum.p) + ' · T ' + fmt(sum.f) + ' · W ' + fmt(sum.c) + '</span>' : '') + '</div>';
     for (const e of items) {
       const n = entryNutrition(e);
       mh += '<button type="button" class="entry" data-action="edit-entry" data-id="' + esc(e.id) + '"><span class="en">' + esc(e.name) + '</span>' +
         '<span class="eg">' + fmt(e.grams) + ' g' + (blind() ? '' : '<small>' + fmt(n.kcal) + ' kcal</small>') + '</span>' +
-        '<span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></button>';
+        (e.brand || blind() ? '<span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span>' : '') +
+        (blind() ? '' : '<span class="em num">B ' + fmt(n.p, 1) + ' · T ' + fmt(n.f, 1) + ' · W ' + fmt(n.c, 1) + '</span>') + '</button>';
     }
     mh += '<div class="meal-actions"><button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">+ Dodaj</button>' +
       '<button type="button" class="lnk" data-action="copy-from" data-meal="' + m + '">Kopiuj z</button>' +
