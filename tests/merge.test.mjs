@@ -67,7 +67,7 @@ test('normalizeState validates and fills defaults', () => {
   assert.throws(() => normalizeState({ schema: 2, entries: [] }));
   assert.throws(() => normalizeState({ schema: 1 }));
   const n = normalizeState({ schema: 1, entries: [{ id: 'q', date: '2026-01-01', grams: '120', per100: { kcal: 50 } }] });
-  assert.equal(n.entries[0].grams, 120); assert.equal(n.entries[0].meal, 'przekaska'); assert.equal(n.settings.goals.kcal, 2000);
+  assert.equal(n.entries[0].grams, 120); assert.equal(n.entries[0].meal, 'kolacja'); assert.equal(n.settings.goals.kcal, 2000);
 });
 test('verdict thresholds', () => {
   assert.equal(verdict(1700, 2000).status, 'below'); assert.equal(verdict(1700, 2000).diff, 300);
@@ -83,7 +83,7 @@ test('nutrition math, macro helper, meals, dates', () => {
   const t = sumEntries([entry('a', 1, { grams: 150 }), entry('b', 1, { grams: 50, deleted: false })]);
   assert.equal(t.kcal, 200);
   assert.deepEqual(macroGramsFromPct(2000, 25, 30, 45), { p: 125, f: 67, c: 225 });
-  assert.equal(mealForHour(7), 'sniadanie'); assert.equal(mealForHour(13), 'obiad'); assert.equal(mealForHour(23), 'przekaska');
+  assert.equal(mealForHour(7), 'sniadanie'); assert.equal(mealForHour(13), 'obiad'); assert.equal(mealForHour(10), 'sniadanie'); assert.equal(mealForHour(11), 'drugie'); assert.equal(mealForHour(15), 'obiad'); assert.equal(mealForHour(19), 'podwieczorek'); assert.equal(mealForHour(20), 'kolacja'); assert.equal(mealForHour(23), 'kolacja');
   assert.equal(addDays('2026-03-31', 1), '2026-04-01'); assert.equal(addDays('2026-01-01', -1), '2025-12-31');
 });
 test('CSV: BOM, semicolons, decimal comma, deleted skipped', () => {

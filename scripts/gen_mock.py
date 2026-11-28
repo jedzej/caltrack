@@ -65,7 +65,7 @@ for back in range(30, -1, -1):
             grams = max(5, round(g * random.uniform(0.7, 1.4) / 5) * 5)
             ts = int(dt.datetime(day.year, day.month, day.day, HOUR[m], random.randint(0, 59)).timestamp() * 1000)
             day_entries.append({
-                'id': str(uuid.UUID(int=random.getrandbits(128))), 'date': day.isoformat(), 'meal': m,
+                'id': str(uuid.UUID(int=random.getrandbits(128))), 'date': day.isoformat(), 'meal': 'kolacja' if m == 'przekaska' else m,
                 'code': str(r[I['code']]), 'customId': None, 'name': r[I['name']], 'brand': r[I['brand']] or '',
                 'grams': grams, 'per100': {'kcal': r[I['kcal']], 'p': r[I['p']], 'f': r[I['f']], 'c': r[I['c']]},
                 'createdAt': ts, 'updatedAt': ts, 'deleted': False,

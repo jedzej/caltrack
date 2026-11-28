@@ -715,7 +715,9 @@ const DB_B64 = "__PRODUCT_DB__";
 const BASIC_RAW = /*__BASIC_DB__*/null;
 
 // ==PURE-START== (pure helpers; extracted by tests/merge.test.mjs, no DOM access here)
-const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja', 'przekaska'];
+const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja'];
+// 'przekaska' is no longer offered; kept only so older entries still show up (diary shows it when non-empty).
+const ALL_MEALS = [...MEALS, 'przekaska'];
 const MEAL_SHORT = { sniadanie: 'Śniad.', drugie: 'II śn.', obiad: 'Obiad', podwieczorek: 'Podw.', kolacja: 'Kolacja', przekaska: 'Przek.' };
 const MEAL_LABELS = { sniadanie: 'Śniadanie', drugie: 'II śniadanie', obiad: 'Obiad', podwieczorek: 'Podwieczorek', kolacja: 'Kolacja', przekaska: 'Przekąska' };
 const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };
@@ -726,12 +728,11 @@ function fold(s) {
 }
 function num(x, def) { const n = typeof x === 'number' ? x : parseFloat(String(x).replace(',', '.')); return Number.isFinite(n) ? n : def; }
 function mealForHour(h) {
-  if (h < 10) return 'sniadanie';
+  if (h < 11) return 'sniadanie';
   if (h < 12) return 'drugie';
-  if (h < 15) return 'obiad';
-  if (h < 17) return 'podwieczorek';
-  if (h < 21) return 'kolacja';
-  return 'przekaska';
+  if (h < 16) return 'obiad';
+  if (h < 20) return 'podwieczorek';
+  return 'kolacja';
 }
 function dateKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -774,7 +775,7 @@ function normalizeState(s) {
     blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', updatedAt: num(st.updatedAt, 0)
   };
   base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({
-    id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'przekaska', code: e.code || null, customId: e.customId || null,
+    id: e.id, date: e.date, meal: ALL_MEALS.includes(e.meal) ? e.meal : 'kolacja', code: e.code || null, customId: e.customId || null,
     name: String(e.name || ''), brand: String(e.brand || ''), grams: num(e.grams, 0),
     per100: { kcal: num(e.per100 && e.per100.kcal, 0), p: num(e.per100 && e.per100.p, 0), f: num(e.per100 && e.per100.f, 0), c: num(e.per100 && e.per100.c, 0) },
     createdAt: num(e.createdAt, 0), updatedAt: num(e.updatedAt, 0), deleted: !!e.deleted
@@ -819,7 +820,7 @@ function plNum(x, dec) { return (Math.round(x * Math.pow(10, dec)) / Math.pow(10
 function toCSV(state) {
   const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [['data', 'posiłek', 'produkt', 'marka', 'gramy', 'kcal', 'białko_g', 'tłuszcz_g', 'węglowodany_g'].join(';')];
-  const list = liveEntries(state).slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : MEALS.indexOf(x.meal) - MEALS.indexOf(y.meal) || x.createdAt - y.createdAt);
+  const list = liveEntries(state).slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : ALL_MEALS.indexOf(x.meal) - ALL_MEALS.indexOf(y.meal) || x.createdAt - y.createdAt);
   for (const e of list) {
     const n = entryNutrition(e);
     lines.push([e.date, MEAL_LABELS[e.meal] || e.meal, q(e.name), q(e.brand), plNum(e.grams, Number.isInteger(e.grams) ? 0 : 1), plNum(n.kcal, 0), plNum(n.p, 1), plNum(n.f, 1), plNum(n.c, 1)].join(';'));
@@ -1055,8 +1056,9 @@ function renderDiary() {
   }
   $('day-summary').innerHTML = html;
   let mh = '';
-  for (const m of MEALS) {
+  for (const m of ALL_MEALS) {
     const items = list.filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
+    if (!MEALS.includes(m) && !items.length) continue;
     const sum = sumEntries(items);
     mh += '<div class="meal"><div class="meal-head"><h3>' + MEAL_LABELS[m] + '</h3>' + (!blind() && items.length ? '<span class="sum num">' + fmt(sum.kcal) + ' kcal</span>' : '') + '</div>';
     for (const e of items) {
@@ -1065,7 +1067,7 @@ function renderDiary() {
         '<span class="eg">' + fmt(e.grams) + ' g' + (blind() ? '' : '<small>' + fmt(n.kcal) + ' kcal</small>') + '</span>' +
         '<span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></button>';
     }
-    mh += '<button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '">+ Dodaj do: ' + MEAL_LABELS[m] + '</button></div>';
+    mh += (MEALS.includes(m) ? '<button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '">+ Dodaj do: ' + MEAL_LABELS[m] + '</button>' : '') + '</div>';
   }
   $('day-meals').innerHTML = mh;
 }
@@ -1326,7 +1328,7 @@ function updatePreview() {
 function saveEntry() {
   const g = num($('entry-grams').value, NaN);
   if (!(g > 0) || g > 10000) { $('de-msg').textContent = 'Podaj ilość w gramach (od 1 do 10 000).'; $('entry-grams').focus(); return; }
-  const meal = ui.entryMeal || 'przekaska';
+  const meal = ui.entryMeal || mealForHour(new Date().getHours());
   const now = Date.now(), p = ui.product;
   if (ui.editing) {
     const e = state.entries.find(x => x.id === ui.editing.id);
@@ -1339,7 +1341,7 @@ function saveEntry() {
   ui.editing = null;
   closeDialog($('dlg-entry'));
   if (ui.view === 'add') {   // stay in the add view so the meal list above shows what was just added
-    ui.prefMeal = meal;
+    ui.prefMeal = MEALS.includes(meal) ? meal : null;
     if (wasAdd) { $('search').value = ''; $('view-add').classList.remove('searching'); }
   } else ui.prefMeal = null;
   commit();
