@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForHour, addDays };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForHour, addDays, parseFoodList, foodStem };')();
+const { parseFoodList, foodStem } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForHour, addDays } = lib;
 
 let passed = 0;
@@ -121,5 +122,24 @@ test('normalizeState keeps weights and tolerates their absence', () => {
   assert.deepEqual(normalizeState({ schema: 1, entries: [] }).weights, []);
   const n = normalizeState({ schema: 1, entries: [], weights: [{ id: 'w:2026-11-28', date: '2026-11-28', kg: '78.4', updatedAt: 2 }, { bad: 1 }] });
   assert.equal(n.weights.length, 1); assert.equal(n.weights[0].kg, 78.4);
+});
+test('parseFoodList: commas, units, Polish quantities', () => {
+  const r = parseFoodList('garść borówek, 100g skyra, 3  łyżki płatków owsianych');
+  assert.deepEqual(r.map(x => [x.qty, x.unit, x.grams, x.name]), [[1, 'garsc', null, 'borowek'], [100, 'g', 100, 'skyra'], [3, 'lyzka', null, 'platkow owsianych']]);
+  const d = parseFoodList('dwa jajka i pół bułki oraz 1,5 szklanki mleka; banan');
+  assert.deepEqual(d.map(x => [x.qty, x.unit, x.name]), [[2, null, 'jajka'], [0.5, null, 'bulki'], [1.5, 'szklanka', 'mleka'], [null, null, 'banan']]);
+  assert.equal(parseFoodList('0,5 kg ziemniaków')[0].grams, 500);
+});
+test('parseFoodList: dictation without commas and trailing quantities', () => {
+  const r = parseFoodList('garść borówek 100 g skyra 3 łyżki płatków owsianych');
+  assert.deepEqual(r.map(x => [x.qty, x.unit, x.name]), [[1, 'garsc', 'borowek'], [100, 'g', 'skyra'], [3, 'lyzka', 'platkow owsianych']]);
+  const t = parseFoodList('płatki owsiane 3 łyżki, jabłka 2');
+  assert.deepEqual(t.map(x => [x.qty, x.unit, x.name]), [[3, 'lyzka', 'platki owsiane'], [2, null, 'jablka']]);
+  assert.equal(parseFoodList('kromka chleba z masłem')[0].name, 'chleba z maslem');
+  assert.deepEqual(parseFoodList('sok pomarańczowy szklanka').map(x => [x.qty, x.unit, x.name]), [[1, 'szklanka', 'sok pomaranczowy']]);
+});
+test('foodStem handles Polish inflection prefixes', () => {
+  assert.equal(foodStem('borowek'), 'borow'); assert.equal(foodStem('skyra'), 'skyr'); assert.equal(foodStem('owsianych'), 'owsian');
+  assert.equal(foodStem('sera'), 'ser'); assert.equal(foodStem('jajek', 1), 'jaj');
 });
 console.log(`\n${passed} tests passed`);
