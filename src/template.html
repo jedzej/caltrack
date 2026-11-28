@@ -301,7 +301,7 @@ dialog {
   border: 2px solid var(--ink); background: var(--card); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px); border-radius: 4px; box-shadow: var(--shadow);
 }
-dialog::backdrop { background: rgba(10, 12, 13, .55); }
+dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .dlg { padding: 16px; display: grid; gap: 14px; overflow-y: auto; max-height: calc(100dvh - 30px); }
 .dlg h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 24px; text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere; }
 .per100 { border: 1.5px solid var(--ink); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; text-align: center; }
@@ -321,13 +321,15 @@ dialog::backdrop { background: rgba(10, 12, 13, .55); }
 .preview b { font-family: var(--font-display); font-size: 20px; font-weight: 900; font-stretch: 80%; }
 .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .de { gap: 8px; padding: 10px 12px 12px; }
-.de-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.de-top { display: block; }
+.de-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 2px solid var(--ink); margin: 4px -12px 0; padding: 10px 12px 0; }
+.de-actions #de-delete { margin-right: auto; }
+.de-actions .primary { min-width: 110px; }
 .de-head { min-width: 0; }
 .de-head .eyebrow { font-size: 10.5px; }
 .de h2 { font-size: 19px; }
 .de .pick { margin: 0; }
 .de .msg:empty { display: none; }
-#de-delete { justify-self: start; }
 dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-width: 100vw; border-width: 0 0 2px; border-radius: 0 0 4px 4px; }
 .standalone dialog.dlg-top { padding-top: env(safe-area-inset-top, 0px); }
 .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
@@ -604,13 +606,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 <dialog id="dlg-entry" class="dlg-top" aria-labelledby="de-title">
   <form class="dlg de" id="entry-form" method="dialog" novalidate>
     <div class="de-top">
-      <button type="button" class="btn ghost sm" id="de-cancel" data-action="dlg-close" aria-label="Anuluj">&#10005;</button>
       <div class="de-head">
         <div class="eyebrow" id="de-eyebrow">Dodaj</div>
         <h2 id="de-title">Produkt</h2>
         <div class="muted small" id="de-brand"></div>
       </div>
-      <button type="submit" class="btn primary sm" id="de-save">Dodaj</button>
     </div>
     <div class="per100 nutri" id="de-per100"></div>
     <div class="grams-row">
@@ -622,7 +622,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     <div class="quick" id="de-quick"></div>
     <div class="pick pick-meal" id="de-meals" role="radiogroup" aria-label="Posiłek"></div>
     <div id="de-msg" class="msg err"></div>
-    <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń wpis</button>
+    <div class="de-actions">
+      <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń</button>
+      <button type="button" class="btn ghost sm" id="de-cancel" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm" id="de-save">Dodaj</button>
+    </div>
   </form>
 </dialog>
 
