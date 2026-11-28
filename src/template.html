@@ -1065,7 +1065,7 @@ function renderDiary() {
   for (const m of MEALS) {
     const items = list.filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
     const sum = sumEntries(items);
-    mh += '<div class="meal"><div class="meal-head"><h3>' + MEAL_LABELS[m] + '</h3>' + (!blind() && items.length ? '<span class="sum num">' + fmt(sum.kcal) + ' kcal</span>' : '') + '</div>';
+    mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head"><h3>' + MEAL_LABELS[m] + '</h3>' + (!blind() && items.length ? '<span class="sum num">' + fmt(sum.kcal) + ' kcal</span>' : '') + '</div>';
     for (const e of items) {
       const n = entryNutrition(e);
       mh += '<button type="button" class="entry" data-action="edit-entry" data-id="' + esc(e.id) + '"><span class="en">' + esc(e.name) + '</span>' +
@@ -1371,15 +1371,18 @@ function saveEntry() {
       per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false });
   }
   const wasAdd = !ui.editing;
+  let back = false;
   ui.editing = null;
   closeDialog($('dlg-entry'));
   if (ui.view === 'add') {   // stay in the add view so the meal list above shows what was just added
     ui.prefMeal = meal;
     if (ui.entryDate) ui.date = ui.entryDate;
     if (wasAdd) { $('search').value = ''; $('view-add').classList.remove('searching'); }
+    if (ui.returnTo === 'diary') { ui.view = 'diary'; ui.returnTo = null; ui.prefMeal = null; back = true; }   // opened from the diary: go back there
   } else ui.prefMeal = null;
   commit();
   if (ui.view === 'add') scrollTop();
+  else if (back) { const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); else scrollTop(); }
 }
 
 /* ---------- Two-step confirm ---------- */
@@ -1797,7 +1800,7 @@ document.addEventListener('click', (ev) => {
   if (!t) return;
   const a = t.dataset.action;
   switch (a) {
-    case 'nav': ui.view = t.dataset.view; if (ui.view === 'add') ui.prefMeal = null; if (ui.view !== 'history') ui.historyReveal = false; render(); scrollTop(); break;
+    case 'nav': ui.view = t.dataset.view; ui.returnTo = null; if (ui.view === 'add') ui.prefMeal = null; if (ui.view !== 'history') ui.historyReveal = false; render(); scrollTop(); break;
     case 'toggle-blind': state.settings.blindMode = !state.settings.blindMode; ui.historyReveal = false; touchSettings(); commit(); break;
     case 'goto-sync': ui.view = 'settings'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
@@ -1809,7 +1812,7 @@ document.addEventListener('click', (ev) => {
     case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog(entryProduct(e), e); break; }
     case 'pick-meal': ui.prefMeal = t.dataset.meal; renderAdd(); break;
     case 'pick-day': ui.date = t.dataset.date; renderAdd(); break;
-    case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; render(); scrollTop(); break;
+    case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; ui.returnTo = 'diary'; render(); scrollTop(); break;
     case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': $('entry-grams').value = t.dataset.g; updatePreview(); break;
