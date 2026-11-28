@@ -641,9 +641,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 
 <dialog id="dlg-entry" class="dlg-top" aria-labelledby="de-title">
   <form class="dlg de" id="entry-form" method="dialog" novalidate>
+    <div class="pick pick-day" id="de-days" role="radiogroup" aria-label="Dzień"></div>
+    <div class="pick pick-meal" id="de-meals" role="radiogroup" aria-label="Posiłek"></div>
     <div class="de-top">
       <div class="de-head">
-        <div class="eyebrow" id="de-eyebrow">Dodaj</div>
+        <div class="eyebrow" id="de-eyebrow" hidden>Edycja</div>
         <h2 id="de-title">Produkt</h2>
         <div class="muted small" id="de-brand"></div>
       </div>
@@ -657,7 +659,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     </div>
     <div class="quick pieces" id="de-pieces" hidden></div>
     <div class="quick" id="de-quick"></div>
-    <div class="pick pick-meal" id="de-meals" role="radiogroup" aria-label="Posiłek"></div>
     <div id="de-msg" class="msg err"></div>
     <div class="de-actions">
       <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń</button>
@@ -1073,6 +1074,16 @@ function renderDiary() {
 }
 
 let searchTimer = null;
+function dayPickHTML(sel, action) {   // today + previous 7 days; an older selected date replaces the oldest slot
+  const today = todayKey(), keys = [];
+  for (let i = 7; i >= 0; i--) keys.push(addDays(today, -i));
+  if (sel && !keys.includes(sel)) { keys[0] = sel; keys.sort(); }
+  return keys.map(k => {
+    const d = parseKey(k), n = liveEntries(state, k).length;
+    return '<button type="button" role="radio" data-action="' + action + '" data-date="' + k + '" aria-checked="' + (k === sel) + '" class="' + (n ? 'has' : '') + (k === today ? ' is-today' : '') +
+      '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
+  }).join('');
+}
 function renderAdd() {
   $('view-add').classList.toggle('searching', document.activeElement === $('search') || !!$('search').value.trim());
   if (!ui.prefMeal) ui.prefMeal = mealForHour(new Date().getHours());
@@ -1080,13 +1091,7 @@ function renderAdd() {
   const today = todayKey(), dayList = liveEntries(state, ui.date);
   $('pick-meal').innerHTML = MEALS.map(m => '<button type="button" role="radio" data-action="pick-meal" data-meal="' + m + '" aria-checked="' + (m === ui.prefMeal) + '"' +
     (dayList.some(e => e.meal === m) ? ' class="has"' : '') + ' aria-label="' + MEAL_LABELS[m] + '">' + MEAL_SHORT[m] + '</button>').join('');
-  let dh = '';
-  for (let i = 7; i >= 0; i--) {
-    const k = addDays(today, -i), d = parseKey(k), n = liveEntries(state, k).length;
-    dh += '<button type="button" role="radio" data-action="pick-day" data-date="' + k + '" aria-checked="' + (k === ui.date) + '" class="' + (n ? 'has' : '') + (k === today ? ' is-today' : '') +
-      '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
-  }
-  $('pick-day').innerHTML = dh;
+  $('pick-day').innerHTML = dayPickHTML(ui.date, 'pick-day');
   const selM = $('pick-meal').querySelector('[aria-checked="true"]');
   if (selM) selM.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   // What is already in this meal
@@ -1276,7 +1281,8 @@ function closeDialog(d) { try { d.close(); } catch (e) { d.removeAttribute('open
 
 function openEntryDialog(product, entry) {
   ui.product = product; ui.editing = entry || null;
-  $('de-eyebrow').textContent = (entry ? 'Edycja · ' : '') + dayTitle(entry ? entry.date : ui.date).toLowerCase();
+  $('de-eyebrow').hidden = !entry;
+  ui.entryDate = entry ? entry.date : ui.date;
   $('de-title').textContent = product.name;
   $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
   const showN = !blind();
@@ -1316,6 +1322,7 @@ function recentGrams(p) {   // last 3 distinct amounts used for this product
   return out;
 }
 function renderEntryMeals() {
+  $('de-days').innerHTML = dayPickHTML(ui.entryDate, 'entry-day');
   $('de-meals').innerHTML = MEALS.map(m => '<button type="button" role="radio" data-action="entry-meal" data-meal="' + m + '" aria-checked="' + (m === ui.entryMeal) + '" aria-label="' + MEAL_LABELS[m] + '">' + MEAL_SHORT[m] + '</button>').join('');
 }
 function updatePreview() {
@@ -1332,9 +1339,9 @@ function saveEntry() {
   const now = Date.now(), p = ui.product;
   if (ui.editing) {
     const e = state.entries.find(x => x.id === ui.editing.id);
-    if (e) { e.grams = g; e.meal = meal; e.updatedAt = now; }
+    if (e) { e.grams = g; e.meal = meal; e.date = ui.entryDate || e.date; e.updatedAt = now; }
   } else {
-    state.entries.push({ id: uuid(), date: ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
+    state.entries.push({ id: uuid(), date: ui.entryDate || ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
       per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false });
   }
   const wasAdd = !ui.editing;
@@ -1342,6 +1349,7 @@ function saveEntry() {
   closeDialog($('dlg-entry'));
   if (ui.view === 'add') {   // stay in the add view so the meal list above shows what was just added
     ui.prefMeal = MEALS.includes(meal) ? meal : null;
+    if (ui.entryDate) ui.date = ui.entryDate;
     if (wasAdd) { $('search').value = ''; $('view-add').classList.remove('searching'); }
   } else ui.prefMeal = null;
   commit();
@@ -1780,6 +1788,7 @@ document.addEventListener('click', (ev) => {
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': $('entry-grams').value = t.dataset.g; updatePreview(); break;
     case 'entry-meal': ui.entryMeal = t.dataset.meal; renderEntryMeals(); break;
+    case 'entry-day': ui.entryDate = t.dataset.date; renderEntryMeals(); break;
     case 'weight-del': if (armed(t)) { const w = (state.weights || []).find(x => x.id === t.dataset.id); if (w) { w.deleted = true; w.updatedAt = Date.now(); commit(); } } break;
     case 'entry-delete': if (armed(t)) { const e = state.entries.find(x => x.id === ui.editing.id); if (e) { e.deleted = true; e.updatedAt = Date.now(); } ui.editing = null; closeDialog($('dlg-entry')); commit(); } break;
     case 'dlg-close': closeDialog(t.closest('dialog')); break;
