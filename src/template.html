@@ -316,6 +316,10 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .quick { display: flex; flex-wrap: wrap; gap: 5px; }
 .quick button { min-height: 32px; padding: 0 9px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 3px; cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
 .quick button.rec { border-color: var(--accent); }
+.quick button small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.quick.pieces button { border-color: var(--ink); }
+.preview .pc { font-size: 12px; color: var(--accent); font-weight: 600; }
+.tag.basic { border-color: var(--muted); color: var(--muted); }
 .quick button:hover { border-color: var(--ink); }
 .preview { display: grid; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; font-size: 12.5px; text-align: right; }
 .preview b { font-family: var(--font-display); font-size: 20px; font-weight: 900; font-stretch: 80%; }
@@ -619,6 +623,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
       <span class="unit">g</span>
       <div class="preview nutri" id="de-preview" aria-live="polite"></div>
     </div>
+    <div class="quick pieces" id="de-pieces" hidden></div>
     <div class="quick" id="de-quick"></div>
     <div class="pick pick-meal" id="de-meals" role="radiogroup" aria-label="Posiłek"></div>
     <div id="de-msg" class="msg err"></div>
@@ -675,6 +680,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 /* CalTrack: kalorie z bazy Open Food Facts (polskie produkty). */
 const DEFAULT_CLIENT_ID = '';
 const DB_B64 = "__PRODUCT_DB__";
+const BASIC_RAW = /*__BASIC_DB__*/null;
 
 // ==PURE-START== (pure helpers; extracted by tests/merge.test.mjs, no DOM access here)
 const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja', 'przekaska'];
@@ -880,6 +886,29 @@ async function loadDB() {
     console.error(e);
   }
 }
+/* Basic products (generic foods with piece weights), searched first. Code prefix "b:". */
+const BASIC = (() => {
+  const raw = BASIC_RAW && BASIC_RAW.rows || [], F = BASIC_RAW && BASIC_RAW.fields || [], ix = n => F.indexOf(n);
+  return raw.map(r => ({ code: 'b:' + r[ix('id')], customId: null, name: r[ix('name')], brand: '', qty: '', kcal: r[ix('kcal')], p: r[ix('p')], f: r[ix('f')], c: r[ix('c')], serv: null, basic: true,
+    units: (r[ix('units')] || []).map(u => ({ one: u[0], few: u[1], many: u[2], g: u[3] })), norm: fold(r[ix('name')] + ' ' + (r[ix('aliases')] || '')), nname: fold(r[ix('name')]) }));
+})();
+const BASIC_BY_CODE = new Map(BASIC.map(b => [b.code, b]));
+function unitWord(u, n) {
+  if (n !== Math.floor(n)) return u.few;
+  if (n === 1) return u.one;
+  const d = n % 10, h = n % 100;
+  return d >= 2 && d <= 4 && !(h >= 12 && h <= 14) ? u.few : u.many;
+}
+function fmtCount(n) { return n === 0.5 ? '½' : fmt(n, n % 1 ? 1 : 0); }
+function piecesOf(grams, u) {   // "2 szt." when grams is a clean multiple of half-units, else ''
+  const n = Math.round(grams / u.g * 2) / 2;
+  return n > 0 && Math.abs(n * u.g - grams) < 0.6 ? fmtCount(n) + ' ' + unitWord(u, n) : '';
+}
+function entryProduct(e) {
+  const b = e.code && BASIC_BY_CODE.get(e.code);
+  return { code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, basic: !!b, units: b ? b.units : null,
+    serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null : null };
+}
 function rowToProduct(i) {
   const r = DB.rows[i], I = DB.I;
   return { code: String(r[I.code]), customId: null, name: r[I.name], brand: r[I.brand] || '', qty: r[I.qty] || '', kcal: r[I.kcal], p: r[I.p], f: r[I.f], c: r[I.c], serv: r[I.serv] || null };
@@ -894,6 +923,7 @@ function searchProducts(q, limit = 50) {
   if (/^\d{6,14}$/.test(digits) && DB.byCode.has(digits)) out.push({ p: rowToProduct(DB.byCode.get(digits)), s: -10, l: 0 });
   const t0 = tokens[0];
   const rank = (name) => name.startsWith(t0) ? 0 : (name.includes(' ' + t0) ? 1 : 2);
+  for (const b of BASIC) if (tokens.every(t => b.norm.includes(t))) out.push({ p: b, s: rank(b.nname) - 8, l: b.nname.length });
   for (const cp of state.customProducts) {
     if (cp.deleted) continue;
     const n = fold(cp.name);
@@ -928,9 +958,7 @@ function recentProducts(meal, limit = 12) {
   for (const e of list) {
     const key = e.code ? 'c:' + e.code : e.customId ? 'u:' + e.customId : 'n:' + e.name;
     if (seen.has(key)) continue; seen.add(key);
-    let serv = null;
-    if (e.code && DB.byCode.has(e.code)) serv = DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null;
-    out.push({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv, lastGrams: e.grams });
+    out.push({ ...entryProduct(e), lastGrams: e.grams });
     if (out.length >= limit) break;
   }
   return out;
@@ -940,9 +968,10 @@ function recentProducts(meal, limit = 12) {
 const blind = () => !!state.settings.blindMode;
 let productCache = [];
 function productButton(p, idx) {
-  const meta = [p.brand, p.qty, p.lastGrams ? 'ostatnio ' + fmt(p.lastGrams) + ' g' : ''].filter(Boolean).join(' · ');
+  const u0 = p.units && p.units[0];
+  const meta = [p.brand, p.qty, u0 ? '1 ' + u0.one + ' ≈ ' + fmt(u0.g) + ' g' : p.basic && !p.lastGrams ? 'produkt podstawowy' : '', p.lastGrams ? 'ostatnio ' + fmt(p.lastGrams) + ' g' + (u0 && piecesOf(p.lastGrams, u0) ? ' (' + piecesOf(p.lastGrams, u0) + ')' : '') : ''].filter(Boolean).join(' · ');
   return '<button type="button" class="res" data-action="pick" data-idx="' + idx + '">' +
-    '<span class="rn">' + (p.custom || (p.customId && !p.code) ? '<span class="tag">własny</span>' : '') + esc(p.name) + '</span>' +
+    '<span class="rn">' + (p.custom || (p.customId && !p.code) ? '<span class="tag">własny</span>' : '') + (p.basic ? '<span class="tag basic">podst.</span>' : '') + esc(p.name) + '</span>' +
     (blind() ? '' : '<span class="rk">' + fmt(p.kcal) + '<small>kcal / 100 g</small></span>') +
     '<span class="rb">' + (esc(meta) || '&nbsp;') + '</span></button>';
 }
@@ -1155,14 +1184,21 @@ function openEntryDialog(product, entry) {
   for (const el of document.querySelectorAll('#dlg-entry .nutri')) el.hidden = !showN;
   $('de-per100').innerHTML = showN ? [['kcal', fmt(product.kcal)], ['B', fmt(product.p, 1)], ['T', fmt(product.f, 1)], ['W', fmt(product.c, 1)]].map(([l, v]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('') + '<div class="cap">na<br>100 g</div>' : '';
   const recent = recentGrams(product);
-  const grams = entry ? entry.grams : (recent[0] || product.serv || 100);
+  const units = product.units || [];
+  const grams = entry ? entry.grams : (recent[0] || (units[0] && units[0].g) || product.serv || 100);
   $('entry-grams').value = Math.round(grams * 10) / 10;
   const q = recent.map(g => ({ g, rec: true }));
   const add = g => { if (g > 0 && !q.some(x => x.g === g) && q.length < 6) q.push({ g }); };
   if (product.serv) add(Math.round(product.serv * 10) / 10);
-  for (const g of (recent.length ? [100, 200] : [50, 100, 150, 200])) add(g);
+  if (!units.length) for (const g of (recent.length ? [100, 200] : [50, 100, 150, 200])) add(g);
   $('de-quick').innerHTML = q.map(x => '<button type="button" data-action="quick" data-g="' + x.g + '"' + (x.rec ? ' class="rec" title="ostatnio"' : '') + '>' +
-    (x.g === product.serv && !x.rec ? 'porcja ' : '') + fmt(x.g, x.g % 1 ? 1 : 0) + ' g</button>').join('');
+    (x.g === product.serv && !x.rec ? 'porcja ' : '') + fmt(x.g, x.g % 1 ? 1 : 0) + ' g' + (x.rec && units[0] && piecesOf(x.g, units[0]) ? ' <small>' + piecesOf(x.g, units[0]) + '</small>' : '') + '</button>').join('');
+  let ph = '';
+  units.forEach((u, ui_) => {
+    const counts = ui_ === 0 ? (u.g >= 100 ? [0.5, 1, 2] : [1, 2, 3]) : [1, 2];
+    for (const n of counts) { const g = Math.round(n * u.g * 10) / 10; ph += '<button type="button" data-action="quick" data-g="' + g + '"><b>' + fmtCount(n) + ' ' + unitWord(u, n) + '</b> <small>' + fmt(g) + ' g</small></button>'; }
+  });
+  $('de-pieces').innerHTML = ph; $('de-pieces').hidden = !ph; $('de-quick').hidden = !q.length;
   const meal = entry ? entry.meal : (ui.prefMeal || mealForHour(new Date().getHours()));
   ui.entryMeal = meal;
   renderEntryMeals();
@@ -1186,7 +1222,9 @@ function renderEntryMeals() {
 function updatePreview() {
   if (blind() || !ui.product) { $('de-preview').innerHTML = ''; return; }
   const g = num($('entry-grams').value, 0), p = ui.product, k = g / 100;
-  $('de-preview').innerHTML = '<span><b class="num">' + fmt(p.kcal * k) + '</b> kcal</span><span class="num muted">B ' + fmt(p.p * k, 1) + ' · T ' + fmt(p.f * k, 1) + ' · W ' + fmt(p.c * k, 1) + '</span>';
+  const u0 = p.units && p.units[0], n = u0 && g > 0 ? Math.round(g / u0.g * 10) / 10 : 0;
+  const pc = n ? (n === 0.5 ? '½' : fmt(n, n % 1 ? 1 : 0)) + ' ' + unitWord(u0, n) : '';
+  $('de-preview').innerHTML = (pc ? '<span class="pc">≈ ' + pc + '</span>' : '') + '<span><b class="num">' + fmt(p.kcal * k) + '</b> kcal</span><span class="num muted">B ' + fmt(p.p * k, 1) + ' · T ' + fmt(p.f * k, 1) + ' · W ' + fmt(p.c * k, 1) + '</span>';
 }
 function saveEntry() {
   const g = num($('entry-grams').value, NaN);
@@ -1635,12 +1673,12 @@ document.addEventListener('click', (ev) => {
     case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); scrollTop(); break;
     case 'scan-open': hideToast(); Scanner.open(); break;
     case 'toast-undo': { const e = state.entries.find(x => x.id === ui.toastId); if (e) { e.deleted = true; e.updatedAt = Date.now(); commit(); } hideToast(); break; }
-    case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] : null }, e); break; }
+    case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog(entryProduct(e), e); break; }
     case 'pick-meal': ui.prefMeal = t.dataset.meal; renderAdd(); break;
     case 'pick-day': ui.date = t.dataset.date; renderAdd(); break;
     case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; render(); setTimeout(() => $('search').focus(), 30); break;
     case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
-    case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog({ code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] : null }, e); break; }
+    case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': $('entry-grams').value = t.dataset.g; updatePreview(); break;
     case 'entry-meal': ui.entryMeal = t.dataset.meal; renderEntryMeals(); break;
     case 'entry-delete': if (armed(t)) { const e = state.entries.find(x => x.id === ui.editing.id); if (e) { e.deleted = true; e.updatedAt = Date.now(); } ui.editing = null; closeDialog($('dlg-entry')); commit(); } break;

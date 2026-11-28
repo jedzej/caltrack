@@ -17,6 +17,8 @@ DATA = ROOT / "data" / "products_pl.json"
 SAMPLE = ROOT / "data" / "sample.json"
 DIST = ROOT / "dist"
 PLACEHOLDER = "__PRODUCT_DB__"
+BASIC = ROOT / "data" / "basic_pl.json"
+BASIC_PLACEHOLDER = "/*__BASIC_DB__*/null"
 LIMIT = 15 * 1024 * 1024
 
 
@@ -54,7 +56,12 @@ def main():
     src, db, compact = load_db()
     gz = gzip.compress(compact, compresslevel=9, mtime=0)
     b64 = base64.b64encode(gz).decode("ascii")
-    full = template.replace(PLACEHOLDER, b64)
+    basic_raw = json.loads(BASIC.read_text(encoding="utf-8")) if BASIC.exists() else {"fields": [], "rows": []}
+    if template.count(BASIC_PLACEHOLDER) != 1:
+        sys.exit(f"Błąd: placeholder {BASIC_PLACEHOLDER} musi wystąpić dokładnie raz")
+    basic_js = json.dumps(basic_raw, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    full = template.replace(PLACEHOLDER, b64).replace(BASIC_PLACEHOLDER, basic_js)
+    print(f"Produkty podstawowe: {len(basic_raw['rows'])} ({len(basic_js)/1024:.0f} KB)")
     fragment = extract_fragment(full)
     full_clean = full
     for marker in ("<!--FRAGMENT-START-->\n", "<!--HEAD-END-->\n", "<!--BODY-START-->\n", "<!--FRAGMENT-END-->\n"):

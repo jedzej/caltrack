@@ -7,7 +7,7 @@ Licznik kalorii w jednym pliku HTML. Cała baza polskich produktów z [Open Food
 więc wyszukiwanie działa bez internetu i bez serwera.
 
 - **Dziennik**: dni z nawigacją, wpisy pogrupowane w posiłki (Śniadanie, II śniadanie, Obiad, Podwieczorek, Kolacja, Przekąska), suma kcal i makro na tle celów.
-- **Dodaj**: wyszukiwanie bez polskich znaków (np. `zolty ser` znajdzie „Ser żółty”), po kilku słowach, marce albo kodzie kreskowym; ostatnio używane produkty; własne produkty.
+- **Dodaj**: produkty podstawowe (np. jabłko, chleb pszenno-żytni, pierś z kurczaka) na początku wyników, z podpowiedziami ilości w sztukach (1 szt., 2 kromki, 1 łyżka…); wyszukiwanie bez polskich znaków (np. `zolty ser` znajdzie „Ser żółty”), po kilku słowach, marce albo kodzie kreskowym; ostatnio używane produkty; własne produkty.
 - **Cele**: kcal oraz gramy białka, tłuszczu i węglowodanów, z przelicznikiem z procentów kalorii.
 - **Tryb w ciemno**: przez cały dzień tylko dodajesz produkty, bez żadnych liczb. Przycisk „Sprawdź cel” pokazuje werdykt: poniżej celu (< 90%), w celu (90–105%) lub powyżej celu (> 105%), a na życzenie szczegóły.
 - **Historia**: wykres 30 dni względem celu (ukryty w trybie w ciemno).
@@ -19,6 +19,7 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 |---|---|
 | `scripts/fetch_off.py` | pobiera i filtruje dane z Open Food Facts → `data/products_pl.json` |
 | `data/products_pl.json` | baza produktów (format opisany niżej) |
+| `data/basic_pl.json` | ~140 produktów podstawowych (pieczywo, warzywa, owoce, mięso, mąki, nabiał…) z wagą sztuki / kromki / łyżki; w wyszukiwarce zawsze na górze |
 | `data/sample.json` | ~30 przykładowych produktów, używane gdy brak prawdziwej bazy |
 | `src/template.html` | cała aplikacja (HTML + CSS + JS, bez frameworków) z miejscem na bazę |
 | `build.py` | wkleja bazę (gzip + base64) do szablonu i zapisuje `dist/` |
