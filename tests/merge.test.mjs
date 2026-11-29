@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit };')();
-const { parseFoodList, foodStem, linFit } = lib;
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE };')();
+const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 let passed = 0;
@@ -24,6 +24,35 @@ test('recipes: normalized, merged per record, old states without recipes still l
   assert.deepEqual(m.recipes.map(x => [x.id, x.deleted]).sort(), [['x', true], ['y', false]]);
   const old = st([]); delete old.recipes;
   assert.deepEqual(normalizeState(old).recipes, []);
+});
+test('planned entries: kept by normalize, skipped by sums and CSV', () => {
+  const s = normalizeState({ ...st([entry('a', 1, { grams: 100 }), entry('b', 1, { grams: 100, planned: true })]) });
+  assert.equal(s.entries.find(e => e.id === 'b').planned, true);
+  assert.equal(s.entries.find(e => e.id === 'a').planned, undefined);
+  assert.equal(sumEntries(s.entries).kcal, 100);
+  assert.equal(toCSV(s).trim().split('\r\n').length, 2);
+});
+test('favorites and recipe portions: normalized and merged', () => {
+  const fav = (id, u, extra = {}) => ({ id, name: 'X', per100: { kcal: 50 }, updatedAt: u, ...extra });
+  const a = normalizeState({ ...st([]), favorites: [fav('c:1', 1)], recipes: [{ id: 'r', name: 'R', items: [], portions: 4 }] });
+  const b = normalizeState({ ...st([]), favorites: [fav('c:1', 5, { deleted: true }), fav('r:r', 2, { recipeId: 'r' })] });
+  assert.equal(a.recipes[0].portions, 4);
+  assert.equal(normalizeState({ ...st([]), recipes: [{ id: 'r', name: 'R', items: [] }] }).recipes[0].portions, 1);
+  const m = mergeStates(a, b);
+  assert.deepEqual(m.favorites.map(f => [f.id, f.deleted]).sort(), [['c:1', true], ['r:r', false]]);
+});
+test('weekBalance groups Monday–Sunday and counts logged days only', () => {
+  const days = []; for (let i = 0; i < 9; i++) days.push({ k: addDays('2026-11-23', i), kcal: i === 2 ? 0 : 1800, n: i === 2 ? 0 : 1 });   // 23.11 is a Monday
+  const w = weekBalance(days, 2000);
+  assert.equal(w.length, 2); assert.equal(w[0].from, '2026-11-23'); assert.equal(w[0].to, '2026-11-29');
+  assert.equal(w[0].logged, 6); assert.equal(w[0].balance, -1200); assert.equal(w[1].logged, 2);
+});
+test('estimateTDEE: intake minus the weight trend energy', () => {
+  const intake = []; for (let i = 0; i < 14; i++) intake.push({ k: addDays('2026-11-01', i), kcal: 2000, n: 1 });
+  const weights = [0, 7, 14].map(i => ({ date: addDays('2026-11-01', i), kg: 80 - i / 14 }));   // -0.5 kg / week
+  const r = estimateTDEE(intake, weights);
+  assert.ok(Math.abs(r.kgPerWeek + 0.5) < 1e-9); assert.ok(Math.abs(r.tdee - 2550) < 1e-6);
+  assert.equal(estimateTDEE(intake.slice(0, 5), weights), null);
 });
 test('union of ids', () => {
   const r = mergeStates(st([entry('a', 1)]), st([entry('b', 1)], 0, undefined, 'B'));

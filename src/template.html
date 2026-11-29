@@ -307,7 +307,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .meal-actions .ico:hover { color: var(--ink); background: var(--soft); }
 .meal-actions .ico.danger:hover, .meal-actions .ico[data-armed="1"] { color: var(--over); }
 .meal-actions { gap: 2px 4px !important; }
-.day-del { display: flex; justify-content: flex-end; padding-top: 4px; }
+.day-del { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
 .day-del .btn { display: inline-flex; align-items: center; gap: 6px; }
 .day-del svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
@@ -350,6 +350,16 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .drow { display: grid; grid-template-columns: minmax(0, 1fr) 46px 40px 26px 26px 30px; gap: 0 6px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .drow.blind { grid-template-columns: minmax(0, 1fr) 52px; }
 .drow > span:not(:first-child) { text-align: right; white-space: nowrap; }
+.dentry.planned { opacity: .62; }
+.meal-head .plan-sum { color: var(--muted); font-weight: 400; font-style: italic; white-space: nowrap; }
+.meal-head .plan-col ~ .dm { opacity: .6; }
+.dentry.planned .dn { font-style: italic; }
+.tag.plan-tag { border-color: var(--muted); color: var(--muted); font-style: normal; }
+.repeat-meal { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1.5px dashed var(--hair); background: none; color: var(--muted); border-radius: 4px; padding: 8px 10px; margin: 6px 0 2px; cursor: pointer; font-size: 13.5px; line-height: 1.3; }
+.repeat-meal:hover { border-color: var(--accent); color: var(--ink); }
+.repeat-meal b { color: var(--accent); }
+.repeat-meal svg { width: 18px; height: 18px; flex: none; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.meal-actions .eaten-btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .dentry { width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 7px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; }
 .dentry:hover { background: var(--soft); }
 .dentry .dn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -478,6 +488,13 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .tip-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; pointer-events: none; }
 .chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
 .chart-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
+.wb-list { display: grid; }
+.wb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
+.wb-row small { display: block; font-size: 12px; color: var(--muted); }
+.wb-row b { font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.wb-row b.ok { color: var(--ok); } .wb-row b.under { color: var(--under); } .wb-row b.over { color: var(--over); }
+.tdee { border: 2px solid var(--ink); background: var(--card); padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.4; }
+.tdee b.big { font-family: var(--font-display); font-weight: 900; font-size: 26px; font-stretch: 80%; font-variant-numeric: tabular-nums; }
 .chart-legend .ml::before { background: var(--mc); border-radius: 2px; }
 .chart-wrap .seg { fill: var(--mc); }
 .chart-tip .tr { display: flex; align-items: center; gap: 6px; font-weight: 400; }
@@ -586,8 +603,13 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .rcp summary { cursor: pointer; font-size: 13px; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
 .rcp .row { padding: 4px 4px 12px; gap: 8px; }
 .rcp .btn { min-height: 36px; padding: 0 12px; font-size: 13.5px; }
+.fav-btn { border: 0; background: none; color: var(--warn); cursor: pointer; padding: 4px; min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; vertical-align: middle; }
+.fav-btn svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linejoin: round; }
+.de-head h2 .fav-btn { margin: -8px 0 -8px -2px; }
+.fav-mark { color: var(--warn); margin-right: 4px; }
 .tag.rcp-tag { border-color: var(--ink); color: var(--ink); }
 .rcp-ed { display: grid; gap: 10px; }
+.rd-top { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; align-items: end; }
 .rcp-ed .im-head { margin-top: 4px; }
 .rcp-ed .de-actions { margin-top: 4px; }
 .rcp-ed .dm-row .nm { font-weight: 600; }
@@ -854,7 +876,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     <div class="de-top">
       <div class="de-head">
         <div class="eyebrow" id="de-eyebrow" hidden>Edycja</div>
-        <h2 id="de-title">Produkt</h2>
+        <h2 id="de-title">Produkt <button type="button" class="fav-btn" id="de-fav" data-action="fav-toggle" aria-pressed="false" aria-label="Ulubiony"></button></h2>
         <div class="muted small" id="de-brand"></div>
       </div>
       <div class="per100 nutri" id="de-per100" aria-label="Wartości na 100 g"></div>
@@ -870,6 +892,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     <div id="de-msg" class="msg err"></div>
     <div class="de-actions">
       <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń</button>
+      <button type="button" class="btn sm" id="de-eaten" data-action="entry-eaten" hidden>✓ Zjedzone</button>
       <button type="button" class="btn ghost sm" id="de-cancel" data-action="dlg-close">Anuluj</button>
       <button type="submit" class="btn primary sm" id="de-save">Dodaj</button>
     </div>
@@ -943,7 +966,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 <dialog id="dlg-recipe" class="dlg-top" aria-labelledby="dr-title">
   <form class="dlg de" id="recipe-form" method="dialog" novalidate>
     <div class="de-head"><div class="eyebrow" id="dr-eyebrow"></div><h2 id="dr-title">Zapisz jako przepis</h2></div>
-    <label class="f" for="dr-name">Nazwa przepisu<input type="text" id="dr-name" maxlength="120" autocomplete="off" placeholder="np. Owsianka z borówkami"></label>
+    <div class="rd-top"><label class="f" for="dr-name">Nazwa przepisu<input type="text" id="dr-name" maxlength="120" autocomplete="off" placeholder="np. Owsianka z borówkami"></label>
+    <label class="f" for="dr-portions">Porcje<input type="number" id="dr-portions" inputmode="numeric" min="1" max="50" step="1" value="1"></label></div>
     <div class="in-meal dcp-list" id="dr-list"></div>
     <div id="dr-msg" class="msg err" aria-live="polite"></div>
     <div class="de-actions">
@@ -1082,6 +1106,29 @@ function linFit(pts) {
   const variance = n > 2 ? ss / (n - 2) : 0;
   return { slope, intercept, n, variance, sd: Math.sqrt(variance) };
 }
+// Weekly balance (Mon–Sun) of eaten kcal against the daily goal, counting only days with entries.
+// days: [{ k: 'YYYY-MM-DD', kcal, n }] (consecutive). -> [{ from, to, logged, kcal, balance }] oldest first.
+function weekBalance(days, goal) {
+  const out = []; let cur = null;
+  for (const d of days) {
+    const wd = (parseKey(d.k).getDay() + 6) % 7;   // 0 = Monday
+    const from = addDays(d.k, -wd);
+    if (!cur || cur.from !== from) { cur = { from, to: addDays(from, 6), logged: 0, kcal: 0, balance: 0 }; out.push(cur); }
+    if (d.n > 0) { cur.logged++; cur.kcal += d.kcal; cur.balance += d.kcal - goal; }
+  }
+  return out;
+}
+// Energy needs from data: average eaten kcal minus the energy of the weight trend (7700 kcal per kg).
+// intake: [{ k, kcal, n }], weights: [{ date, kg }] over the same period. Needs >= 7 logged days and >= 3 weigh-ins over >= 10 days.
+function estimateTDEE(intake, weights) {
+  const logged = intake.filter(d => d.n > 0);
+  if (logged.length < 7 || weights.length < 3) return null;
+  const xs = weights.map(w => parseKey(w.date).getTime() / 864e5);
+  if (Math.max(...xs) - Math.min(...xs) < 10) return null;
+  const fit = linFit(weights.map((w, i) => ({ x: xs[i], y: w.kg })));
+  const avg = logged.reduce((a, d) => a + d.kcal, 0) / logged.length;
+  return { intake: avg, kgPerWeek: fit.slope * 7, tdee: avg - fit.slope * 7700, days: logged.length, points: weights.length };
+}
 function foodStem(w, shrink = 0) {
   let b = w.length <= 3 ? w : w.length === 4 ? w.replace(/[aeiouy]$/, '') : w.slice(0, Math.max(4, w.length - (w.length >= 8 ? 3 : 2)));
   return b.slice(0, Math.max(3, b.length - shrink));
@@ -1122,10 +1169,12 @@ function entryNutrition(e) {
 }
 function sumEntries(list) {
   const t = { kcal: 0, p: 0, f: 0, c: 0 };
-  for (const e of list) { const n = entryNutrition(e); t.kcal += n.kcal; t.p += n.p; t.f += n.f; t.c += n.c; }
+  for (const e of list) { if (e.planned) continue; const n = entryNutrition(e); t.kcal += n.kcal; t.p += n.p; t.f += n.f; t.c += n.c; }   // planned (not yet eaten) entries don't count
   return t;
 }
 function liveEntries(state, date) { return state.entries.filter(e => !e.deleted && (date == null || e.date === date)); }
+function eatenEntries(state, date) { return liveEntries(state, date).filter(e => !e.planned); }
+const planFlag = date => date > todayKey() ? { planned: true } : {};   // entries for a future day are a plan until ticked off
 function verdict(kcal, goal) {
   goal = num(goal, 0);
   if (!(goal > 0)) return { status: 'nogoal', ratio: 0, diff: 0 };
@@ -1138,7 +1187,7 @@ function macroGramsFromPct(kcal, pp, fp, cp) {
   return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
 }
 function defaultState(deviceId) {
-  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), updatedAt: 0 }, entries: [], customProducts: [], weights: [], recipes: [] };
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), updatedAt: 0 }, entries: [], customProducts: [], weights: [], recipes: [], favorites: [] };
 }
 function normalizeState(s) {
   if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
@@ -1155,7 +1204,7 @@ function normalizeState(s) {
     id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'kolacja', code: e.code || null, customId: e.customId || null,
     name: String(e.name || ''), brand: String(e.brand || ''), grams: num(e.grams, 0),
     per100: { kcal: num(e.per100 && e.per100.kcal, 0), p: num(e.per100 && e.per100.p, 0), f: num(e.per100 && e.per100.f, 0), c: num(e.per100 && e.per100.c, 0) },
-    createdAt: num(e.createdAt, 0), updatedAt: num(e.updatedAt, 0), deleted: !!e.deleted
+    createdAt: num(e.createdAt, 0), updatedAt: num(e.updatedAt, 0), deleted: !!e.deleted, ...(e.planned ? { planned: true } : {})
   }));
   base.customProducts = (Array.isArray(s.customProducts) ? s.customProducts : []).filter(p => p && typeof p.id === 'string').map(p => ({
     id: p.id, name: String(p.name || ''), kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0),
@@ -1170,7 +1219,14 @@ function normalizeState(s) {
       code: i.code || null, customId: i.customId || null, name: String(i.name), brand: String(i.brand || ''), grams: num(i.grams, 0),
       per100: { kcal: num(i.per100 && i.per100.kcal, 0), p: num(i.per100 && i.per100.p, 0), f: num(i.per100 && i.per100.f, 0), c: num(i.per100 && i.per100.c, 0) }
     })),
+    portions: Math.max(1, Math.round(num(r.portions, 1))),
     createdAt: num(r.createdAt, 0), updatedAt: num(r.updatedAt, 0), deleted: !!r.deleted
+  }));
+  // Favourites: id = product key ("c:<code>", "u:<customId>", "n:<name|brand>", "r:<recipeId>") with a snapshot to show and add it
+  base.favorites = (Array.isArray(s.favorites) ? s.favorites : []).filter(f => f && typeof f.id === 'string').map(f => ({
+    id: f.id, name: String(f.name || ''), brand: String(f.brand || ''), code: f.code || null, customId: f.customId || null, recipeId: f.recipeId || null,
+    per100: { kcal: num(f.per100 && f.per100.kcal, 0), p: num(f.per100 && f.per100.p, 0), f: num(f.per100 && f.per100.f, 0), c: num(f.per100 && f.per100.c, 0) },
+    createdAt: num(f.createdAt, 0), updatedAt: num(f.updatedAt, 0), deleted: !!f.deleted
   }));
   return base;
 }
@@ -1199,14 +1255,15 @@ function mergeStates(a, b) {
     entries: mergeRecords(a.entries, b.entries),
     customProducts: mergeRecords(a.customProducts, b.customProducts),
     weights: mergeRecords(a.weights, b.weights),
-    recipes: mergeRecords(a.recipes, b.recipes)
+    recipes: mergeRecords(a.recipes, b.recipes),
+    favorites: mergeRecords(a.favorites, b.favorites)
   };
 }
 function plNum(x, dec) { return (Math.round(x * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec).replace('.', ','); }
 function toCSV(state) {
   const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [['data', 'posiłek', 'produkt', 'marka', 'gramy', 'kcal', 'białko_g', 'tłuszcz_g', 'węglowodany_g'].join(';')];
-  const list = liveEntries(state).slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : MEALS.indexOf(x.meal) - MEALS.indexOf(y.meal) || x.createdAt - y.createdAt);
+  const list = eatenEntries(state).slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : MEALS.indexOf(x.meal) - MEALS.indexOf(y.meal) || x.createdAt - y.createdAt);
   for (const e of list) {
     const n = entryNutrition(e);
     lines.push([e.date, MEAL_LABELS[e.meal] || e.meal, q(e.name), q(e.brand), plNum(e.grams, Number.isInteger(e.grams) ? 0 : 1), plNum(n.kcal, 0), plNum(n.p, 1), plNum(n.f, 1), plNum(n.c, 1)].join(';'));
@@ -1415,7 +1472,7 @@ function productButton(p, idx) {
   const u0 = p.units && p.units[0];
   const meta = [p.brand, p.qty, u0 ? '1 ' + u0.one + ' ≈ ' + fmt(u0.g) + ' g' : p.basic && !p.lastGrams ? 'produkt podstawowy' : '', p.lastGrams ? 'ostatnio ' + fmt(p.lastGrams) + ' g' + (u0 && piecesOf(p.lastGrams, u0) ? ' (' + piecesOf(p.lastGrams, u0) + ')' : '') : ''].filter(Boolean).join(' · ');
   return '<button type="button" class="res" data-action="pick" data-idx="' + idx + '">' +
-    '<span class="rn">' + (p.custom || (p.customId && !p.code) ? '<span class="tag">własny</span>' : '') + (p.basic ? '<span class="tag basic">podst.</span>' : '') + esc(p.name) + '</span>' +
+    '<span class="rn">' + (isFav(p) ? '<span class="fav-mark" title="ulubiony">★</span>' : '') + (p.custom || (p.customId && !p.code) ? '<span class="tag">własny</span>' : '') + (p.basic ? '<span class="tag basic">podst.</span>' : '') + esc(p.name) + '</span>' +
     (blind() ? '' : '<span class="rk">' + fmt(p.kcal) + '<small>kcal / 100 g</small></span>') +
     '<span class="rb">' + (esc(meta) || '&nbsp;') + '</span></button>';
 }
@@ -1450,12 +1507,13 @@ function renderDiary() {
     const t = sumEntries(list);
     const meter = (cls, label, k, unit, short) => {
       const v = t[k], goal = g[k], st = goalStatus(v, goal), pct = goal > 0 ? Math.min(100, v / goal * 100) : 0;
-      return '<div class="db ' + cls + ' ' + st + '" title="' + label + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
+      return '<div class="db ' + cls + ' ' + st + '" title="' + label.replace(/ · .*/, '') + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
         '<span class="db-h">' + (short ? '<span class="lf">' + label + '</span><span class="ls">' + short + '</span>' : label) + '</span>' +
         '<span class="db-t"><b>' + fmt(v) + '</b><small>/' + fmt(goal) + '</small>' + (cls === 'db-k' ? '<small class="u">kcal</small>' : '') + '</span>' +
         '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i></div>';
     };
-    $('day-bar').innerHTML = meter('db-k', 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.');
+    const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
+    $('day-bar').innerHTML = meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.');
   }
   requestAnimationFrame(updateDiaryHead);
   let mh = '';
@@ -1466,20 +1524,30 @@ function renderDiary() {
     const sum = sumEntries(items);
     const cols = (g, k, pp, f, c, cls) => '<span class="dg">' + g + '</span>' + (blind() ? '' : '<span class="dk' + (cls || '') + '">' + k + '</span><span class="dm">' + pp + '</span><span class="dm">' + f + '</span><span class="dm">' + c + '</span>');
     mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head drow' + (blind() ? ' blind' : '') + '"><h3>' + MEAL_LABELS[m] + (m === nowM ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + '</h3>' +
-      (items.length ? cols('', '<b>' + fmt(sum.kcal) + '</b>', fmt(sum.p), fmt(sum.f), fmt(sum.c)) : '') + '</div>';
+      (items.length ? (items.every(e => e.planned) ? (() => { const ps = sumEntries(items.map(e => ({ ...e, planned: false }))); return cols('', '<span class="plan-sum">plan ' + fmt(ps.kcal) + '</span>', fmt(ps.p), fmt(ps.f), fmt(ps.c), ' plan-col'); })()
+        : cols('', '<b>' + fmt(sum.kcal) + '</b>', fmt(sum.p), fmt(sum.f), fmt(sum.c))) : '') + '</div>';
+    if (!items.length) {
+      const src = repeatSource(k, m);
+      if (src) mh += '<button type="button" class="repeat-meal" data-action="repeat-meal" data-meal="' + m + '" data-src="' + src.k + '">' + ICONS.repeat +
+        '<span><b>' + (src.d === 1 ? 'Jak wczoraj' : 'Jak ' + tipDay(src.k).slice(0, -5)) + '</b>: ' + esc(src.items.map(e => e.name).slice(0, 3).join(', ') + (src.items.length > 3 ? '…' : '')) +
+        (blind() ? '' : ' · ' + fmt(sumEntries(src.items).kcal) + ' kcal') + '</span></button>';
+    }
+    const planned = items.filter(e => e.planned).length;
     for (const e of items) {
       const n = entryNutrition(e);
-      mh += '<button type="button" class="drow dentry' + (blind() ? ' blind' : '') + '" data-action="edit-entry" data-id="' + esc(e.id) + '" title="' + esc(e.name + (e.brand ? ' · ' + e.brand : '')) + '"><span class="dn">' + esc(e.name) + (e.brand ? ' <small>' + esc(e.brand) + '</small>' : '') + '</span>' +
+      mh += '<button type="button" class="drow dentry' + (blind() ? ' blind' : '') + (e.planned ? ' planned' : '') + '" data-action="edit-entry" data-id="' + esc(e.id) + '" title="' + esc(e.name + (e.brand ? ' · ' + e.brand : '') + (e.planned ? ' (zaplanowane)' : '')) + '"><span class="dn">' + (e.planned ? '<span class="tag plan-tag">plan</span>' : '') + esc(e.name) + (e.brand ? ' <small>' + esc(e.brand) + '</small>' : '') + '</span>' +
         cols(fmt(e.grams) + '<small>g</small>', fmt(n.kcal), fmt(n.p), fmt(n.f), fmt(n.c)) + '</button>';
     }
     mh += '<div class="meal-actions"><button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">+ Dodaj</button>' +
+      (planned && k <= todayKey() ? '<button type="button" class="btn sm eaten-btn" data-action="meal-eaten" data-meal="' + m + '">✓ Zjedzone' + (planned > 1 ? ' (' + planned + ')' : '') + '</button>' : '') +
       '<button type="button" class="ico" data-action="copy-from" data-meal="' + m + '" title="Kopiuj z innego dnia" aria-label="Kopiuj do: ' + MEAL_LABELS[m] + ' z innego dnia">' + ICONS.from + '</button>' +
       (items.length ? '<button type="button" class="ico" data-action="copy-to" data-meal="' + m + '" title="Kopiuj do innego dnia" aria-label="Kopiuj ' + MEAL_LABELS[m] + ' do innego dnia">' + ICONS.to + '</button>' +
         '<button type="button" class="ico" data-action="recipe-save" data-meal="' + m + '" title="Zapisz jako przepis" aria-label="Zapisz ' + MEAL_LABELS[m] + ' jako przepis">' + ICONS.recipe + '</button>' +
         '<button type="button" class="ico" data-action="share-meal" data-meal="' + m + '" title="Udostępnij" aria-label="Udostępnij ' + MEAL_LABELS[m] + '">' + ICONS.share + '</button>' +
         '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</div></div>';
   }
-  if (list.length) mh += '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
+  if (list.length) mh += '<div class="day-del"><button type="button" class="btn sm" data-action="plan-next">' + ICONS.to + ' ' + (k === todayKey() ? 'Zaplanuj jutro jak dziś' : 'Zaplanuj ' + dayTitle(addDays(k, 1)).toLowerCase() + ' jak ten dzień') + '</button>' +
+    '<button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
   $('dlegend').hidden = blind();
   $('day-meals').innerHTML = mh;
 }
@@ -1494,13 +1562,39 @@ function dayPickHTML(sel, action, ahead = 0) {   // previous 7 days + today (+ d
       '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : k === addDays(today, 1) ? 'jutro' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
   }).join('');
 }
+/* ---------- Favourites (products and recipes; first in search and in multi-add matching) ---------- */
+const liveFavs = () => (state.favorites || []).filter(f => !f.deleted);
+const favKey = p => p.recipeId ? 'r:' + p.recipeId : p.code ? 'c:' + p.code : p.customId ? 'u:' + p.customId : 'n:' + fold(p.name) + '|' + fold(p.brand || '');
+const isFav = p => liveFavs().some(f => f.id === favKey(p));
+function favToProduct(f) {   // current data where we have it, else the stored snapshot
+  if (f.recipeId) { const r = liveRecipes().find(x => x.id === f.recipeId); return r && r.items.length ? recipeAsProduct(r) : null; }
+  if (f.code && BASIC_BY_CODE.has(f.code)) return BASIC_BY_CODE.get(f.code);
+  if (f.customId) { const cp = state.customProducts.find(x => x.id === f.customId && !x.deleted); if (cp) return customToProduct(cp); }
+  if (f.code && DB.ready && DB.byCode.has(f.code)) return rowToProduct(DB.byCode.get(f.code));
+  return { code: f.code, customId: f.customId, name: f.name, brand: f.brand, qty: '', ...f.per100, serv: null };
+}
+function toggleFav(p) {
+  const id = favKey(p), now = Date.now();
+  if (!state.favorites) state.favorites = [];
+  const f = state.favorites.find(x => x.id === id);
+  if (f && !f.deleted) { f.deleted = true; f.updatedAt = now; commit(); return false; }
+  const snap = { id, name: p.name, brand: p.brand || '', code: p.code || null, customId: p.customId || null, recipeId: p.recipeId || null,
+    per100: p.recipeId ? { kcal: 0, p: 0, f: 0, c: 0 } : { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, updatedAt: now, deleted: false };
+  if (f) Object.assign(f, snap); else state.favorites.push({ ...snap, createdAt: now });
+  commit(); return true;
+}
+const STAR = on => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"' + (on ? ' fill="currentColor"' : '') + '/></svg>';
+function searchFavs(q) {
+  const tokens = fold(q).split(' ').filter(Boolean);
+  return liveFavs().filter(f => { const n = fold(f.name + ' ' + (f.brand || '')); return tokens.every(t => n.includes(t)); });
+}
 /* ---------- Recipes (a saved list of entries, added all at once) ---------- */
 const liveRecipes = () => (state.recipes || []).filter(r => !r.deleted).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
-function recipeMeta(r) { return r.items.length + ' poz.' + (r.items.length ? ' · ' + r.items.map(i => i.name).slice(0, 3).join(', ') + (r.items.length > 3 ? '…' : '') : ''); }
+function recipeMeta(r) { return ((r.portions || 1) > 1 ? r.portions + ' ' + plPorcja(r.portions) + ' · ' : '') + r.items.length + ' poz.' + (r.items.length ? ' · ' + r.items.map(i => i.name).slice(0, 3).join(', ') + (r.items.length > 3 ? '…' : '') : ''); }
 function recipeButton(r) {
   return '<button type="button" class="res" data-action="dm-recipe" data-id="' + esc(r.id) + '">' +
-    '<span class="rn"><span class="tag rcp-tag">przepis</span>' + esc(r.name) + '</span>' +
-    (blind() ? '' : '<span class="rk">' + fmt(sumEntries(r.items).kcal) + '<small>kcal razem</small></span>') +
+    '<span class="rn">' + (liveFavs().some(f => f.id === 'r:' + r.id) ? '<span class="fav-mark" title="ulubiony">★</span>' : '') + '<span class="tag rcp-tag">przepis</span>' + esc(r.name) + '</span>' +
+    (blind() ? '' : '<span class="rk">' + fmt(sumEntries(r.items).kcal / (r.portions || 1)) + '<small>' + ((r.portions || 1) > 1 ? 'kcal / porcja' : 'kcal razem') + '</small></span>') +
     '<span class="rb">' + esc(recipeMeta(r)) + '</span></button>';
 }
 function searchRecipes(q) {
@@ -1508,14 +1602,29 @@ function searchRecipes(q) {
   return tokens.length ? liveRecipes().filter(r => { const n = fold(r.name); return tokens.every(t => n.includes(t)); }) : [];
 }
 // A recipe as a pseudo-product for the multi-add list: per-100 g values of the whole recipe, one portion = its total weight.
+// serv = one portion (the whole recipe divided by its number of portions); total = the whole recipe.
 function recipeAsProduct(r) {
-  const tot = r.items.reduce((a, i) => a + i.grams, 0), s = sumEntries(r.items), k = tot > 0 ? 100 / tot : 0;
-  return { recipeId: r.id, recipe: r, code: null, customId: null, name: r.name, brand: '', qty: r.items.length + ' poz.', kcal: s.kcal * k, p: s.p * k, f: s.f * k, c: s.c * k, serv: tot || 100, units: null };
+  const tot = r.items.reduce((a, i) => a + i.grams, 0), s = sumEntries(r.items), k = tot > 0 ? 100 / tot : 0, por = r.portions || 1;
+  return { recipeId: r.id, recipe: r, code: null, customId: null, name: r.name, brand: '', qty: r.items.length + ' poz.' + (por > 1 ? ' · ' + por + ' porcji' : ''),
+    kcal: s.kcal * k, p: s.p * k, f: s.f * k, c: s.c * k, serv: (tot || 100) / por, total: tot || 100, units: null };
+}
+const portionItems = r => { const f = 1 / (r.portions || 1); return r.items.map(i => ({ ...i, per100: { ...i.per100 }, grams: f === 1 ? i.grams : Math.max(1, Math.round(i.grams * f)) })); };
+const plPorcja = n => n === 1 ? 'porcja' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'porcje' : 'porcji';
+function copyEntries(items, date, meal, forcePlan) {   // -> new ids; meal null keeps each entry's meal
+  const now = Date.now(), ids = [];
+  items.forEach((e, i) => { const id = uuid(); ids.push(id); state.entries.push({ id, date, meal: meal || e.meal, code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '',
+    grams: e.grams, per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...(forcePlan ? { planned: true } : planFlag(date)) }); });
+  return ids;
+}
+// "Jak wczoraj": for an empty meal, the same meal from the most recent of the previous 7 days that has it.
+function repeatSource(date, meal) {
+  for (let d = 1; d <= 7; d++) { const k = addDays(date, -d), items = eatenEntries(state, k).filter(e => e.meal === meal); if (items.length) return { k, d, items: items.sort((a, b) => a.createdAt - b.createdAt) }; }
+  return null;
 }
 function addRecipeItems(r, date, meal, factor = 1, now = Date.now()) {
   const ids = [];
   r.items.forEach((e, i) => { const id = uuid(); ids.push(id); state.entries.push({ id, date, meal, code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '',
-    grams: factor === 1 ? e.grams : Math.max(1, Math.round(e.grams * factor)), per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false }); });
+    grams: factor === 1 ? e.grams : Math.max(1, Math.round(e.grams * factor)), per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...planFlag(date) }); });
   return ids;
 }
 function renderRecipes() {
@@ -1528,10 +1637,12 @@ function renderRecipes() {
     const sum = sumEntries(r.items);
     return '<div class="rcp"><div class="rcp-head"><span class="rn">' + esc(r.name) + '</span>' +
       (blind() ? '' : '<span class="rk">' + fmt(sum.kcal) + '<small>kcal · B ' + fmt(sum.p) + ' T ' + fmt(sum.f) + ' W ' + fmt(sum.c) + '</small></span>') +
-      '<span class="rb">' + r.items.length + ' poz. · ' + fmt(r.items.reduce((a, i) => a + i.grams, 0)) + ' g</span></div>' +
+      '<span class="rb">' + r.items.length + ' poz. · ' + fmt(r.items.reduce((a, i) => a + i.grams, 0)) + ' g' +
+        ((r.portions || 1) > 1 ? ' · ' + r.portions + ' ' + plPorcja(r.portions) + (blind() ? '' : ', 1 porcja ≈ ' + fmt(sum.kcal / r.portions) + ' kcal') : '') + '</span></div>' +
       '<details><summary>Składniki</summary>' + r.items.map(e => '<div class="entry" style="cursor:default"><span class="en">' + esc(e.name) + '</span><span class="eg">' + fmt(e.grams) + ' g' +
         (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span><span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></div>').join('') + '</details>' +
       '<div class="row"><button type="button" class="btn primary" data-action="recipe-use" data-id="' + esc(r.id) + '">Dodaj do dziennika</button>' +
+      '<button type="button" class="fav-btn" data-action="fav-recipe" data-id="' + esc(r.id) + '" aria-pressed="' + liveFavs().some(f => f.id === 'r:' + r.id) + '" title="Ulubiony">' + STAR(liveFavs().some(f => f.id === 'r:' + r.id)) + '</button>' +
       '<button type="button" class="btn ghost" data-action="recipe-edit" data-id="' + esc(r.id) + '">Edytuj</button></div></div>';
   }).join('') : '<div class="empty">Nie masz jeszcze przepisów. Kliknij „+ Nowy przepis” albo w Dzienniku przy posiłku ikonę książki („Zapisz jako przepis”). Potem dodasz cały przepis jednym kliknięciem, także z wyszukiwarki.</div>';
 }
@@ -1539,7 +1650,7 @@ function renderRecipes() {
 const recipeItem = (p, grams) => ({ code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: Math.max(1, Math.round(grams)),
   per100: p.per100 ? { ...p.per100 } : { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) } });
 function openRecipeEditor(r) {
-  ui.recipeDraft = r ? { id: r.id, name: r.name, items: r.items.map(i => ({ ...i, per100: { ...i.per100 } })) } : { id: null, name: '', items: [] };
+  ui.recipeDraft = r ? { id: r.id, name: r.name, portions: r.portions || 1, items: r.items.map(i => ({ ...i, per100: { ...i.per100 } })) } : { id: null, name: '', portions: 1, items: [] };
   ui.view = 'recipes'; render(); scrollTop();
   if (!r) $('rd-name').focus();
 }
@@ -1553,7 +1664,8 @@ function renderRecipeEditor() {
   const d = ui.recipeDraft, sum = sumEntries(d.items);
   const focused = document.activeElement && document.activeElement.id;
   $('recipe-editor').innerHTML = '<div class="de-head"><div class="eyebrow">' + (d.id ? 'Edycja przepisu' : 'Nowy przepis') + '</div></div>' +
-    '<label class="f" for="rd-name">Nazwa przepisu<input type="text" id="rd-name" maxlength="120" autocomplete="off" placeholder="np. Owsianka z borówkami" value="' + esc(d.name) + '"></label>' +
+    '<div class="rd-top"><label class="f" for="rd-name">Nazwa przepisu<input type="text" id="rd-name" maxlength="120" autocomplete="off" placeholder="np. Owsianka z borówkami" value="' + esc(d.name) + '"></label>' +
+    '<label class="f" for="rd-portions">Porcje<input type="number" id="rd-portions" inputmode="numeric" min="1" max="50" step="1" value="' + (d.portions || 1) + '"></label></div>' +
     '<div class="in-meal"><div class="im-head"><b>Pozycje</b><span class="muted small num" id="rd-sum">' + rdSumText(d) + '</span></div>' +
     (d.items.length ? d.items.map((e, i) => '<div class="dm-row"><span class="nm">' + esc(e.name) + (e.brand ? ' <span class="muted small">' + esc(e.brand) + '</span>' : '') + '</span>' +
       '<span class="g"><input type="text" inputmode="decimal" data-rd-g="' + i + '" value="' + fmt(e.grams) + '" aria-label="Gramy: ' + esc(e.name) + '">g</span>' +
@@ -1567,7 +1679,7 @@ function renderRecipeEditor() {
     '<button type="button" class="btn ghost sm" data-action="rd-cancel">Anuluj</button><button type="button" class="btn primary sm" data-action="rd-save">Zapisz przepis</button></div>';
   if (focused === 'rd-name') $('rd-name').focus();
 }
-function rdSumText(d) { const s = sumEntries(d.items); return d.items.length + ' poz. · ' + fmt(d.items.reduce((a, i) => a + i.grams, 0)) + ' g' + (blind() ? '' : ' · ' + fmt(s.kcal) + ' kcal'); }
+function rdSumText(d) { const s = sumEntries(d.items), por = d.portions || 1; return d.items.length + ' poz. · ' + fmt(d.items.reduce((a, i) => a + i.grams, 0)) + ' g' + (blind() ? '' : ' · ' + fmt(s.kcal) + ' kcal' + (por > 1 ? ' (1 porcja ≈ ' + fmt(s.kcal / por) + ')' : '')); }
 function saveRecipeDraft() {
   const d = ui.recipeDraft; if (!d) return;
   d.name = $('rd-name').value.trim();
@@ -1576,8 +1688,9 @@ function saveRecipeDraft() {
   const now = Date.now();
   if (!state.recipes) state.recipes = [];
   const x = d.id && state.recipes.find(y => y.id === d.id);
-  if (x) Object.assign(x, { name: d.name, items: d.items, updatedAt: now, deleted: false });
-  else state.recipes.push({ id: uuid(), name: d.name, items: d.items, createdAt: now, updatedAt: now, deleted: false });
+  d.portions = Math.max(1, Math.min(50, Math.round(num($('rd-portions').value, 1))));
+  if (x) Object.assign(x, { name: d.name, portions: d.portions, items: d.items, updatedAt: now, deleted: false });
+  else state.recipes.push({ id: uuid(), name: d.name, portions: d.portions, items: d.items, createdAt: now, updatedAt: now, deleted: false });
   ui.recipeDraft = null;
   commit(); scrollTop();
   flash('Zapisano przepis „' + d.name + '”.');
@@ -1588,7 +1701,7 @@ function openRecipeDialog(recipe, meal) {
   ui.recipeEdit = { id: recipe ? recipe.id : null, items: items.map(e => ({ code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams, per100: { ...e.per100 } })) };
   $('dr-title').textContent = recipe ? 'Przepis' : 'Zapisz jako przepis';
   $('dr-eyebrow').textContent = recipe ? 'Edycja' : 'Z: ' + MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase();
-  $('dr-name').value = recipe ? recipe.name : '';
+  $('dr-name').value = recipe ? recipe.name : ''; $('dr-portions').value = recipe ? recipe.portions || 1 : 1;
   $('dr-msg').textContent = '';
   $('dr-delete').hidden = !recipe; disarm($('dr-delete'));
   const sum = sumEntries(items);
@@ -1604,8 +1717,9 @@ function saveRecipe(ev) {
   if (!name) { $('dr-msg').textContent = 'Podaj nazwę przepisu.'; $('dr-name').focus(); return; }
   const now = Date.now();
   if (!state.recipes) state.recipes = [];
-  if (r.id) { const x = state.recipes.find(y => y.id === r.id); if (x) { x.name = name; x.updatedAt = now; } }
-  else state.recipes.push({ id: uuid(), name, items: r.items, createdAt: now, updatedAt: now, deleted: false });
+  const portions = Math.max(1, Math.min(50, Math.round(num($('dr-portions').value, 1))));
+  if (r.id) { const x = state.recipes.find(y => y.id === r.id); if (x) { x.name = name; x.portions = portions; x.updatedAt = now; } }
+  else state.recipes.push({ id: uuid(), name, portions, items: r.items, createdAt: now, updatedAt: now, deleted: false });
   closeDialog($('dlg-recipe'));
   ui.recipeEdit = null;
   commit();
@@ -1682,6 +1796,18 @@ function mealStackChart(days, g, W, H, aria) {
   return svg + '</svg>';
 }
 /* ---------- Body weight ---------- */
+function tdeeCard(mr, weights) {
+  const intake = [];
+  for (let k = mr.from; k <= mr.to; k = addDays(k, 1)) { const l = eatenEntries(state, k); intake.push({ k, kcal: sumEntries(l).kcal, n: l.length }); }
+  const ws = weights.filter(w => w.date >= mr.from && w.date <= mr.to);
+  const r = estimateTDEE(intake, ws), logged = intake.filter(d => d.n > 0).length;
+  if (!r) return '<div class="tdee"><b>Szacowane zapotrzebowanie</b><span class="muted">Potrzeba co najmniej 7 dni z wpisami i 3 pomiarów wagi rozłożonych na 10+ dni w wybranym okresie (teraz: ' + logged + ' dni, ' + ws.length + ' pomiarów).</span></div>';
+  const g = state.settings.goals.kcal, diff = g - r.tdee;
+  return '<div class="tdee"><span class="muted small">Szacowane zapotrzebowanie (z Twoich danych)</span><b class="big">≈ ' + fmt(Math.round(r.tdee / 10) * 10) + ' kcal/dzień</b>' +
+    '<span>Średnio jesz <b>' + fmt(r.intake) + ' kcal</b> (' + r.days + ' dni z wpisami), a waga zmienia się o <b>' + fmtDiff(r.kgPerWeek) + ' kg/tydz.</b> (' + r.points + ' ' + (r.points % 10 >= 2 && r.points % 10 <= 4 && (r.points % 100 < 12 || r.points % 100 > 14) ? 'pomiary' : 'pomiarów') + '). ' +
+    'Cel ' + fmt(g) + ' kcal to ' + (Math.abs(diff) < 50 ? 'mniej więcej utrzymanie wagi.' : (diff < 0 ? 'deficyt ok. ' : 'nadwyżka ok. ') + fmt(Math.abs(diff)) + ' kcal/dzień (≈ ' + fmtDiff(diff * 7 / 7700) + ' kg/tydz.).') + '</span>' +
+    '<span class="muted small">Szacunek zakłada ok. 7700 kcal na kilogram i kompletne wpisy; dłuższy okres daje pewniejszy wynik.</span></div>';
+}
 const liveWeights = () => (state.weights || []).filter(w => !w.deleted && w.kg > 0).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 const fmtKg = x => fmt(x, 1);
 const fmtDiff = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + fmt(Math.abs(d), 1);
@@ -1748,6 +1874,7 @@ function renderMeasure() {
     h += '<div class="chart-wrap">' + svg + '<div class="wlegend"><span class="lg-dot">pomiary</span><span class="lg-avg">średnia tygodnia (pn–nd)</span></div></div>' +
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + (fitW.slope < 0 ? 'down' : 'up') + '">' + fmtDiff(fitW.slope * 7) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
+    if (!blind()) h += tdeeCard(mr, list);
   }
   h += '<div><h3 class="eyebrow" style="margin:4px 0 2px">Pomiary</h3>';
   const rows = list.filter(w => w.date >= mr.from && w.date <= mr.to).reverse();
@@ -1855,7 +1982,7 @@ function renderHistory() {
   const rg = renderRange($('hist-range'), 'histRange', 56);
   const days = [];
   for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) {
-    const list = liveEntries(state, k), m = {};
+    const list = eatenEntries(state, k), m = {};
     for (const e of list) m[e.meal] = (m[e.meal] || 0) + entryNutrition(e).kcal;
     days.push({ k, t: sumEntries(list), n: list.length, m });
   }
@@ -1882,6 +2009,15 @@ function renderHistory() {
   const fitK = linFit(logged.map(d => ({ x: parseKey(d.k).getTime() / 864e5, y: d.t.kcal })));
   const kcalTrend = fitK && fitK.n >= 3 ? '<div class="trend">Trend tygodniowy: <b>' + (fitK.slope * 7 > 0 ? '+' : fitK.slope * 7 < 0 ? '−' : '±') + fmt(Math.abs(fitK.slope * 7)) + ' kcal/dzień na tydzień</b> · wariancja: <b>' + fmt(fitK.variance) + ' kcal²</b> <span class="muted">(odch. std. ' + fmt(fitK.sd) + ' kcal, ' + fitK.n + ' dni)</span></div>'
     : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 dniach z wpisami.</div>';
+  // Weekly balance (Mon–Sun) vs the daily goal, newest first
+  const wb = weekBalance(days.map(d => ({ k: d.k, kcal: d.t.kcal, n: d.n })), g).filter(w => w.logged).reverse();
+  const dm = k => { const x = parseKey(k); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
+  const weekList = '<div class="macro-chart"><div class="mc-head"><b>Bilans tygodniowy</b><span class="muted small">względem celu ' + fmt(g) + ' kcal/dzień</span></div>' +
+    (wb.length ? '<div class="wb-list">' + wb.map(w => {
+      const avg = w.kcal / w.logged, st = goalStatus(avg, g);
+      return '<div class="wb-row"><span>' + dm(w.from) + '–' + dm(w.to) + (w.from <= todayKey() && todayKey() <= w.to ? ' <span class="tag">ten tydz.</span>' : '') + '<small>' + w.logged + ' ' + (w.logged === 1 ? 'dzień' : 'dni') + ' z wpisami · śr. ' + fmt(avg) + ' kcal/dzień</small></span>' +
+        '<b class="' + st + '">' + (w.balance > 0 ? '+' : w.balance < 0 ? '−' : '±') + fmt(Math.abs(w.balance)) + ' kcal</b></div>';
+    }).join('') + '</div>' : '<div class="muted small">Brak wpisów w wybranym okresie.</div>') + '</div>';
   const mc = mealCfg(), shownMeals = MEALS.filter(m => mc[m].on || days.some(d => d.m[m] > 0));
   const mealChart = '<div class="macro-chart"><div class="mc-head"><b>Kalorie wg posiłków</b></div>' +
     '<div class="chart-legend">' + shownMeals.map(m => '<span class="ml" style="--mc:var(--meal-' + m + ')">' + MEAL_LABELS[m] + '</span>').join('') + '</div>' +
@@ -1890,7 +2026,7 @@ function renderHistory() {
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span></div>' +
-    '<div class="chart-wrap">' + svg + '</div>' + kcalTrend + mealChart + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
+    '<div class="chart-wrap">' + svg + '</div>' + kcalTrend + weekList + mealChart + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
 }
@@ -1944,7 +2080,8 @@ function openEntryDialog(product, entry, opts) {
   ui.product = product; ui.editing = entry || null;
   $('de-eyebrow').hidden = !entry;
   ui.entryDate = entry ? entry.date : ui.date;
-  $('de-title').textContent = product.name;
+  $('de-title').firstChild ? $('de-title').firstChild.textContent = product.name + ' ' : null;
+  renderFavBtn();
   $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
   const showN = !blind();
   for (const el of document.querySelectorAll('#dlg-entry .nutri')) el.hidden = !showN;
@@ -1969,6 +2106,7 @@ function openEntryDialog(product, entry, opts) {
   ui.entryMeal = meal;
   renderEntryMeals();
   $('de-delete').hidden = !entry; disarm($('de-delete'));
+  $('de-eaten').hidden = !(entry && entry.planned);
   $('de-save').textContent = entry ? 'Zapisz' : ui.entryRecipe ? 'Dodaj do przepisu' : 'Dodaj';
   $('de-msg').textContent = '';
   $('dlg-entry').querySelector('.dlg').scrollTop = 0;
@@ -1976,6 +2114,7 @@ function openEntryDialog(product, entry, opts) {
   openDialog($('dlg-entry'));
   setTimeout(() => { const g = $('entry-grams'); g.focus(); g.select(); }, 30);
 }
+function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('de-fav'); b.innerHTML = STAR(on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'; }
 function recentGrams(p) {   // last 3 distinct amounts used for this product
   const out = [];
   const list = state.entries.filter(e => !e.deleted && (p.code ? e.code === p.code : p.customId && e.customId === p.customId)).sort((a, b) => b.createdAt - a.createdAt);
@@ -2010,7 +2149,7 @@ function saveEntry() {
     if (e) { e.grams = g; e.meal = meal; e.date = ui.entryDate || e.date; e.updatedAt = now; }
   } else {
     var added = { id: uuid(), date: ui.entryDate || ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
-      per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false };
+      per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false, ...planFlag(ui.entryDate || ui.date) };
     state.entries.push(added);
   }
   const wasAdd = !ui.editing, fromScan = ui.fromScan; ui.fromScan = false;
@@ -2023,7 +2162,7 @@ function saveEntry() {
 }
 
 /* ---------- Two-step confirm ---------- */
-const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>'};
+const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>'};
 function armed(btn) {
   if (btn.dataset.armed === '1') { disarm(btn); return true; }
   btn._orig = btn.innerHTML; btn.dataset.armed = '1'; btn.textContent = btn.dataset.armLabel || 'Na pewno? Kliknij ponownie';
@@ -2239,7 +2378,10 @@ function matchFood(name, history) {
     for (const b of BASIC) consider(b, false);
     const nr = found.length;
     for (const r of liveRecipes()) if (r.items.length && fold(r.name).startsWith(stems[0])) consider(recipeAsProduct(r), false);   // a recipe only when its name starts with the first word
-    for (let i = nr; i < found.length; i++) found[i].score -= 1000;   // priority: recipes, then basic products / history, then the OFF database
+    for (let i = nr; i < found.length; i++) found[i].score -= 1000;
+    const nf = found.length;
+    for (const f of liveFavs()) { if (f.recipeId) continue; const fp = favToProduct(f); if (fp) consider(fp, false); }
+    for (let i = nf; i < found.length; i++) found[i].score -= 500;   // priority: recipes, favourites, basic products / history, then the OFF database
     return found.sort((x, y) => x.score - y.score);
   };
   const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => !p.basic && starts(fold(p.name), stems[0]) && stems.every(st => starts(fold(p.name + ' ' + (p.brand || '')), st)));
@@ -2334,11 +2476,19 @@ function renderMultiSearch() {
     info = r.total + recs.length ? (r.total > items.length ? 'Pokazano ' + items.length + ' z ' + fmt(r.total) + '. Dopisz słowo, aby zawęzić.' : 'Wyników: ' + (r.total + recs.length)) : 'Brak wyników.';
   }
   if (own) recs = recs.filter(r => r.id !== own);
+  // favourites first: favourite recipes + favourite products, then the rest without repeats
+  const favs = (q ? searchFavs(q) : liveFavs()).map(favToProduct).filter(p => p && !(own && p.recipeId === own));
+  const favKeys = new Set(favs.map(favKey));
+  const favRecs = favs.filter(p => p.recipe).map(p => p.recipe), favProds = favs.filter(p => !p.recipe);
+  recs = recs.filter(r => !favKeys.has('r:' + r.id));
+  items = favProds.concat(items.filter(p => !favKeys.has(favKey(p))));
   m.found = items;
+  if (!q && favs.length) info = 'Ulubione, przepisy i ostatnio używane';
   $('dm-search-info').textContent = info;
-  $('dm-results').innerHTML = recs.map(recipeButton).join('') +
-    items.map((p, i) => productButton(p, i).replace('data-action="pick"', 'data-action="dm-pick"')).join('') +
-    (q && !items.length && !recs.length ? '<button type="button" class="btn" data-action="custom-new-from-search">Dodaj „' + esc(q) + '” jako własny produkt</button>' : '');
+  const pb = (p, i) => productButton(p, i).replace('data-action="pick"', 'data-action="dm-pick"');
+  $('dm-results').innerHTML = favRecs.map(recipeButton).join('') + favProds.map(pb).join('') + recs.map(recipeButton).join('') +
+    items.slice(favProds.length).map((p, i) => pb(p, i + favProds.length)).join('') +
+    (q && !items.length && !recs.length && !favRecs.length ? '<button type="button" class="btn" data-action="custom-new-from-search">Dodaj „' + esc(q) + '” jako własny produkt</button>' : '');
 }
 function renderMultiPickers() {
   $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day');
@@ -2421,7 +2571,7 @@ function confirmMulti(ev) {
   if (m.target === 'recipe') {
     const items = [];
     for (const r of m.rows) {
-      if (r.p.recipe) { const f = r.p.serv > 0 ? r.grams / r.p.serv : 1; items.push(...r.p.recipe.items.map(i => recipeItem(i, i.grams * f))); }
+      if (r.p.recipe) { const f = r.p.total > 0 ? r.grams / r.p.total : 1; items.push(...r.p.recipe.items.map(i => recipeItem(i, i.grams * f))); }
       else items.push(recipeItem(r.p, r.grams));
     }
     closeDialog($('dlg-multi')); ui.multi = null;
@@ -2431,9 +2581,9 @@ function confirmMulti(ev) {
   const now = Date.now();
   let n = 0;
   m.rows.forEach((r, i) => { const p = r.p;
-    if (p.recipe) { n += addRecipeItems(p.recipe, m.date, m.meal, p.serv > 0 ? r.grams / p.serv : 1, now + i * 100).length; return; }
+    if (p.recipe) { n += addRecipeItems(p.recipe, m.date, m.meal, p.total > 0 ? r.grams / p.total : 1, now + i * 100).length; return; }
     n++; state.entries.push({ id: uuid(), date: m.date, meal: m.meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: r.grams,
-    per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now + i * 100, updatedAt: now + i * 100, deleted: false }); });
+    per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now + i * 100, updatedAt: now + i * 100, deleted: false, ...planFlag(m.date) }); });
   closeDialog($('dlg-multi'));
   ui.date = m.date; ui.view = 'diary'; ui.multi = null;
   commit();
@@ -2480,7 +2630,7 @@ function confirmCopy(ev) {
   const items = copySource(); if (!items.length) return;
   const date = c.mode === 'from' ? c.dstDate : c.date, meal = c.mode === 'from' ? c.dstMeal : c.meal, now = Date.now();
   items.forEach((e, i) => state.entries.push({ id: uuid(), date, meal, code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams,
-    per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false }));
+    per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...planFlag(date) }));
   closeDialog($('dlg-copy'));
   ui.copy = null; ui.date = date; ui.view = 'diary';
   commit();
@@ -2828,8 +2978,8 @@ document.addEventListener('click', (ev) => {
     }
     case 'dm-recipe': {
       const m = ui.multi, r = m && liveRecipes().find(x => x.id === t.dataset.id); if (!r || !r.items.length) break;
-      if (m.target === 'recipe') { closeDialog($('dlg-multi')); ui.multi = null; draftAdd(r.items.map(i => recipeItem(i, i.grams)), '„' + r.name + '” (' + r.items.length + ' poz.)'); break; }
-      const ids = addRecipeItems(r, m.date, m.meal);
+      if (m.target === 'recipe') { closeDialog($('dlg-multi')); ui.multi = null; draftAdd(portionItems(r).map(i => recipeItem(i, i.grams)), '„' + r.name + '” (' + r.items.length + ' poz.)'); break; }
+      const ids = addRecipeItems(r, m.date, m.meal, 1 / (r.portions || 1));
       closeDialog($('dlg-multi')); ui.date = m.date; ui.view = 'diary'; ui.multi = null;
       commit();
       { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
@@ -2849,13 +2999,43 @@ document.addEventListener('click', (ev) => {
     case 'recipe-save': openRecipeDialog(null, t.dataset.meal); break;
     case 'recipe-edit': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) openRecipeEditor(r); break; }
     case 'recipe-new': openRecipeEditor(null); break;
-    case 'rd-add': ui.recipeDraft.name = $('rd-name').value; openMulti(null, null, null, 'recipe'); break;
-    case 'rd-del': ui.recipeDraft.name = $('rd-name').value; ui.recipeDraft.items.splice(+t.dataset.i, 1); renderRecipeEditor(); break;
+    case 'repeat-meal': {
+      const m = t.dataset.meal, items = eatenEntries(state, t.dataset.src).filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
+      if (!items.length) break;
+      const ids = copyEntries(items, ui.date, m);
+      commit();
+      flash('Dodano ' + ids.length + ' poz. → ' + MEAL_LABELS[m].toLowerCase() + (ui.date > todayKey() ? ' (plan)' : ''), ids, true);
+      break;
+    }
+    case 'meal-eaten': {
+      const now = Date.now(), list = liveEntries(state, ui.date).filter(e => e.meal === t.dataset.meal && e.planned);
+      for (const e of list) { delete e.planned; e.updatedAt = now; }
+      commit(); flash('Odhaczono ' + list.length + ' poz. jako zjedzone.');
+      break;
+    }
+    case 'entry-eaten': {
+      const e = ui.editing && state.entries.find(x => x.id === ui.editing.id); if (!e) break;
+      const g = num($('entry-grams').value, NaN); if (g > 0 && g <= 10000) e.grams = g;
+      delete e.planned; e.updatedAt = Date.now(); ui.editing = null; closeDialog($('dlg-entry')); commit();
+      break;
+    }
+    case 'plan-next': {
+      const src = liveEntries(state, ui.date), to = addDays(ui.date, 1);
+      if (!src.length) break;
+      const ids = copyEntries(src, to, null, true);
+      commit();
+      flash('Zaplanowano ' + ids.length + ' poz. na ' + dayTitle(to).toLowerCase() + '. Odhaczysz je, gdy zjesz.', ids, true);
+      break;
+    }
+    case 'fav-toggle': if (ui.product) { const on = toggleFav(ui.product); renderFavBtn(); flash(on ? 'Dodano do ulubionych.' : 'Usunięto z ulubionych.'); } break;
+    case 'fav-recipe': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) { const on = toggleFav(recipeAsProduct(r)); flash(on ? 'Przepis w ulubionych.' : 'Usunięto z ulubionych.'); } break; }
+    case 'rd-add': ui.recipeDraft.name = $('rd-name').value; ui.recipeDraft.portions = Math.max(1, Math.round(num($('rd-portions').value, 1))); openMulti(null, null, null, 'recipe'); break;
+    case 'rd-del': ui.recipeDraft.name = $('rd-name').value; ui.recipeDraft.portions = Math.max(1, Math.round(num($('rd-portions').value, 1))); ui.recipeDraft.items.splice(+t.dataset.i, 1); renderRecipeEditor(); break;
     case 'rd-cancel': ui.recipeDraft = null; renderRecipes(); scrollTop(); break;
     case 'rd-save': saveRecipeDraft(); break;
     case 'rd-delete': if (armed(t)) { const r = (state.recipes || []).find(x => x.id === ui.recipeDraft.id); if (r) { r.deleted = true; r.updatedAt = Date.now(); } ui.recipeDraft = null; commit(); scrollTop(); flash('Usunięto przepis.'); } break;
     case 'recipe-delete': if (armed(t)) { const r = (state.recipes || []).find(x => x.id === ui.recipeEdit.id); if (r) { r.deleted = true; r.updatedAt = Date.now(); } ui.recipeEdit = null; closeDialog($('dlg-recipe')); commit(); flash('Usunięto przepis.'); } break;
-    case 'recipe-use': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) { openCopy('import', null, r.items); ui.copy.label = r.name; renderCopy(); } break; }
+    case 'recipe-use': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) { openCopy('import', null, portionItems(r)); ui.copy.label = r.name + ((r.portions || 1) > 1 ? ' · 1 porcja' : ''); renderCopy(); } break; }
     case 'copy-day': ui.copy.date = t.dataset.date; renderCopy(); break;
     case 'copy-meal': ui.copy.meal = t.dataset.meal; renderCopy(); break;
     case 'entry-meal': ui.entryMeal = t.dataset.meal; renderEntryMeals(); break;
@@ -2888,6 +3068,7 @@ document.addEventListener('click', (ev) => {
       for (const x of state.weights || []) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
       for (const x of state.customProducts) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
       for (const x of state.recipes || []) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
+      for (const x of state.favorites || []) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
       state.settings.goals = { ...DEFAULT_GOALS }; state.settings.blindMode = false; touchSettings();
       for (const k of ['tol', 'theme', 'range:histRange', 'range:measRange']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
       delete ui.histRange; delete ui.measRange; applyTheme();
@@ -3040,6 +3221,7 @@ $('da-search').addEventListener('input', () => {
 $('recipe-editor').addEventListener('input', ev => {
   const d = ui.recipeDraft; if (!d) return;
   if (ev.target.id === 'rd-name') { d.name = ev.target.value; return; }
+  if (ev.target.id === 'rd-portions') { d.portions = Math.max(1, Math.min(50, Math.round(num(ev.target.value, 1)))); $('rd-sum').textContent = rdSumText(d); return; }
   const i = ev.target.dataset.rdG; if (i == null || !d.items[+i]) return;
   const g = num(ev.target.value, 0);
   if (g > 0 && g <= 10000) { d.items[+i].grams = g; const k = $('rd-k' + i); if (k) k.textContent = fmt(entryNutrition(d.items[+i]).kcal) + ' kcal'; $('rd-sum').textContent = rdSumText(d); }
