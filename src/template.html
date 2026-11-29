@@ -194,6 +194,7 @@ input[type="text"], input[type="number"], input[type="search"], input[type="date
 }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
+@media (pointer: coarse) { textarea { font-size: 16px; } }   /* iOS zooms into focused fields under 16px */
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -202,7 +203,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .range { display: grid; gap: 6px; }
 .range-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .range-dates label { min-width: 0; }
-.range-dates input { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; min-height: 40px; padding-inline: 8px; font-size: 15px; display: block; }
+.range-dates input { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; min-height: 40px; padding-inline: 8px; font-size: 16px; display: block; }
 .range-presets { justify-self: start; }
 .range-presets button { min-height: 34px; padding: 0 10px; font-size: 13px; }
 #goals-form .seg, #tol-seg { justify-self: start; }
@@ -513,7 +514,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wform { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .wform label { min-width: 0; }
 .wform input { min-height: 46px; min-width: 0; width: 100%; max-width: 100%; }
-.wform input[type="date"] { -webkit-appearance: none; appearance: none; padding-inline: 8px; font-size: 15px; display: block; }
+.wform input[type="date"] { -webkit-appearance: none; appearance: none; padding-inline: 8px; font-size: 16px; display: block; }
 .wform #w-kg { font-family: var(--font-display); font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
 .wform .btn { min-height: 46px; }
 .wstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--ink); background: var(--card); }
@@ -621,7 +622,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .meal-row:last-child { border-bottom: 0; }
 .meal-row label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-weight: 600; }
 .meal-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
-.meal-row input[type="time"] { min-height: 38px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.meal-row input[type="time"] { min-height: 38px; padding: 0 8px; font-variant-numeric: tabular-nums; font-size: 16px; }
 .meal-row.off label { color: var(--muted); font-weight: 400; }
 .meal-row.off input[type="time"] { opacity: .5; }
 .dm-mode { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -678,7 +679,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wk-stats span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
 .wk-stats b { font-family: var(--font-display); font-weight: 900; font-stretch: 80%; font-size: 22px; }
 .wk-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.wk-meta input[type="date"] { width: auto; min-height: 32px; padding: 0 6px; font-size: 13px; }
+.wk-meta input[type="date"] { width: auto; min-height: 34px; padding: 0 6px; font-size: 16px; }
 .wk-done { border-left: 4px solid var(--ok); background: var(--card); padding: 10px 12px; font-size: 14px; display: grid; gap: 4px; }
 .wk-done b.big { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 20px; text-transform: uppercase; }
 .wk-done .pr { color: var(--ok); font-weight: 600; }
@@ -714,7 +715,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wx-foot { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; padding: 4px 10px 6px; border-top: 1px solid var(--hair); }
 .wx-foot .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 36px; font-size: 14px; }
 .wx-foot label { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12.5px; color: var(--muted); }
-.wx-foot select { width: auto; min-height: 32px; padding: 0 6px; font-size: 13px; }
+.wx-foot select { width: auto; min-height: 34px; padding: 0 6px; font-size: 16px; }
 .wk-actions { display: grid; gap: 8px; }
 .wk-actions .row .btn { flex: 1 1 140px; }
 /* Set dialog: big steppers */
@@ -775,7 +776,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .pe-item .nm { grid-column: 1 / -1; font-weight: 600; font-size: 14.5px; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .pe-item .nm span { overflow-wrap: anywhere; }
 .pe-item label { display: grid; gap: 1px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; min-width: 0; }
-.pe-item input[type="text"], .pe-item select { min-height: 36px; padding: 0 6px; font-size: 15px; border-color: var(--soft); background: var(--soft); }
+.pe-item input[type="text"], .pe-item select { min-height: 38px; padding: 0 6px; font-size: 16px; border-color: var(--soft); background: var(--soft); }
 .pe-item label.opt { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; min-height: 30px; cursor: pointer; }
 .pe-item label.opt input { width: 18px; height: 18px; accent-color: var(--accent); }
 .pe-item.is-opt .nm span:first-child::after { content: " · opcjonalne"; color: var(--muted); font-weight: 400; font-size: 12.5px; }
@@ -791,7 +792,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .pi-row .nm { font-weight: 600; font-size: 14px; display: grid; align-self: center; overflow-wrap: anywhere; }
 .pi-row .nm small { font-weight: 400; color: var(--muted); font-size: 12px; }
 .pi-row label { display: grid; gap: 1px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
-.pi-row input { min-height: 36px; padding: 0 6px; font-size: 15px; }
+.pi-row input { min-height: 38px; padding: 0 6px; font-size: 16px; }
 /* Workout vs plan */
 .tag.opt-tag { border-color: var(--muted); color: var(--muted); }
 .wx.opt { opacity: .7; }
@@ -978,6 +979,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
           <label class="f" for="fs-step">Skok ciężaru<select id="fs-step" data-fitpref="step"><option value="1">1 kg</option><option value="1.25">1,25 kg</option><option value="2.5">2,5 kg</option><option value="5">5 kg</option></select></label>
           <label class="f" for="fs-alert">Koniec przerwy<select id="fs-alert" data-fitpref="alert"><option value="both">Dźwięk i wibracja</option><option value="vibrate">Tylko wibracja</option><option value="sound">Tylko dźwięk</option><option value="none">Bez sygnału</option></select></label>
         </div>
+        <div class="row"><button type="button" class="btn sm" data-action="rest-test">Testuj sygnał</button><span class="muted small">Na iPhonie dźwięk gra tylko przy wyłączonym wyciszeniu (przełącznik z boku) i gdy aplikacja jest otwarta.</span></div>
         <div class="muted small">Ustawienia tego urządzenia. Przerwę można też zmienić osobno dla każdego ćwiczenia w treningu i w planie.</div>
       </div>
 
@@ -3659,7 +3661,7 @@ const Rest = {
   start(sec, label) {
     if (!(sec > 0)) { this.stop(); return; }
     this.unlock();
-    Object.assign(this, { endAt: Date.now() + sec * 1000, total: sec, label: label || '', fired: false });
+    Object.assign(this, { endAt: Date.now() + sec * 1000, total: sec, label: label || '', fired: false, pipAt: null });
     this.save(); this.tick();
   },
   add(d) {
@@ -3674,20 +3676,30 @@ const Rest = {
     if (fitPref('alert') === 'none' || fitPref('alert') === 'vibrate') return;
     try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; if (!this.ctx) this.ctx = new AC(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { }
   },
+  sound() { const a = fitPref('alert'); return (a === 'both' || a === 'sound') && this.ctx; },
+  // One strike of a small bell: a few inharmonic partials with a fast attack and a long exponential decay.
+  bell(t, f, vol) {
+    const c = this.ctx, out = c.createGain();
+    out.gain.value = vol; out.connect(c.destination);
+    for (const [ratio, amp, decay] of [[1, 1, 1.4], [2.76, 0.45, 0.8], [5.4, 0.25, 0.45], [8.93, 0.12, 0.25]]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = f * ratio;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.05);
+    }
+  },
+  ring() {   // "dryń-dryń": two quick double strikes
+    if (!this.sound()) return;
+    try { if (this.ctx.state !== 'running') this.ctx.resume(); const t0 = this.ctx.currentTime + 0.02; [0, 0.16, 0.6, 0.76].forEach((dt, i) => this.bell(t0 + dt, i % 2 ? 1320 : 1046, 0.55)); } catch (e) { }
+  },
+  pip() {   // countdown tick at 3, 2, 1 s
+    if (!this.sound()) return;
+    try { const c = this.ctx, t = c.currentTime + 0.01, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.14); } catch (e) { }
+  },
   alert() {
     const a = fitPref('alert');
-    if ((a === 'both' || a === 'vibrate') && navigator.vibrate) { try { navigator.vibrate([250, 120, 250, 120, 400]); } catch (e) { } }
-    if ((a === 'both' || a === 'sound') && this.ctx) {
-      try {
-        const c = this.ctx, t0 = c.currentTime;
-        [0, 0.25, 0.5].forEach((dt, i) => {
-          const o = c.createOscillator(), g = c.createGain();
-          o.frequency.value = i === 2 ? 1320 : 880; o.type = 'sine';
-          g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.4, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.2);
-          o.connect(g); g.connect(c.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.22);
-        });
-      } catch (e) { }
-    }
+    if ((a === 'both' || a === 'vibrate') && navigator.vibrate) { try { navigator.vibrate([300, 120, 300, 120, 500]); } catch (e) { } }
+    this.ring();
   },
   tick() {
     clearTimeout(this.timer);
@@ -3695,7 +3707,8 @@ const Rest = {
     if (!this.endAt) { bar.hidden = true; document.documentElement.classList.remove('resting'); return; }
     const leftMs = this.endAt - Date.now(), left = Math.ceil(leftMs / 1000);
     if (leftMs <= -60000) { this.stop(); return; }   // hide a minute after the end
-    if (leftMs <= 0 && !this.fired) { this.fired = true; if (leftMs > -4000) this.alert(); }   // don't beep for a timer that ended while the app was away
+    if (leftMs <= 0 && !this.fired) { this.fired = true; if (leftMs > -4000) this.alert(); }   // don't ring for a timer that ended while the app was away
+    if (leftMs > 0 && left <= 3 && this.total > 5 && this.pipAt !== left && left * 1000 - leftMs < 400) { this.pipAt = left; this.pip(); }
     bar.hidden = false; document.documentElement.classList.add('resting');
     bar.classList.toggle('over', leftMs <= 0);
     $('rest-label').textContent = leftMs > 0 ? 'Przerwa' : 'Koniec przerwy';
@@ -4228,6 +4241,7 @@ function fitAction(a, t) {
     case 'wl-open': ui.wkId = t.dataset.id; ui.wkSummary = null; ui.view = 'workout'; render(); scrollTop(); return true;
     case 'rest-add': Rest.add(+t.dataset.s); return true;
     case 'rest-skip': Rest.stop(); return true;
+    case 'rest-test': Rest.unlock(); Rest.alert(); if (fitPref('alert') === 'none') flash('Sygnał jest wyłączony (Koniec przerwy: Bez sygnału).'); return true;
     case 'plan-new': openPlanEditor(null); return true;
     case 'plan-edit': { const p = livePlans().find(x => x.id === t.dataset.plan); if (p) openPlanEditor(p); return true; }
     case 'plan-dup': { const p = livePlans().find(x => x.id === t.dataset.plan); if (p) { const now = Date.now(); state.plans.push(normPlan({ ...JSON.parse(JSON.stringify(p)), id: uuid(), name: p.name + ' (kopia)', createdAt: now, updatedAt: now })); commit(); flash('Utworzono kopię planu.'); } return true; }
@@ -4265,6 +4279,8 @@ document.addEventListener('change', ev => {
 });
 $('xp-search').addEventListener('input', () => { if (ui.xp) { ui.xp.q = $('xp-search').value; renderPicker(); $('xp-list').scrollTop = 0; } });
 $('xl-search').addEventListener('input', () => { ui.lib = ui.lib || { q: '', group: '', equip: '' }; ui.lib.q = $('xl-search').value; renderExLib(); });
+// iOS suspends audio when the app goes to the background: any tap while a rest runs resumes it, so the bell can play.
+document.addEventListener('pointerdown', () => { if (Rest.endAt) Rest.unlock(); }, { passive: true });
 $('set-form').addEventListener('submit', ev => { ev.preventDefault(); saveSetDialog(true); });
 $('cex-form').addEventListener('submit', saveCex);
 $('pi-form').addEventListener('submit', savePlanImport);
