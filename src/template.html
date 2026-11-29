@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#15181a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Opaque status bar on purpose: with "black-translucent" iOS 26 draws the app under a blurred status bar and makes the
+     web view one status-bar height too short at the bottom (WebKit bug 301108). With "default" iOS reserves the top strip itself. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="CalTrack">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!--FRAGMENT-START-->
@@ -68,7 +70,6 @@ body {
   font: 400 15px/1.45 var(--font-body);
   position: fixed; inset: 0; height: auto; overflow: hidden; overscroll-behavior: none;
 }
-html.ios-short-vp body { bottom: auto; height: var(--app-h); }
 body {
   display: flex; flex-direction: column;
 }
@@ -2156,19 +2157,6 @@ function applyTheme() {
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (paper) m.setAttribute('content', paper);
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { }
-/* iOS 26 home-screen apps: the page is drawn from the very top (under the status bar) but the reported viewport is
-   shorter than the screen by the status-bar height, leaving an empty band under the bottom nav. Stretch the app shell to the
-   real screen height in that case. */
-function fixAppHeight() {
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const portrait = innerHeight >= innerWidth, sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  const gap = sh - innerHeight;
-  const short = standalone && gap > 20 && gap < 120 && !isField(document.activeElement);   // not when the keyboard is up
-  document.documentElement.classList.toggle('ios-short-vp', short);
-  document.documentElement.style.setProperty('--app-h', short ? sh + 'px' : '100%');
-}
-window.addEventListener('resize', () => setTimeout(fixAppHeight, 50));
-window.addEventListener('orientationchange', () => setTimeout(fixAppHeight, 300));
 /* Layout diagnostics for the installed app (iOS keeps changing how home-screen web apps lay out). */
 function layoutInfo() {
   const probe = document.createElement('div');
@@ -2179,7 +2167,7 @@ function layoutInfo() {
   const ios = (/OS (\d+)_(\d+)/.exec(navigator.userAgent) || []).slice(1).join('.');
   const b = document.body.getBoundingClientRect();
   return (standalone ? 'aplikacja (PWA)' : 'przeglądarka') + (ios ? ' · iOS ' + ios : '') + ' · ekran ' + screen.width + '×' + screen.height +
-    ' · okno ' + innerWidth + '×' + innerHeight + ' · body ' + Math.round(b.top) + '–' + Math.round(b.bottom) + ' · safe-area ' + Math.round(top) + '/' + Math.round(bottom) + ' · wysokość ' + (document.documentElement.style.getPropertyValue('--app-h') || '?');
+    ' · okno ' + innerWidth + '×' + innerHeight + ' · body ' + Math.round(b.top) + '–' + Math.round(b.bottom) + ' · safe-area ' + Math.round(top) + '/' + Math.round(bottom) + '';
 }
 
 /* ---------- Export / import ---------- */
@@ -2663,7 +2651,6 @@ async function boot() {
       showStorageBanner('Nie udało się odczytać zapisanych danych (' + e.message + '). Ta sesja działa tylko w pamięci, aby niczego nie nadpisać. Odśwież stronę; zmiany z tej sesji zachowaj eksportem.');
     } else showStorageBanner('Zapisane dane są nieczytelne (' + e.message + '). Zaczynam od pustego dziennika.');
   }
-  fixAppHeight();
   render();
   await dbP;
   render();
