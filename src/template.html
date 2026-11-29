@@ -156,6 +156,11 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .goal-kcal { max-width: 200px; }
+.goals-pane { display: grid; gap: 8px; }
+#goals-form .seg { justify-self: start; }
+.goal-calc { font-size: 14px; font-variant-numeric: tabular-nums; }
+.goal-calc .muted { font-size: 12px; }
+.goal-calc.err { color: var(--over); }
 @media (max-width: 420px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .panel { background: var(--card); border: 1px solid var(--hair); padding: 16px; display: grid; gap: 12px; }
@@ -589,21 +594,26 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 
       <form class="set-group" id="goals-form" novalidate>
         <h3 class="eyebrow" style="margin:0">Cele dzienne</h3>
-        <label class="f goal-kcal" for="g-kcal">Kalorie (kcal)<input type="number" id="g-kcal" inputmode="numeric" min="0" step="1"></label>
-        <div class="grid3">
-          <label class="f" for="g-p">Białko (g)<input type="number" id="g-p" inputmode="decimal" min="0" step="any"></label>
-          <label class="f" for="g-f">Tłuszcz (g)<input type="number" id="g-f" inputmode="decimal" min="0" step="any"></label>
-          <label class="f" for="g-c">Węglow. (g)<input type="number" id="g-c" inputmode="decimal" min="0" step="any"></label>
+        <div class="seg" role="group" aria-label="Sposób ustawiania celów">
+          <button type="button" data-action="goals-mode" data-mode="g" id="gm-g" aria-pressed="true">Gramy B/T/W</button>
+          <button type="button" data-action="goals-mode" data-mode="pct" id="gm-pct" aria-pressed="false">Kalorie i %</button>
         </div>
-        <div class="panel">
-          <div class="eyebrow">Przelicz makro z procentów kalorii</div>
+        <div id="goals-g" class="goals-pane">
           <div class="grid3">
-            <label class="f" for="g-pp">Białko %<input type="number" id="g-pp" inputmode="numeric" min="0" max="100" step="1" value="25"></label>
-            <label class="f" for="g-fp">Tłuszcz %<input type="number" id="g-fp" inputmode="numeric" min="0" max="100" step="1" value="30"></label>
-            <label class="f" for="g-cp">Węglow. %<input type="number" id="g-cp" inputmode="numeric" min="0" max="100" step="1" value="45"></label>
+            <label class="f" for="g-p">Białko (g)<input type="number" id="g-p" inputmode="decimal" min="0" step="any"></label>
+            <label class="f" for="g-f">Tłuszcz (g)<input type="number" id="g-f" inputmode="decimal" min="0" step="any"></label>
+            <label class="f" for="g-c">Węglow. (g)<input type="number" id="g-c" inputmode="decimal" min="0" step="any"></label>
           </div>
-          <div class="row"><button type="button" class="btn" id="g-calc" data-action="goals-calc">Przelicz na gramy</button></div>
-          <div class="muted small" id="g-calc-info">Białko i węglowodany: 4 kcal/g, tłuszcz: 9 kcal/g.</div>
+          <div class="goal-calc" id="g-calc-g" aria-live="polite"></div>
+        </div>
+        <div id="goals-pct" class="goals-pane" hidden>
+          <label class="f goal-kcal" for="g-kcal">Kalorie (kcal)<input type="number" id="g-kcal" inputmode="numeric" min="0" step="1"></label>
+          <div class="grid3">
+            <label class="f" for="g-pp">Białko %<input type="number" id="g-pp" inputmode="numeric" min="0" max="100" step="1"></label>
+            <label class="f" for="g-fp">Tłuszcz %<input type="number" id="g-fp" inputmode="numeric" min="0" max="100" step="1"></label>
+            <label class="f" for="g-cp">Węglow. %<input type="number" id="g-cp" inputmode="numeric" min="0" max="100" step="1"></label>
+          </div>
+          <div class="goal-calc" id="g-calc-pct" aria-live="polite"></div>
         </div>
         <div class="row"><button type="submit" class="btn primary" id="g-save">Zapisz cele</button><span id="g-msg" class="msg" aria-live="polite"></span></div>
       </form>
@@ -1454,7 +1464,13 @@ function renderHistory() {
 
 function renderSettings() {
   const g = state.settings.goals;
-  for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) { const el = $(id); if (document.activeElement !== el) el.value = g[k]; }
+  if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
+    for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) $(id).value = g[k];
+    const kc = g.kcal > 0 ? g.kcal : 4 * g.p + 9 * g.f + 4 * g.c || 1;
+    const pp = Math.round(4 * g.p / kc * 100), fp = Math.round(9 * g.f / kc * 100);
+    $('g-pp').value = pp; $('g-fp').value = fp; $('g-cp').value = Math.max(0, 100 - pp - fp);
+  }
+  renderGoalsCalc();
   const cid = $('client-id'); if (document.activeElement !== cid) cid.value = state.settings.driveClientId || DEFAULT_CLIENT_ID;
   const th = prefGet('theme') || 'system';
   for (const t of ['system', 'light', 'dark']) $('theme-' + t).setAttribute('aria-pressed', String(th === t));
@@ -2248,15 +2264,7 @@ document.addEventListener('click', (ev) => {
     case 'custom-edit': openCustomForm(state.customProducts.find(p => p.id === t.dataset.id)); break;
     case 'custom-cancel': $('custom-form').hidden = true; break;
     case 'custom-delete': if (armed(t)) { const cp = state.customProducts.find(p => p.id === ui.customEditing); if (cp) { cp.deleted = true; cp.updatedAt = Date.now(); } $('custom-form').hidden = true; commit(); } break;
-    case 'goals-calc': {
-      const k = num($('g-kcal').value, 0), pp = num($('g-pp').value, 0), fp = num($('g-fp').value, 0), cp = num($('g-cp').value, 0);
-      const sum = pp + fp + cp;
-      if (Math.abs(sum - 100) > 0.5) { $('g-calc-info').textContent = 'Procenty sumują się do ' + sum + '%, a powinny do 100%.'; break; }
-      const r = macroGramsFromPct(k, pp, fp, cp);
-      $('g-p').value = r.p; $('g-f').value = r.f; $('g-c').value = r.c;
-      $('g-calc-info').textContent = 'Przeliczono dla ' + fmt(k) + ' kcal. Zapisz cele, aby zatwierdzić.';
-      break;
-    }
+    case 'goals-mode': ui.goalsMode = t.dataset.mode; $('g-msg').textContent = ''; renderGoalsCalc(); break;
     case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
     case 'sync-connect': Sync.connect(); break;
     case 'sync-now': Sync.run('manual', true); break;
@@ -2349,10 +2357,34 @@ document.addEventListener('focusout', () => {
 });
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!isField(document.activeElement) && window.scrollY) window.scrollTo(0, 0); });
 $('search').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(searchTimer); runSearch(); const first = document.querySelector('#results .res'); if (first) first.focus(); } });
+function goalsFromForm() {   // -> { g } or { err }
+  if ((ui.goalsMode || 'g') === 'g') {
+    const p = num($('g-p').value, NaN), f = num($('g-f').value, NaN), c = num($('g-c').value, NaN);
+    if (![p, f, c].every(v => v >= 0)) return { err: 'Wpisz białko, tłuszcz i węglowodany w gramach.' };
+    return { g: { kcal: Math.round(4 * p + 9 * f + 4 * c), p, f, c } };
+  }
+  const kcal = Math.round(num($('g-kcal').value, NaN)), pp = num($('g-pp').value, NaN), fp = num($('g-fp').value, NaN), cp = num($('g-cp').value, NaN);
+  if (!(kcal > 0)) return { err: 'Wpisz cel kalorii.' };
+  if (![pp, fp, cp].every(v => v >= 0)) return { err: 'Wpisz procenty dla białka, tłuszczu i węglowodanów.' };
+  if (Math.abs(pp + fp + cp - 100) > 0.5) return { err: 'Procenty sumują się do ' + fmt(pp + fp + cp) + '%, a powinny do 100%.' };
+  return { g: { kcal, ...macroGramsFromPct(kcal, pp, fp, cp) } };
+}
+function renderGoalsCalc() {
+  const mode = ui.goalsMode || 'g';
+  $('gm-g').setAttribute('aria-pressed', String(mode === 'g')); $('gm-pct').setAttribute('aria-pressed', String(mode === 'pct'));
+  $('goals-g').hidden = mode !== 'g'; $('goals-pct').hidden = mode !== 'pct';
+  const r = goalsFromForm(), el = $(mode === 'g' ? 'g-calc-g' : 'g-calc-pct');
+  el.classList.toggle('err', !!r.err);
+  el.innerHTML = r.err ? esc(r.err) : mode === 'g'
+    ? '= <b>' + fmt(r.g.kcal) + ' kcal</b> <span class="muted">(4 kcal/g białka i węglowodanów, 9 kcal/g tłuszczu)</span>'
+    : '= białko <b>' + fmt(r.g.p) + ' g</b> · tłuszcz <b>' + fmt(r.g.f) + ' g</b> · węglow. <b>' + fmt(r.g.c) + ' g</b>';
+}
+$('goals-form').addEventListener('input', () => { $('g-msg').textContent = ''; renderGoalsCalc(); });
 $('goals-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
-  const g = { kcal: Math.round(num($('g-kcal').value, NaN)), p: num($('g-p').value, NaN), f: num($('g-f').value, NaN), c: num($('g-c').value, NaN) };
-  if (Object.values(g).some(v => !(v >= 0))) { $('g-msg').className = 'msg err'; $('g-msg').textContent = 'Uzupełnij wszystkie cele liczbami ≥ 0.'; return; }
+  const r = goalsFromForm();
+  if (r.err) { $('g-msg').className = 'msg err'; $('g-msg').textContent = r.err; return; }
+  const g = r.g;
   state.settings.goals = g; touchSettings(); commit();
   $('g-msg').className = 'msg ok'; $('g-msg').textContent = 'Zapisano cele.';
 });
