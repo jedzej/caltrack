@@ -118,11 +118,12 @@ def write_pwa(html: str):
     print(f"  PWA: manifest.webmanifest, sw.js (wersja {version}), icons/")
 
 
-SW_TEMPLATE = """// CalTrack service worker: cache the app shell for offline use.
+SW_TEMPLATE = """// CalTrack service worker: cache the app shell for offline use; updates via the (tiny) worker file itself.
 const CACHE = 'caltrack-__VERSION__';
 const SHELL = ['./caltrack.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser HTTP cache (GitHub Pages allows 10 min), so a new version installs its own files
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('caltrack-') && k !== CACHE).map(k => caches.delete(k))))
@@ -134,9 +135,11 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   // Google, CDN: straight to network
   if (req.mode === 'navigate') {
-    // network first, so a rebuilt app arrives at once; cached copy when offline
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./caltrack.html', copy)); return r; })
-      .catch(() => caches.match('./caltrack.html')));
+    // cache first: the app opens instantly (and offline). New versions come through the light update check instead:
+    // the page calls registration.update(), which fetches only this small file; its CACHE name is a hash of the app,
+    // so any change installs a new worker, which downloads the new app once and takes over (the page then reloads).
+    e.respondWith(caches.match('./caltrack.html').then(hit => hit || fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+      .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./caltrack.html', copy)); return r; })));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));

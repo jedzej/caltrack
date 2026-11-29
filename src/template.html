@@ -610,6 +610,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
   <div class="wrap">
     <div id="banner-storage" class="banner" hidden></div>
     <div id="banner-db" class="banner err" hidden></div>
+    <div id="banner-update" class="banner" hidden>Jest nowa wersja aplikacji. <button type="button" class="btn sm" id="update-reload">Odśwież</button></div>
 
     <section id="view-diary" class="view" aria-labelledby="h-diary">
       <h2 id="h-diary" class="section" hidden>Dziennik</h2>
@@ -3067,9 +3068,26 @@ boot();
 </script>
 <!--FRAGMENT-END-->
 <script>
-/* PWA: service worker for offline use + install (standalone build only) */
+/* PWA: service worker for offline use + install (standalone build only).
+   Updates: iOS resumes an installed app without reloading it, so check for a new version whenever the app comes back
+   to the foreground (and every 30 min). A new service worker takes over at once; then reload, unless the user is in
+   the middle of something (open dialog, typing, recipe editor) - in that case offer a "Odśwież" banner. */
 if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)); });
+  const hadController = !!navigator.serviceWorker.controller;
+  let reg = null, reloading = false;
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; }).catch(e => console.warn('SW', e)); });
+  const check = () => { if (reg) reg.update().catch(() => { }); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  setInterval(check, 30 * 60 * 1000);
+  const reload = () => { if (reloading) return; reloading = true; location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;   // first install, the page is already current
+    const ed = document.getElementById('recipe-editor'), ae = document.activeElement;
+    const busy = document.querySelector('dialog[open]') || (ed && !ed.hidden) || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName));
+    if (!busy && document.visibilityState === 'visible') { reload(); return; }
+    const b = document.getElementById('banner-update'); if (b) b.hidden = false;
+  });
+  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#update-reload')) reload(); });
 }
 </script>
 </body>
