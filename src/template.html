@@ -39,6 +39,7 @@
   --under: #2367c4;
   --focus: #1f6fd1;
   --m-p: #2f6fb5; --m-f: #c88a12; --m-c: #0a6b4d;
+  --meal-sniadanie: #257de0; --meal-drugie: #f47230; --meal-obiad: #00b894; --meal-podwieczorek: #f2a600; --meal-kolacja: #ee7fac;
   --shadow: 0 1px 0 rgba(20, 24, 26, .06), 0 8px 24px rgba(20, 24, 26, .08);
   --font-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -50,6 +51,7 @@
     --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
     --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
     --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b;
     --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -58,6 +60,7 @@
   --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
   --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
   --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b;
   --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -475,6 +478,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .tip-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; pointer-events: none; }
 .chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
 .chart-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
+.chart-legend .ml::before { background: var(--mc); border-radius: 2px; }
+.chart-wrap .seg { fill: var(--mc); }
+.chart-tip .tr { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.chart-tip .tr i { width: 8px; height: 8px; border-radius: 2px; background: var(--mc); flex: none; }
+.chart-tip .tr em { font-style: normal; margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
 .chart-legend .ok::before { background: var(--ok); } .chart-legend .under::before { background: var(--under); } .chart-legend .over::before { background: var(--over); }
 .chart-wrap .goal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
 .macro-chart { display: grid; gap: 6px; }
@@ -1643,6 +1651,36 @@ function barChart(days, key, g, unit, W, H, aria) {
   if (g > 0) svg += '<line class="goal" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g).toFixed(1) + '" y2="' + y(g).toFixed(1) + '"/><text class="goal-label" x="' + (padL + 4) + '" y="' + (y(g) - 5).toFixed(1) + '" text-anchor="start">cel ' + fmt(g) + ' ' + unit + '</text>';
   return svg + '</svg>';
 }
+// Kcal per day stacked by meal (fixed meal order bottom-up, one categorical colour per meal, 2px surface gaps between segments).
+function mealStackChart(days, g, W, H, aria) {
+  const padL = 40, padR = 8, padT = 14, padB = 26;
+  const maxV = Math.max(g * 1.25, ...days.map(d => d.t.kcal), 500);
+  const step = niceStep(maxV), top = Math.ceil(maxV / step) * step;
+  const y = v => padT + (H - padT - padB) * (1 - v / top);
+  const bw = (W - padL - padR) / days.length;
+  const tips = days.map((d, i) => [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t.kcal) + ' kcal', '', d.k,
+    MEALS.filter(m => d.m[m] > 0).reverse().map(m => [MEAL_LABELS[m], fmt(d.m[m]), m])]);
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-sync="hist" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
+  for (let v = 0; v <= top; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
+  svg += '</g><g class="axis">';
+  for (let v = 0; v <= top; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
+  const tick = days.length <= 45 ? 7 : Math.ceil(days.length / 6 / 7) * 7;
+  days.forEach((d, i) => { if ((days.length - 1 - i) % tick === 0) { const dd = parseKey(d.k); svg += '<text x="' + (padL + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + dd.getDate() + '.' + String(dd.getMonth() + 1).padStart(2, '0') + '</text>'; } });
+  svg += '</g>';
+  const gap = bw >= 6 ? 2 : 1;
+  days.forEach((d, i) => {
+    let acc = 0;
+    for (const m of MEALS) {
+      const v = d.m[m]; if (!(v > 0)) continue;
+      const y0 = y(acc), y1 = y(acc + v); acc += v;
+      const h = y0 - y1 - (acc < d.t.kcal ? gap : 0);   // surface gap above every segment except the top one
+      if (h <= 0.3) continue;
+      svg += '<rect class="seg" style="--mc:var(--meal-' + m + ')" x="' + (padL + bw * i + Math.min(2, bw * .15)).toFixed(1) + '" y="' + (y0 - h).toFixed(1) + '" width="' + Math.max(1, bw - 2 * Math.min(2, bw * .15)).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
+    }
+  });
+  if (g > 0) svg += '<line class="goal" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g).toFixed(1) + '" y2="' + y(g).toFixed(1) + '"/><text class="goal-label" x="' + (padL + 4) + '" y="' + (y(g) - 5).toFixed(1) + '" text-anchor="start">cel ' + fmt(g) + ' kcal</text>';
+  return svg + '</svg>';
+}
 /* ---------- Body weight ---------- */
 const liveWeights = () => (state.weights || []).filter(w => !w.deleted && w.kg > 0).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 const fmtKg = x => fmt(x, 1);
@@ -1816,7 +1854,11 @@ function renderHistory() {
   const g = state.settings.goals.kcal;
   const rg = renderRange($('hist-range'), 'histRange', 56);
   const days = [];
-  for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) days.push({ k, t: dayTotals(k), n: liveEntries(state, k).length });
+  for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) {
+    const list = liveEntries(state, k), m = {};
+    for (const e of list) m[e.meal] = (m[e.meal] || 0) + entryNutrition(e).kcal;
+    days.push({ k, t: sumEntries(list), n: list.length, m });
+  }
   const W = Math.max(300, Math.min(640, $('history-content').clientWidth || 600));
   const svg = barChart(days, 'kcal', g, 'kcal', W, 220, 'Kalorie w wybranym okresie na tle celu');
   const G = state.settings.goals;
@@ -1840,11 +1882,15 @@ function renderHistory() {
   const fitK = linFit(logged.map(d => ({ x: parseKey(d.k).getTime() / 864e5, y: d.t.kcal })));
   const kcalTrend = fitK && fitK.n >= 3 ? '<div class="trend">Trend tygodniowy: <b>' + (fitK.slope * 7 > 0 ? '+' : fitK.slope * 7 < 0 ? '−' : '±') + fmt(Math.abs(fitK.slope * 7)) + ' kcal/dzień na tydzień</b> · wariancja: <b>' + fmt(fitK.variance) + ' kcal²</b> <span class="muted">(odch. std. ' + fmt(fitK.sd) + ' kcal, ' + fitK.n + ' dni)</span></div>'
     : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 dniach z wpisami.</div>';
+  const mc = mealCfg(), shownMeals = MEALS.filter(m => mc[m].on || days.some(d => d.m[m] > 0));
+  const mealChart = '<div class="macro-chart"><div class="mc-head"><b>Kalorie wg posiłków</b></div>' +
+    '<div class="chart-legend">' + shownMeals.map(m => '<span class="ml" style="--mc:var(--meal-' + m + ')">' + MEAL_LABELS[m] + '</span>').join('') + '</div>' +
+    '<div class="chart-wrap">' + mealStackChart(days, g, W, 200, 'Kalorie dziennie z podziałem na posiłki') + '</div></div>';
   const hidden = blind() && !ui.historyReveal;
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span></div>' +
-    '<div class="chart-wrap">' + svg + '</div>' + kcalTrend + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
+    '<div class="chart-wrap">' + svg + '</div>' + kcalTrend + mealChart + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
 }
@@ -2919,6 +2965,7 @@ $('weight-form').addEventListener('submit', saveWeight);
     const svg = it.svg, rect = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, wr = it.wrap.getBoundingClientRect();
     it.line.setAttribute('x1', t[0]); it.line.setAttribute('x2', t[0]); it.line.setAttribute('y1', svg.dataset.pt); it.line.setAttribute('y2', svg.dataset.pb);
     it.tip.innerHTML = '<b>' + esc(t[1]) + '</b><span class="' + esc(t[3] || '') + '">' + esc(t[2]) + '</span>' +
+      (Array.isArray(t[5]) ? t[5].map(r => '<span class="tr" style="--mc:var(--meal-' + esc(r[2]) + ')"><i></i>' + esc(r[0]) + '<em>' + esc(r[1]) + '</em></span>').join('') : '') +
       (link && t[4] ? '<button type="button" class="tip-go" data-action="goto-day" data-date="' + esc(t[4]) + '">Zobacz dzień ›</button>' : '');
     it.tip.classList.toggle('pinned', !!link);
     const px = rect.left - wr.left + t[0] / vb.width * rect.width, tw = it.tip.offsetWidth;

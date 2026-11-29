@@ -14,7 +14,7 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 - **Wyszukiwanie**: produkty podstawowe (np. jabłko, chleb pszenno-żytni, pierś z kurczaka) na początku wyników, z podpowiedziami ilości w sztukach (1 szt., 2 kromki, 1 łyżka…); wyszukiwanie bez polskich znaków (np. `zolty ser` znajdzie „Ser żółty”), po kilku słowach, marce albo kodzie kreskowym; ostatnio używane produkty. Własne produkty („Moje produkty”) tworzy się i edytuje w zakładce Przepisy albo przyciskiem „Dodaj … jako własny produkt”, gdy wyszukiwanie nic nie znajdzie.
 - **Cele**: kcal oraz gramy białka, tłuszczu i węglowodanów, z przelicznikiem z procentów kalorii.
 - **Tryb w ciemno**: przez cały dzień tylko dodajesz produkty, bez żadnych liczb. Przycisk „Sprawdź cel” pokazuje werdykt: poniżej celu (< 90%), w celu (90–105%) lub powyżej celu (> 105%), a na życzenie szczegóły.
-- **Historia**: wykresy kalorii i makro względem celu (ukryte w trybie w ciemno). Kursor jest wspólny dla wszystkich wykresów; kliknięcie (lub puszczenie palca) przypina go i pokazuje „Zobacz dzień”, który otwiera ten dzień w Dzienniku.
+- **Historia**: wykresy kalorii i makro względem celu oraz wykres skumulowany kalorii z podziałem na posiłki (ukryte w trybie w ciemno). Kursor jest wspólny dla wszystkich wykresów; kliknięcie (lub puszczenie palca) przypina go i pokazuje „Zobacz dzień”, który otwiera ten dzień w Dzienniku.
 - **Pomiar**: waga ciała (jeden pomiar na dzień), zmiana od poprzedniego pomiaru i z 30 dni, wykres z 90 dni; synchronizowana i eksportowana razem z resztą danych.
 - **Dane**: zapis w przeglądarce (IndexedDB, awaryjnie localStorage), opcjonalna synchronizacja z Google Drive, eksport JSON/CSV, import JSON.
 
