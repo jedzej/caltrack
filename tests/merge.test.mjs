@@ -6,15 +6,25 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForHour, addDays, parseFoodList, foodStem, linFit };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit };')();
 const { parseFoodList, foodStem, linFit } = lib;
-const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForHour, addDays } = lib;
+const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
 const st = (entries, settingsAt = 0, goals = { kcal: 2000, p: 120, f: 65, c: 230 }, dev = 'A') => ({ ...defaultState(dev), entries, settings: { goals, blindMode: false, driveClientId: '', updatedAt: settingsAt } });
 
+test('recipes: normalized, merged per record, old states without recipes still load', () => {
+  const r = (id, updatedAt, extra = {}) => ({ id, name: 'R' + id, items: [{ name: 'Skyr', brand: '', grams: 150, code: null, customId: null, per100: { kcal: 60, p: 11, f: 0, c: 4 } }], createdAt: 1, updatedAt, deleted: false, ...extra });
+  const a = normalizeState({ ...st([]), recipes: [r('x', 1), r('y', 1)] });
+  const b = normalizeState({ ...st([]), recipes: [r('x', 5, { name: 'nowa', deleted: true })] });
+  assert.equal(a.recipes[0].items[0].grams, 150);
+  const m = mergeStates(a, b);
+  assert.deepEqual(m.recipes.map(x => [x.id, x.deleted]).sort(), [['x', true], ['y', false]]);
+  const old = st([]); delete old.recipes;
+  assert.deepEqual(normalizeState(old).recipes, []);
+});
 test('union of ids', () => {
   const r = mergeStates(st([entry('a', 1)]), st([entry('b', 1)], 0, undefined, 'B'));
   assert.deepEqual(r.entries.map(e => e.id).sort(), ['a', 'b']);
@@ -84,7 +94,14 @@ test('nutrition math, macro helper, meals, dates', () => {
   const t = sumEntries([entry('a', 1, { grams: 150 }), entry('b', 1, { grams: 50, deleted: false })]);
   assert.equal(t.kcal, 200);
   assert.deepEqual(macroGramsFromPct(2000, 25, 30, 45), { p: 125, f: 67, c: 225 });
-  assert.equal(mealForHour(7), 'sniadanie'); assert.equal(mealForHour(13), 'obiad'); assert.equal(mealForHour(10), 'sniadanie'); assert.equal(mealForHour(11), 'drugie'); assert.equal(mealForHour(15), 'obiad'); assert.equal(mealForHour(19), 'podwieczorek'); assert.equal(mealForHour(20), 'kolacja'); assert.equal(mealForHour(23), 'kolacja');
+  const at = (h, m = 0, cfg) => mealForTime(h * 60 + m, cfg);   // defaults 7:00 / 10:00 / 13:00 / 16:00 / 20:00, nearest wins
+  assert.equal(at(7), 'sniadanie'); assert.equal(at(8, 29), 'sniadanie'); assert.equal(at(8, 31), 'drugie'); assert.equal(at(11, 31), 'obiad');
+  assert.equal(at(14, 31), 'podwieczorek'); assert.equal(at(18, 1), 'kolacja'); assert.equal(at(23, 59), 'kolacja'); assert.equal(at(2), 'sniadanie');
+  const noSecond = normMealCfg({ drugie: { time: '10:00', on: false }, obiad: { time: '14:30', on: true } });
+  assert.equal(at(9, 30, noSecond), 'sniadanie'); assert.equal(at(11, 0, noSecond), 'obiad');
+  assert.equal(normMealCfg({ obiad: { time: '25:00' } }).obiad.time, '13:00');
+  const allOff = {}; for (const k of ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja']) allOff[k] = { on: false };
+  assert.ok(Object.values(normMealCfg(allOff)).every(x => x.on), 'never hides every meal');
   assert.equal(addDays('2026-03-31', 1), '2026-04-01'); assert.equal(addDays('2026-01-01', -1), '2025-12-31');
 });
 test('CSV: BOM, semicolons, decimal comma, deleted skipped', () => {
