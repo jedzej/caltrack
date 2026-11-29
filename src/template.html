@@ -357,7 +357,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .dentry .dk { font-weight: 600; font-size: 13px; }
 .meal-head.drow .dk, .meal-head.drow .dm { font-size: 12.5px; color: var(--muted); }
 .meal-head.drow .dk b { color: var(--ink); }
-.dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-bottom: -6px; position: sticky; top: var(--legend-top, -16px); z-index: 4; background: var(--paper); padding: 6px 0 5px; border-bottom: 1px solid var(--hair); }
+.dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-top: 10px; padding: 0 0 5px; border-bottom: 1px solid var(--hair); }   /* part of the sticky date bar */
 #day-meals { gap: 12px; }
 #day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
 .meal-head .sum b { color: var(--ink); font-weight: 600; }
@@ -628,6 +628,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
         <div class="label"><button type="button" class="date-pick" data-action="cal-open" aria-haspopup="dialog" aria-label="Wybierz dzień z kalendarza"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <span class="cal-ico" aria-hidden="true">▾</span></button></div>
         <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
       </div>
+      <div class="drow dlegend" id="dlegend" aria-hidden="true"><span></span><span class="dg">g</span><span class="dk">kcal</span><span class="dm">B</span><span class="dm">T</span><span class="dm">W</span></div>
       </div>
       <div id="day-meals" class="view"></div>
     </section>
@@ -1471,7 +1472,8 @@ function renderDiary() {
         '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</div></div>';
   }
   if (list.length) mh += '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
-  $('day-meals').innerHTML = (blind() ? '' : '<div class="drow dlegend" aria-hidden="true"><span></span><span class="dg">g</span><span class="dk">kcal</span><span class="dm">B</span><span class="dm">T</span><span class="dm">W</span></div>') + mh;
+  $('dlegend').hidden = blind();
+  $('day-meals').innerHTML = mh;
 }
 
 function dayPickHTML(sel, action, ahead = 0) {   // previous 7 days + today (+ days ahead); an out-of-range selected date replaces the oldest slot
@@ -2501,10 +2503,8 @@ function handleShareHash() {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
   openShareCode(m[1]);
 }
-// The column legend sticks right under the sticky date bar; toasts sit above the bottom bar (its height varies).
+// Toasts sit above the diary's bottom bar (its height varies).
 function updateDiaryHead() {
-  const pad = parseFloat(getComputedStyle(document.querySelector('main')).paddingTop) || 0;
-  $('day-meals').style.setProperty('--legend-top', ($('diary-head').offsetHeight - pad) + 'px');
   document.documentElement.style.setProperty('--addbar-h', $('add-bar').offsetHeight + 'px');
 }
 window.addEventListener('resize', () => { if (ui.view === 'diary') updateDiaryHead(); });
