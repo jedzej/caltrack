@@ -661,16 +661,14 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .xp-foot .primary { min-width: 140px; }
 /* Start screen */
 .wk-start { display: grid; gap: 10px; }
-.plan-card { border: 2px solid var(--ink); background: var(--card); padding: 10px 12px 12px; display: grid; gap: 8px; }
-.plan-card h3 { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 20px; text-transform: uppercase; line-height: 1.1; }
-.plan-card .pc-days { display: grid; gap: 6px; }
-.pc-day { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--hair); }
-.pc-day .pd-n { font-weight: 700; }
-.pc-day .pd-n .tag { margin-left: 6px; }
-.pc-day .pd-x { grid-column: 1; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
-.pc-day .btn { grid-row: span 2; grid-column: 2; }
-.pc-day.next .pd-n { color: var(--accent); }
-.wk-last { font-size: 13.5px; }
+.plan-list { display: grid; border-top: 2px solid var(--ink); }
+.plan-card { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.plan-card .pc-top { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.plan-card h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 18px; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; }
+.plan-card .pc-x { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.plan-card .pc-act { display: flex; gap: 16px; }
+.plan-card .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 34px; font-size: 13.5px; }
+.wk-last { font-size: 13.5px; display: grid; gap: 2px; padding-top: 4px; }
 /* Workout logger */
 .wk-head { border: 2px solid var(--ink); background: var(--card); padding: 8px 12px 10px; display: grid; gap: 6px; }
 .wk-head input.wk-name { border: 0; border-bottom: 1.5px solid var(--hair); padding: 2px 0; min-height: 36px; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 22px; text-transform: uppercase; background: none; border-radius: 0; }
@@ -690,7 +688,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wx-head .wx-name:hover { color: var(--accent); }
 .wx-head .wx-name:focus-visible { outline: 3px solid var(--focus); }
 .wx-head .wx-sub { grid-column: 1; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 8px; }
-.wx-head .wx-sub .up { color: var(--ok); font-weight: 700; }
 .wx-head .wx-tools { grid-row: span 2; display: flex; gap: 2px; }
 .wx-head .ico { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 34px; min-height: 34px; display: inline-grid; place-items: center; border-radius: 4px; font-size: 16px; padding: 0; }
 .wx-head .ico:hover { background: var(--soft); color: var(--ink); }
@@ -771,19 +768,42 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .chart-wrap .ln { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart-wrap .dt { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
 .chart-wrap .dt.best { fill: var(--accent); }
-/* Plans editor */
-.plan-ed { gap: 12px; }
-.pe-day { border: 1.5px solid var(--ink); padding: 8px 10px 10px; display: grid; gap: 6px; background: var(--paper); }
-.pe-day-head { display: flex; gap: 6px; align-items: center; }
-.pe-day-head input { font-weight: 700; }
-.pe-item { display: grid; grid-template-columns: minmax(0, 1fr) 64px 84px; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--hair); }
-.pe-item .nm { grid-column: 1 / -1; font-weight: 600; font-size: 14px; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+/* Plans editor (light: rules between rows instead of boxes) */
+.plan-ed { display: grid; gap: 12px; }
+.pe-list { display: grid; border-top: 2px solid var(--ink); }
+.pe-item { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 4px 8px; align-items: end; padding: 8px 0 10px; border-bottom: 1px solid var(--hair); }
+.pe-item .nm { grid-column: 1 / -1; font-weight: 600; font-size: 14.5px; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .pe-item .nm span { overflow-wrap: anywhere; }
-.pe-item label { display: grid; gap: 1px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
-.pe-item input, .pe-item select { min-height: 36px; padding: 0 6px; font-size: 15px; }
-.pe-item .mv { display: flex; gap: 2px; }
-.pe-item .mv button, .pe-day-head .ico { border: 1px solid var(--hair); background: var(--card); border-radius: 4px; min-width: 32px; min-height: 32px; cursor: pointer; color: var(--ink); font-size: 14px; }
-.pe-item .mv button[data-armed="1"], .pe-day-head .ico[data-armed="1"] { color: var(--over); border-color: var(--over); padding: 0 6px; font-size: 12px; font-weight: 700; }
+.pe-item label { display: grid; gap: 1px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; min-width: 0; }
+.pe-item input[type="text"], .pe-item select { min-height: 36px; padding: 0 6px; font-size: 15px; border-color: var(--soft); background: var(--soft); }
+.pe-item label.opt { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; min-height: 30px; cursor: pointer; }
+.pe-item label.opt input { width: 18px; height: 18px; accent-color: var(--accent); }
+.pe-item.is-opt .nm span:first-child::after { content: " · opcjonalne"; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.pe-item .mv { display: flex; gap: 2px; flex: none; }
+.pe-item .mv button { border: 0; background: none; border-radius: 4px; min-width: 32px; min-height: 32px; cursor: pointer; color: var(--muted); font-size: 15px; }
+.pe-item .mv button:hover { background: var(--soft); color: var(--ink); }
+.pe-item .mv button[data-armed="1"] { color: var(--over); font-size: 12px; font-weight: 700; }
+.pe-empty { padding: 10px 0; }
+.plan-ed .de-actions { margin: 0; padding: 10px 0 0; }
+/* Plan import (shared link) */
+.pi-list { display: grid; border-top: 2px solid var(--ink); max-height: 50vh; overflow-y: auto; }
+.pi-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 70px; gap: 6px; align-items: end; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+.pi-row .nm { font-weight: 600; font-size: 14px; display: grid; align-self: center; overflow-wrap: anywhere; }
+.pi-row .nm small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.pi-row label { display: grid; gap: 1px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+.pi-row input { min-height: 36px; padding: 0 6px; font-size: 15px; }
+/* Workout vs plan */
+.tag.opt-tag { border-color: var(--muted); color: var(--muted); }
+.wx.opt { opacity: .7; }
+.ws .xtra { font-style: normal; font-weight: 800; color: var(--warn); }
+.ws.row.over .sn { color: var(--warn); }
+.ws.row.ghost { opacity: .55; }
+.ws.row.ghost .gh-l { grid-column: span 2; font-size: 11.5px; color: var(--muted); text-align: center; }
+.ws.timeonly.ghost .gh-l { grid-column: span 1; }
+.ws .ck.add { font-size: 20px; color: var(--accent); border-style: dashed; }
+.wk-diff { border-left: 4px solid var(--warn); background: var(--card); padding: 10px 12px; display: grid; gap: 4px; font-size: 14px; }
+.wk-diff .add { color: var(--ok); } .wk-diff .miss { color: var(--over); }
+.wk-diff .row { margin-top: 4px; }
 /* Workout history */
 .wl-month { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 8px 0 4px; border-bottom: 2px solid var(--ink); }
 .wl-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -892,7 +912,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 
     <section id="view-plans" class="view" aria-labelledby="h-plans" hidden>
       <div class="list-head" id="plans-head"><h2 id="h-plans" class="section" style="margin:0">Plany treningowe</h2><button type="button" class="btn primary" data-action="plan-new">+ Nowy plan</button></div>
-      <div id="plan-editor" class="panel plan-ed" hidden></div>
+      <div id="plan-editor" class="plan-ed" hidden></div>
       <div id="plans-content" class="view"></div>
     </section>
 
@@ -1239,6 +1259,18 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   </div>
 </dialog>
 
+<dialog id="dlg-planimp" class="dlg-top" aria-labelledby="pi-title">
+  <form class="dlg de" id="pi-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow">Udostępniony plan treningowy</div><h2 id="pi-title">Dodaj plan</h2><div class="muted small">Dopasuj liczbę serii i ciężar, potem zapisz plan u siebie.</div></div>
+    <label class="f" for="pi-name">Nazwa planu<input type="text" id="pi-name" maxlength="80" autocomplete="off"></label>
+    <div id="pi-list" class="pi-list"></div>
+    <div class="de-actions">
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm">Zapisz plan</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg-cex" class="dlg-top" aria-labelledby="cx-title">
   <form class="dlg de" id="cex-form" method="dialog" novalidate>
     <div class="de-head"><div class="eyebrow">Własne ćwiczenie</div><h2 id="cx-title">Nowe ćwiczenie</h2></div>
@@ -1511,7 +1543,7 @@ function normalizeState(s) {
     createdAt: num(f.createdAt, 0), updatedAt: num(f.updatedAt, 0), deleted: !!f.deleted
   }));
   base.workouts = (Array.isArray(s.workouts) ? s.workouts : []).filter(w => w && typeof w.id === 'string' && typeof w.date === 'string').map(normWorkout);
-  base.plans = (Array.isArray(s.plans) ? s.plans : []).filter(p => p && typeof p.id === 'string').map(normPlan);
+  base.plans = flatPlans(Array.isArray(s.plans) ? s.plans : []).map(normPlan);
   base.exercises = (Array.isArray(s.exercises) ? s.exercises : []).filter(x => x && typeof x.id === 'string').map(normExercise);
   return base;
 }
@@ -1669,6 +1701,16 @@ const EX_RAW = [
   ['russian-twist', 'Russian twist', 'brzuch', 'masa', 'r'],
   ['kolko', 'Rolowanie kółkiem (ab wheel)', 'brzuch', 'masa', 'r'],
   ['dead-bug', 'Dead bug', 'brzuch', 'masa', 'r'],
+  ['wznosy-bok-rzymska', 'Wznosy tułowia bokiem na ławce rzymskiej', 'brzuch', 'masa', 'r'],
+  ['brzuszki-skosne', 'Brzuszki skośne (rowerek)', 'brzuch', 'masa', 'r'],
+  ['nogi-zwis-skos', 'Unoszenie nóg w zwisie na skos', 'brzuch', 'masa', 'r'],
+  ['skrety-maszyna', 'Skręty tułowia na maszynie', 'brzuch', 'maszyna', 'wr'],
+  ['drwal-wyciag', 'Drwal na wyciągu (wood chop)', 'brzuch', 'maszyna', 'wr'],
+  ['sklony-bok-wyciag', 'Skłony boczne na wyciągu dolnym', 'brzuch', 'maszyna', 'wr'],
+  ['pallof', 'Pallof press na wyciągu', 'brzuch', 'maszyna', 'wr'],
+  ['sklony-bok-hantel', 'Skłony boczne z hantlem', 'brzuch', 'hantle', 'wr'],
+  ['russian-twist-hantel', 'Russian twist z hantlem', 'brzuch', 'hantle', 'wr'],
+  ['landmine-skrety', 'Skręty z gryfem w landmine', 'brzuch', 'sztanga', 'wr'],
   ['bieznia', 'Bieżnia', 'kardio', 'maszyna', 'c'],
   ['rower-stac', 'Rower stacjonarny', 'kardio', 'maszyna', 'c'],
   ['orbitrek', 'Orbitrek', 'kardio', 'maszyna', 'c'],
@@ -1689,27 +1731,39 @@ function normSet(s) {
 }
 function normTarget(t) {
   if (!t || typeof t !== 'object') return null;
-  return { sets: Math.max(1, Math.min(20, Math.round(num(t.sets, 3)))), rmin: numOrNull(t.rmin), rmax: numOrNull(t.rmax) };
+  return { sets: Math.max(1, Math.min(20, Math.round(num(t.sets, 3)))), rmin: numOrNull(t.rmin), rmax: numOrNull(t.rmax), kg: numOrNull(t.kg) };
 }
 function normWorkout(w) {
   return {
     id: w.id, date: w.date, name: String(w.name || ''), startedAt: num(w.startedAt, 0), endedAt: num(w.endedAt, 0), planId: w.planId || null, dayId: w.dayId || null,
     items: (Array.isArray(w.items) ? w.items : []).filter(i => i && typeof i.ex === 'string').map(i => ({
-      id: typeof i.id === 'string' ? i.id : String(Math.random()).slice(2), ex: i.ex, rest: numOrNull(i.rest), target: normTarget(i.target),
+      id: typeof i.id === 'string' ? i.id : String(Math.random()).slice(2), ex: i.ex, rest: numOrNull(i.rest), target: normTarget(i.target), optional: !!i.optional,
       sets: (Array.isArray(i.sets) ? i.sets : []).map(normSet)
     })),
     createdAt: num(w.createdAt, 0), updatedAt: num(w.updatedAt, 0), deleted: !!w.deleted
   };
 }
+// A plan is one training day: a list of exercises with sets, rep range, optional start weight, rest and an "optional" flag.
+function normPlanItem(i) {
+  return { ex: i.ex, sets: normTarget(i).sets, rmin: numOrNull(i.rmin), rmax: numOrNull(i.rmax), kg: numOrNull(i.kg), rest: numOrNull(i.rest), optional: !!i.optional };
+}
 function normPlan(p) {
   return {
     id: p.id, name: String(p.name || ''),
-    days: (Array.isArray(p.days) ? p.days : []).filter(d => d && typeof d.id === 'string').map(d => ({
-      id: d.id, name: String(d.name || ''),
-      items: (Array.isArray(d.items) ? d.items : []).filter(i => i && typeof i.ex === 'string').map(i => ({ ex: i.ex, sets: normTarget(i).sets, rmin: numOrNull(i.rmin), rmax: numOrNull(i.rmax), rest: numOrNull(i.rest) }))
-    })),
+    items: (Array.isArray(p.items) ? p.items : []).filter(i => i && typeof i.ex === 'string').map(normPlanItem),
     createdAt: num(p.createdAt, 0), updatedAt: num(p.updatedAt, 0), deleted: !!p.deleted
   };
+}
+// Older plans had several days: split them into one plan per day (the first day keeps the plan id).
+function flatPlans(list) {
+  const out = [];
+  for (const p of list) {
+    if (!p || typeof p.id !== 'string') continue;
+    if (Array.isArray(p.items) || !Array.isArray(p.days)) { out.push(p); continue; }
+    const days = p.days.filter(d => d && typeof d.id === 'string');
+    days.forEach((d, i) => out.push({ ...p, id: i ? p.id + ':' + d.id : p.id, name: days.length > 1 ? (p.name || 'Plan') + ' · ' + (d.name || i + 1) : p.name, items: d.items }));
+  }
+  return out;
 }
 function normExercise(x) {
   return {
@@ -1764,24 +1818,35 @@ function exerciseSessions(st, exId, excludeWorkoutId) {
   }
   return out;
 }
-// Next session suggestion (double progression): when every working set reached the top of the rep range, add weight and
-// drop to the bottom of the range; otherwise keep the weight and aim for one more rep.
-function suggestNext(prevSets, rmin, rmax, step) {
-  const ws = workSets(prevSets).filter(s => s.kg > 0 && s.reps > 0);
-  if (!ws.length) return null;
-  const top = ws.reduce((m, s) => s.kg > m ? s.kg : m, 0);
-  const atTop = ws.filter(s => s.kg === top);
-  const minReps = Math.min(...atTop.map(s => s.reps));
-  if (rmax != null && atTop.every(s => s.reps >= rmax)) return { kg: top + step, reps: rmin != null ? rmin : rmax, up: true };
-  return { kg: top, reps: rmax != null ? Math.min(rmax, minReps + 1) : minReps + 1, up: false };
+// The set from last time that lines up with sets[i]: warm-ups pair with warm-ups and working sets with working sets, by order.
+// k = index among working sets (null for a warm-up), used to tell sets within the plan from extra ones.
+function prevSetFor(prevSets, sets, i) {
+  const warm = s => s.type === 'w', isW = warm(sets[i]);
+  const k = sets.slice(0, i).filter(s => warm(s) === isW).length;
+  const set = (prevSets || []).filter(s => warm(s) === isW)[k] || null;
+  return { set, k: isW ? null : k };
 }
-// Which plan day comes next: the one after the day of the newest finished workout from this plan.
-function nextPlanDay(st, plan) {
-  if (!plan.days.length) return null;
-  const last = liveWorkouts(st).filter(w => w.planId === plan.id && w.endedAt).sort(workoutOrder)[0];
-  if (!last) return plan.days[0];
-  const i = plan.days.findIndex(d => d.id === last.dayId);
-  return plan.days[(i + 1) % plan.days.length];
+// Exercises that differ between a finished workout and its plan (order and set counts are ignored, so are skipped optional ones).
+function planDiff(plan, w) {
+  const done = w.items.filter(it => workSets(it.sets).length).map(it => it.ex);
+  const inPlan = plan.items.map(i => i.ex);
+  return { added: done.filter((ex, i) => !inPlan.includes(ex) && done.indexOf(ex) === i), missing: plan.items.filter(i => !i.optional && !done.includes(i.ex)).map(i => i.ex) };
+}
+// Plan items rebuilt from a workout: plan settings kept for exercises already in the plan, new ones taken from the workout,
+// skipped optional exercises kept at the end, skipped required ones dropped.
+function planItemsFromWorkout(plan, w) {
+  const out = [], seen = new Set();
+  for (const it of w.items) {
+    const ws = workSets(it.sets);
+    if (!ws.length || seen.has(it.ex)) continue;
+    seen.add(it.ex);
+    const cur = plan && plan.items.find(i => i.ex === it.ex);
+    if (cur) { out.push({ ...cur }); continue; }
+    const reps = ws.map(s => s.reps).filter(r => r > 0);
+    out.push(normPlanItem({ ex: it.ex, sets: ws.length, rmin: reps.length ? Math.min(...reps) : null, rmax: reps.length ? Math.max(...reps) : null, rest: it.rest }));
+  }
+  if (plan) for (const i of plan.items) if (i.optional && !seen.has(i.ex)) out.push({ ...i });
+  return out;
 }
 // Personal records set in workout w (compared with everything before it): [{ ex, kind, value }]
 function workoutRecords(st, w, exType) {
@@ -3247,6 +3312,8 @@ function applyDriveLink(text) {
 function handleShareHash() {
   const d = /[#&]drive=([^&]+)/.exec(location.hash);
   if (d) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } applyDriveLink(d[1]); return; }
+  const pl = /[#&]plan=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (pl) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } openPlanCode(pl[1]); return; }
   const m = /[#&]share=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
@@ -3531,22 +3598,24 @@ function prevSession(w, exId) {   // the newest earlier session of this exercise
   if (!prevMemo.has(key)) prevMemo.set(key, exerciseSessions(state, exId, w.id).filter(s => s.date < w.date || (s.date === w.date && (s.w.startedAt || 0) < (w.startedAt || Infinity)))[0] || null);
   return prevMemo.get(key);
 }
+// target = plan item ({ sets, rmin, rmax, kg, optional }) or null. From a plan: last time's warm-ups + the plan's number of
+// working sets (extra sets done last time are not carried over). Without a plan: the same set pattern as last time.
 function newItem(exId, target, rest) {
   const ex = exById(exId), prev = exerciseSessions(state, exId, null)[0];
-  const types = !target && prev ? prev.sets.map(s => s.type) : null;
-  const n = target ? target.sets : types ? types.length : ex.type === 'c' ? 1 : 3;
-  const sets = []; for (let i = 0; i < n; i++) sets.push(normSet({ type: types ? types[i] : 'n' }));
-  return { id: uuid(), ex: exId, rest: rest != null ? rest : prev && prev.item.rest != null ? prev.item.rest : null, target: target ? normTarget(target) : null, sets };
+  let types;
+  if (target) { const warm = prev ? prev.sets.filter(s => s.type === 'w').length : 0; types = Array(warm).fill('w').concat(Array(normTarget(target).sets).fill('n')); }
+  else types = prev ? prev.sets.map(s => s.type) : Array(ex.type === 'c' ? 1 : 3).fill('n');
+  return { id: uuid(), ex: exId, rest: rest != null ? rest : prev && prev.item.rest != null ? prev.item.rest : null, target: target ? normTarget(target) : null,
+    optional: !!(target && target.optional), sets: types.map(type => normSet({ type })) };
 }
-// Hint shown in an empty set (and used when it is ticked): the previous done set of this exercise in this workout,
-// else the progression suggestion (plan with a rep range), else the same set last time, else the plan's rep target.
+// Hint shown in an empty set (and used when it is ticked): the previous done set of the same kind in this workout,
+// else the matching set last time, else the plan's start weight / rep target. The app never raises the weight by itself.
 function setHint(w, it, i) {
-  const ex = exById(it.ex), s = it.sets[i];
-  for (let j = i - 1; j >= 0; j--) { const o = it.sets[j]; if (o.done && o.type === s.type) return { kg: o.kg, reps: o.reps, sec: o.sec, km: o.km }; }
+  const s = it.sets[i];
+  for (let j = i - 1; j >= 0; j--) { const o = it.sets[j]; if (o.done && (o.type === 'w') === (s.type === 'w')) return { kg: o.kg, reps: o.reps, sec: o.sec, km: o.km }; }
   const prev = prevSession(w, it.ex);
-  if (prev && ex.type === 'wr' && it.target && s.type !== 'w') { const sg = suggestNext(prev.sets, it.target.rmin, it.target.rmax, fitPref('step')); if (sg) return { kg: sg.kg, reps: sg.reps, up: sg.up }; }
-  if (prev) { const ps = prev.sets[i] || prev.sets[prev.sets.length - 1]; return { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km }; }
-  if (it.target && it.target.rmin != null) return { kg: null, reps: it.target.rmin };
+  if (prev) { const ps = prevSetFor(prev.sets, it.sets, i).set || (s.type === 'w' ? null : workSets(prev.sets).slice(-1)[0]); if (ps) return { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km }; }
+  if (it.target && s.type !== 'w' && (it.target.kg != null || it.target.rmin != null)) return { kg: it.target.kg, reps: it.target.rmin };
   return null;
 }
 const restFor = it => it.rest != null ? it.rest : exById(it.ex).type === 'c' ? 0 : fitPref('rest');
@@ -3559,10 +3628,10 @@ function startWorkout(opts) {
   commit(); scrollTop();
   return w;
 }
-function startPlanDay(planId, dayId) {
-  const p = livePlans().find(x => x.id === planId), d = p && p.days.find(x => x.id === dayId);
-  if (!d) return;
-  startWorkout({ name: p.name + ' · ' + d.name, planId: p.id, dayId: d.id, items: d.items.map(i => newItem(i.ex, { sets: i.sets, rmin: i.rmin, rmax: i.rmax }, i.rest)) });
+function startPlan(planId) {
+  const p = livePlans().find(x => x.id === planId);
+  if (!p || !p.items.length) return;
+  startWorkout({ name: p.name, planId: p.id, items: p.items.map(i => newItem(i.ex, i, i.rest)) });
 }
 function findItem(id) { const w = curWorkout(); const it = w && w.items.find(x => x.id === id); return it ? { w, it } : null; }
 const SET_FIELDS = { wr: ['kg', 'reps'], r: ['kg', 'reps'], t: ['sec'], c: ['sec', 'km'] };
@@ -3695,8 +3764,8 @@ function confirmPicker() {
   const xp = ui.xp; if (!xp || !xp.sel.length) return;
   closeDialog($('dlg-expick'));
   if (xp.target === 'plan') {
-    const d = ui.planDraft && ui.planDraft.days[xp.day]; if (!d) return;
-    for (const id of xp.sel) d.items.push({ ex: id, sets: exById(id).type === 'c' ? 1 : 3, reps: exById(id).type === 'wr' ? '8–12' : '', rest: null });
+    const d = ui.planDraft; if (!d) return;
+    for (const id of xp.sel) d.items.push({ ex: id, sets: exById(id).type === 'c' ? 1 : 3, reps: exById(id).type === 'wr' ? '8–12' : '', kg: '', rest: null, optional: false });
     renderPlans();
   } else {
     let w = curWorkout();
@@ -3773,6 +3842,11 @@ function renderWorkout() {
   const sm = ui.wkSummary && ui.wkSummary.id === w.id ? ui.wkSummary : null;
   if (sm) h += '<div class="wk-done"><b class="big">Trening zakończony</b><span>' + fmtDur(st.dur) + ' · ' + st.exercises + ' ćw. · ' + plSerie(st.sets) + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
     (sm.recs.length ? sm.recs.map(r => '<span class="pr">★ Rekord: ' + esc(exById(r.ex).name) + ' · ' + (r.kind === '1RM' ? 'szac. 1RM ' + fmtW(Math.round(r.value * 10) / 10) + ' kg' : r.kind === 'kg' ? 'ciężar ' + fmtW(r.value) + ' kg' : r.kind === 'reps' ? r.value + ' powt.' : r.kind === 'sec' ? fmtSec(r.value) : fmt(r.value, 2) + ' km') + '</span>').join('') : '') + '</div>';
+  const pd = sm && sm.diff, dplan = pd && livePlans().find(p => p.id === pd.planId);
+  if (dplan) h += '<div class="wk-diff"><b>Ćwiczenia różnią się od planu „' + esc(dplan.name) + '”</b>' +
+    (pd.added.length ? '<span class="add">+ dodane: ' + esc(pd.added.map(x => exById(x).name).join(', ')) + '</span>' : '') +
+    (pd.missing.length ? '<span class="miss">− pominięte: ' + esc(pd.missing.map(x => exById(x).name).join(', ')) + '</span>' : '') +
+    '<div class="row"><button type="button" class="btn sm primary" data-action="plan-apply">Zaktualizuj plan</button><button type="button" class="btn sm" data-action="plan-fork">Utwórz nowy plan</button><button type="button" class="btn sm ghost" data-action="plan-keep">Zostaw plan</button></div></div>';
   const plan = w.planId && livePlans().find(p => p.id === w.planId);
   h += '<div class="wk-head">' +
     '<input type="text" class="wk-name" data-wk="name" value="' + esc(w.name) + '" maxlength="80" aria-label="Nazwa treningu" placeholder="Trening">' +
@@ -3792,26 +3866,34 @@ function renderWorkout() {
   el.innerHTML = h;
 }
 function itemHTML(w, it, ix) {
-  const ex = exById(it.ex), prev = prevSession(w, it.ex), type = ex.type;
-  const sg = prev && type === 'wr' && it.target ? suggestNext(prev.sets, it.target.rmin, it.target.rmax, fitPref('step')) : null;
+  const ex = exById(it.ex), prev = prevSession(w, it.ex), type = ex.type, planN = it.target ? it.target.sets : null;
   const cols = type === 'wr' ? ['kg', 'Powt.'] : type === 'r' ? ['+kg', 'Powt.'] : type === 't' ? ['Czas'] : ['min', 'km'];
   const cls = type === 't' ? ' timeonly' : type === 'c' ? ' cardio' : '';
-  let h = '<div class="wx" data-item="' + it.id + '"><div class="wx-head"><button type="button" class="wx-name" data-action="ex-info" data-ex="' + esc(it.ex) + '">' + esc(ex.name) + '</button>' +
+  const untouched = it.optional && !it.sets.some(s => s.done);
+  let h = '<div class="wx' + (untouched ? ' opt' : '') + '" data-item="' + it.id + '"><div class="wx-head"><button type="button" class="wx-name" data-action="ex-info" data-ex="' + esc(it.ex) + '">' + esc(ex.name) + '</button>' +
     '<div class="wx-tools">' + (ix > 0 ? '<button type="button" class="ico" data-action="it-up" data-item="' + it.id + '" aria-label="Przesuń wyżej">↑</button>' : '') +
     '<button type="button" class="ico danger" data-action="it-del" data-item="' + it.id + '" data-arm-label="Usunąć?" aria-label="Usuń ćwiczenie">' + ICONS.del + '</button></div>' +
-    '<div class="wx-sub">' + (it.target ? '<span>cel ' + targetText(it.target) + '</span>' : '') + (sg && sg.up ? '<span class="up">↑ ' + fmtW(sg.kg) + ' kg</span>' : '') +
+    '<div class="wx-sub">' + (it.optional ? '<span class="tag opt-tag">opcjonalne</span>' : '') + (it.target ? '<span>plan ' + targetText(it.target) + (it.target.kg != null ? ' · ' + fmtW(it.target.kg) + ' kg' : '') + '</span>' : '') +
     (prev ? '<span>ostatnio ' + shortDate(prev.date) + '</span>' : '<span>pierwszy raz</span>') + '</div></div>' +
     '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span></div>';
   let n = 0;
+  const pvText = (ps, k) => esc(setText(ps, type)) + (planN != null && k != null && k >= planN ? ' <i class="xtra" title="Ostatnio ponad plan">+</i>' : '');
   it.sets.forEach((s, i) => {
     if (s.type !== 'w') n++;
-    const hint = s.done ? null : setHint(w, it, i), ps = prev && prev.sets[i];
+    const hint = s.done ? null : setHint(w, it, i), m = prev ? prevSetFor(prev.sets, it.sets, i) : { set: null, k: null }, ps = m.set;
+    const over = planN != null && s.type !== 'w' && n > planN;
     const cell = (k, f) => { const v = s[k] != null ? s[k] : null, hv = hint && hint[k] != null ? hint[k] : null; const show = v != null ? v : hv; return '<button type="button" class="vl' + (v == null ? ' ph' : '') + '" data-action="set-open" data-item="' + it.id + '" data-si="' + i + '" data-f="' + f + '">' + (show == null ? '–' : esc(k === 'sec' ? (type === 'c' ? fmt(show / 60, show % 60 ? 1 : 0) : fmtSec(show)) : k === 'kg' ? (type === 'r' && !show ? '–' : fmtW(show)) : k === 'km' ? fmt(show, show % 1 ? 2 : 0) : fmt(show))) + '</button>'; };
     const cells = type === 'wr' ? cell('kg', 'ds-kg') + cell('reps', 'ds-reps') : type === 'r' ? cell('kg', 'ds-kg') + cell('reps', 'ds-reps') : type === 't' ? cell('sec', 'ds-sec') : cell('sec', 'ds-min') + cell('km', 'ds-km');
-    h += '<div class="ws row' + cls + (s.done ? ' done' : '') + '"><button type="button" class="sn ' + s.type + '" data-action="set-type" data-item="' + it.id + '" data-si="' + i + '" title="' + SET_TYPE_L[s.type] + ' (zmień)" aria-label="Seria ' + (i + 1) + ': ' + SET_TYPE_L[s.type] + '. Zmień rodzaj">' + (s.type === 'w' ? 'R' : s.type === 'd' ? 'D' : s.type === 'f' ? 'U' : n) + '</button>' +
-      '<button type="button" class="pv" data-action="set-prev" data-item="' + it.id + '" data-si="' + i + '"' + (ps ? ' title="Wpisz jak ostatnio"' : ' tabindex="-1"') + '>' + (ps ? esc(setText(ps, type)) : '—') + '</button>' + cells +
+    h += '<div class="ws row' + cls + (s.done ? ' done' : '') + (over ? ' over' : '') + '"><button type="button" class="sn ' + s.type + '" data-action="set-type" data-item="' + it.id + '" data-si="' + i + '" title="' + SET_TYPE_L[s.type] + (over ? ', ponad plan' : '') + ' (zmień)" aria-label="Seria ' + (i + 1) + ': ' + SET_TYPE_L[s.type] + '. Zmień rodzaj">' + (s.type === 'w' ? 'R' : s.type === 'd' ? 'D' : s.type === 'f' ? 'U' : n) + '</button>' +
+      '<button type="button" class="pv" data-action="set-prev" data-item="' + it.id + '" data-si="' + i + '"' + (ps ? ' title="Wpisz jak ostatnio"' : ' tabindex="-1"') + '>' + (ps ? pvText(ps, m.k) : '—') + '</button>' + cells +
       '<button type="button" class="ck" data-action="set-tick" data-item="' + it.id + '" data-si="' + i + '" aria-pressed="' + s.done + '" aria-label="Seria ' + (i + 1) + ' zrobiona">✓</button></div>';
   });
+  // Working sets done last time beyond this list (from a plan: sets above the plan) as faint rows that can be added.
+  if (prev) {
+    const pw = workSets(prev.sets), have = it.sets.filter(s => s.type !== 'w').length;
+    for (let k = have; k < pw.length; k++) h += '<div class="ws row ghost' + cls + '"><span class="sn"></span><span class="pv">' + pvText(pw[k], k) + '</span><span class="gh-l">' + (planN != null && k >= planN ? 'ostatnio ponad plan' : 'ostatnio') + '</span>' +
+      '<button type="button" class="ck add" data-action="set-add" data-item="' + it.id + '" aria-label="Dodaj serię">+</button></div>';
+  }
   h += '<div class="wx-foot"><button type="button" class="lnk" data-action="set-add" data-item="' + it.id + '">+ Seria</button>' +
     '<label>Przerwa <select data-wk="rest" data-item="' + it.id + '">' + REST_OPTS.map(o => '<option value="' + o + '"' + (restFor(it) === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('') + '</select></label></div></div>';
   return h;
@@ -3820,61 +3902,55 @@ function startHTML() {
   let h = '<div class="wk-start"><button type="button" class="btn primary big add-big" data-action="wk-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Pusty trening<small>ćwiczenia dodajesz na bieżąco</small></span></button></div>';
   const plans = livePlans();
   h += '<h3 class="eyebrow" style="margin:0">Trening z planu</h3>';
-  if (!plans.length) h += '<div class="empty">Nie masz jeszcze planów. <button type="button" class="btn sm" data-action="plan-new-go">+ Utwórz plan</button></div>';
-  for (const p of plans) h += planCardHTML(p, true);
+  if (!plans.length) h += '<div class="empty">Nie masz jeszcze żadnych planów. <button type="button" class="btn sm" data-action="plan-new">+ Utwórz plan</button></div>';
+  else h += '<div class="plan-list">' + plans.map(p => planCardHTML(p, true)).join('') + '</div>';
   const last = liveWorkouts(state).filter(w => w.endedAt).sort(workoutOrder)[0];
   if (last) {
     const st = workoutStats(last);
-    h += '<div class="wk-last panel"><div class="eyebrow">Ostatni trening · ' + dayTitle(last.date) + '</div><b>' + esc(last.name) + '</b><span class="muted">' + fmtDur(st.dur) + ' · ' + st.exercises + ' ćw. · ' + plSerie(st.sets) + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
+    h += '<div class="wk-last"><div class="eyebrow">Ostatni trening · ' + dayTitle(last.date) + '</div><b>' + esc(last.name) + '</b><span class="muted">' + fmtDur(st.dur) + ' · ' + st.exercises + ' ćw. · ' + plSerie(st.sets) + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
       '<div class="row"><button type="button" class="btn sm" data-action="wl-open" data-id="' + last.id + '">Zobacz</button><button type="button" class="btn sm" data-action="wk-repeat" data-id="' + last.id + '">Powtórz</button></div></div>';
   }
   return h;
 }
 
-/* Plans */
+/* Plans: one training day each */
 const livePlans = () => (state.plans || []).filter(p => !p.deleted).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+const planItemText = i => exById(i.ex).name + ' ' + i.sets + '×' + (repsText(i.rmin, i.rmax) || '') + (i.kg != null ? ' ' + fmtW(i.kg) + ' kg' : '') + (i.optional ? ' (opc.)' : '');
 function planCardHTML(p, startOnly) {
-  const nd = nextPlanDay(state, p);
-  return '<div class="plan-card"><h3>' + esc(p.name || 'Plan') + '</h3><div class="pc-days">' +
-    (p.days.length ? p.days.map(d => '<div class="pc-day' + (nd && nd.id === d.id ? ' next' : '') + '"><span class="pd-n">' + esc(d.name) + (nd && nd.id === d.id && p.days.length > 1 ? '<span class="tag">następny</span>' : '') + '</span>' +
-      '<button type="button" class="btn sm' + (nd && nd.id === d.id ? ' primary' : '') + '" data-action="plan-start" data-plan="' + p.id + '" data-day="' + d.id + '"' + (d.items.length ? '' : ' disabled') + '>Start</button>' +
-      '<span class="pd-x">' + (d.items.length ? esc(d.items.map(i => exById(i.ex).name + ' ' + i.sets + '×' + (repsText(i.rmin, i.rmax) || '')).join(' · ')) : 'brak ćwiczeń') + '</span></div>').join('') : '<div class="muted small">Brak dni treningowych.</div>') +
-    '</div>' + (startOnly ? '' : '<div class="row"><button type="button" class="btn sm" data-action="plan-edit" data-plan="' + p.id + '">Edytuj</button><button type="button" class="btn sm ghost" data-action="plan-dup" data-plan="' + p.id + '">Duplikuj</button></div>') + '</div>';
+  return '<div class="plan-card"><div class="pc-top"><h3>' + esc(p.name || 'Plan') + '</h3>' +
+    '<button type="button" class="btn sm' + (startOnly ? ' primary' : '') + '" data-action="plan-start" data-plan="' + p.id + '"' + (p.items.length ? '' : ' disabled') + '>Start</button></div>' +
+    '<div class="pc-x">' + (p.items.length ? esc(p.items.map(planItemText).join(' · ')) : 'brak ćwiczeń') + '</div>' +
+    (startOnly ? '' : '<div class="pc-act"><button type="button" class="lnk" data-action="plan-edit" data-plan="' + p.id + '">Edytuj</button><button type="button" class="lnk" data-action="plan-share" data-plan="' + p.id + '">Udostępnij</button><button type="button" class="lnk" data-action="plan-dup" data-plan="' + p.id + '">Duplikuj</button></div>') + '</div>';
 }
 function renderPlans() {
   const d = ui.planDraft;
   $('plan-editor').hidden = !d; $('plans-content').hidden = !!d; $('plans-head').hidden = !!d;
   if (d) { renderPlanEditor(); return; }
   const plans = livePlans();
-  $('plans-content').innerHTML = plans.length ? plans.map(p => planCardHTML(p, false)).join('') :
-    '<div class="empty">Plan to zestaw dni treningowych (np. Góra / Dół albo Push / Pull / Nogi) z ćwiczeniami, liczbą serii, zakresem powtórzeń i przerwą. Potem w zakładce Trening wybierasz dzień, a aplikacja podpowiada ciężary z poprzedniego razu.</div>';
+  $('plans-content').innerHTML = plans.length ? '<div class="plan-list">' + plans.map(p => planCardHTML(p, false)).join('') + '</div>' : '<div class="empty">Nie masz jeszcze żadnych planów.</div>';
 }
-const dayLetter = i => 'Dzień ' + String.fromCharCode(65 + (i % 26));
+const draftItem = i => ({ ex: i.ex, sets: i.sets, reps: repsText(i.rmin, i.rmax), kg: i.kg != null ? String(i.kg).replace('.', ',') : '', rest: i.rest, optional: !!i.optional });
 function openPlanEditor(p) {
-  ui.planDraft = p ? { id: p.id, name: p.name, days: p.days.map(d => ({ id: d.id, name: d.name, items: d.items.map(i => ({ ex: i.ex, sets: i.sets, reps: repsText(i.rmin, i.rmax), rest: i.rest })) })) }
-    : { id: null, name: '', days: [{ id: uuid(), name: dayLetter(0), items: [] }] };
+  ui.planDraft = p ? { id: p.id, name: p.name, items: p.items.map(draftItem) } : { id: null, name: '', items: [] };
   ui.view = 'plans'; ui.mode = 'fit'; render(); scrollTop();
 }
 function renderPlanEditor() {
   const d = ui.planDraft;
   let h = '<div class="eyebrow">' + (d.id ? 'Edycja planu' : 'Nowy plan') + '</div>' +
-    '<label class="f">Nazwa planu<input type="text" data-pd="name" value="' + esc(d.name) + '" maxlength="80" placeholder="np. Góra / Dół, 4× w tygodniu" autocomplete="off"></label>';
-  d.days.forEach((day, di) => {
-    h += '<div class="pe-day"><div class="pe-day-head"><input type="text" data-pd="dname" data-d="' + di + '" value="' + esc(day.name) + '" maxlength="60" aria-label="Nazwa dnia" autocomplete="off">' +
-      (di > 0 ? '<button type="button" class="ico" data-action="pe-day-up" data-d="' + di + '" aria-label="Przesuń dzień wyżej">↑</button>' : '') +
-      (d.days.length > 1 ? '<button type="button" class="ico" data-action="pe-day-del" data-d="' + di + '" data-arm-label="Usunąć dzień?" aria-label="Usuń dzień">✕</button>' : '') + '</div>';
-    day.items.forEach((it, ii) => {
-      const ex = exById(it.ex), noReps = ex.type === 't' || ex.type === 'c';
-      h += '<div class="pe-item"><div class="nm"><span>' + esc(ex.name) + '</span><span class="mv">' + (ii > 0 ? '<button type="button" data-action="pe-up" data-d="' + di + '" data-i="' + ii + '" aria-label="Wyżej">↑</button>' : '') +
-        '<button type="button" data-action="pe-del" data-d="' + di + '" data-i="' + ii + '" data-arm-label="Usunąć?" aria-label="Usuń">✕</button></span></div>' +
-        '<label class="rest">Przerwa<select data-pd="rest" data-d="' + di + '" data-i="' + ii + '"><option value="">domyślna</option>' + REST_OPTS.map(o => '<option value="' + o + '"' + (it.rest === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('') + '</select></label>' +
-        '<label>Serie<input type="text" inputmode="numeric" data-pd="sets" data-d="' + di + '" data-i="' + ii + '" value="' + it.sets + '" autocomplete="off"></label>' +
-        (noReps ? '<span></span>' : '<label>Powt.<input type="text" inputmode="text" data-pd="reps" data-d="' + di + '" data-i="' + ii + '" value="' + esc(it.reps) + '" placeholder="8–12" autocomplete="off"></label>') + '</div>';
-    });
-    h += '<button type="button" class="btn sm ghost" data-action="pe-ex-add" data-d="' + di + '">+ Dodaj ćwiczenia</button></div>';
+    '<label class="f">Nazwa planu<input type="text" data-pd="name" value="' + esc(d.name) + '" maxlength="80" placeholder="np. Góra, Push, FBW A" autocomplete="off"></label><div class="pe-list">';
+  d.items.forEach((it, ii) => {
+    const ex = exById(it.ex), noReps = ex.type === 't' || ex.type === 'c', noKg = ex.type !== 'wr' && ex.type !== 'r';
+    h += '<div class="pe-item' + (it.optional ? ' is-opt' : '') + '"><div class="nm"><span>' + esc(ex.name) + '</span><span class="mv">' +
+      (ii > 0 ? '<button type="button" data-action="pe-up" data-i="' + ii + '" aria-label="Wyżej">↑</button>' : '') +
+      '<button type="button" data-action="pe-del" data-i="' + ii + '" data-arm-label="Usunąć?" aria-label="Usuń">✕</button></span></div>' +
+      '<label>Serie<input type="text" inputmode="numeric" data-pd="sets" data-i="' + ii + '" value="' + esc(it.sets) + '" autocomplete="off"></label>' +
+      (noReps ? '<span></span>' : '<label>Powt.<input type="text" data-pd="reps" data-i="' + ii + '" value="' + esc(it.reps) + '" placeholder="8–12" autocomplete="off"></label>') +
+      (noKg ? '<span></span>' : '<label>' + (ex.type === 'r' ? '+kg' : 'kg') + '<input type="text" inputmode="decimal" data-pd="kg" data-i="' + ii + '" value="' + esc(it.kg) + '" placeholder="—" autocomplete="off"></label>') +
+      '<label>Przerwa<select data-pd="rest" data-i="' + ii + '"><option value="">domyślna</option>' + REST_OPTS.map(o => '<option value="' + o + '"' + (it.rest === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('') + '</select></label>' +
+      '<label class="opt"><input type="checkbox" data-pd="optional" data-i="' + ii + '"' + (it.optional ? ' checked' : '') + '> opcjonalne</label></div>';
   });
-  h += '<button type="button" class="btn sm" data-action="pe-day-add">+ Dzień treningowy</button>' +
-    '<div class="muted small">Powtórzenia jako zakres (np. 8–12) albo jedna liczba. Gdy w każdej serii zrobisz górną granicę zakresu, przy następnym treningu aplikacja zaproponuje większy ciężar.</div>' +
+  if (!d.items.length) h += '<div class="muted small pe-empty">Brak ćwiczeń.</div>';
+  h += '</div><button type="button" class="btn sm" data-action="pe-ex-add">+ Dodaj ćwiczenia</button>' +
     '<div id="pe-msg" class="msg err"></div>' +
     '<div class="de-actions">' + (d.id ? '<button type="button" class="btn danger sm" data-action="plan-delete" data-arm-label="Usunąć plan?">Usuń</button>' : '') +
     '<button type="button" class="btn ghost sm" data-action="plan-cancel">Anuluj</button><button type="button" class="btn primary sm" data-action="plan-save">Zapisz plan</button></div>';
@@ -3882,22 +3958,84 @@ function renderPlanEditor() {
 }
 function savePlanDraft() {
   const d = ui.planDraft; if (!d) return;
-  for (const day of d.days) for (const it of day.items) { const ex = exById(it.ex); if (ex.type === 'wr' || ex.type === 'r') { const r = parseReps(it.reps); if (it.reps && String(it.reps).trim() && r.rmin == null) { $('pe-msg').textContent = 'Niepoprawne powtórzenia: „' + it.reps + '” (' + ex.name + '). Wpisz np. 8–12 albo 10.'; return; } } }
-  const now = Date.now();
-  const days = d.days.map((day, i) => ({ id: day.id, name: day.name.trim() || dayLetter(i), items: day.items.map(it => { const r = parseReps(it.reps); return { ex: it.ex, sets: Math.max(1, Math.min(20, Math.round(num(it.sets, 3)) || 1)), rmin: r.rmin, rmax: r.rmax, rest: it.rest }; }) }));
-  const name = d.name.trim() || 'Plan treningowy';
+  for (const it of d.items) {
+    const ex = exById(it.ex);
+    if ((ex.type === 'wr' || ex.type === 'r') && String(it.reps || '').trim() && parseReps(it.reps).rmin == null) { $('pe-msg').textContent = 'Niepoprawne powtórzenia: „' + it.reps + '” (' + ex.name + '). Wpisz np. 8–12 albo 10.'; return; }
+    if (String(it.kg || '').trim() && !(numOrNull(it.kg) >= 0)) { $('pe-msg').textContent = 'Niepoprawny ciężar: „' + it.kg + '” (' + ex.name + ').'; return; }
+  }
+  const now = Date.now(), name = d.name.trim() || 'Plan treningowy';
+  const items = d.items.map(it => { const r = parseReps(it.reps); return normPlanItem({ ex: it.ex, sets: Math.round(num(it.sets, 3)) || 1, rmin: r.rmin, rmax: r.rmax, kg: numOrNull(it.kg), rest: it.rest, optional: it.optional }); });
   const cur = d.id && state.plans.find(p => p.id === d.id);
-  if (cur) Object.assign(cur, normPlan({ ...cur, name, days }), { updatedAt: now });
-  else state.plans.push(normPlan({ id: uuid(), name, days, createdAt: now, updatedAt: now }));
+  if (cur) Object.assign(cur, normPlan({ ...cur, name, items }), { updatedAt: now });
+  else state.plans.push(normPlan({ id: uuid(), name, items, createdAt: now, updatedAt: now }));
   ui.planDraft = null; commit(); scrollTop(); flash('Zapisano plan.');
 }
 function workoutToPlan(w) {
-  const day = { id: uuid(), name: dayLetter(0), items: w.items.filter(it => it.sets.some(s => s.done)).map(it => {
-    const ws = workSets(it.sets), reps = ws.map(s => s.reps).filter(r => r > 0);
-    return { ex: it.ex, sets: Math.max(1, ws.length || it.sets.length), reps: reps.length ? repsText(Math.min(...reps), Math.max(...reps)) : '', rest: it.rest };
-  }) };
-  ui.planDraft = { id: null, name: w.name, days: [day] };
+  ui.planDraft = { id: null, name: w.name, items: planItemsFromWorkout(null, w).map(draftItem) };
   ui.view = 'plans'; render(); scrollTop();
+}
+function applyWorkoutToPlan(fork) {
+  const sm = ui.wkSummary, w = sm && liveWorkouts(state).find(x => x.id === sm.id), plan = sm && sm.diff && state.plans.find(p => p.id === sm.diff.planId);
+  if (!w || !plan) return;
+  const items = planItemsFromWorkout(plan, w), now = Date.now();
+  if (fork) {
+    const np = normPlan({ id: uuid(), name: plan.name + ' (nowy)', items, createdAt: now, updatedAt: now });
+    state.plans.push(np); w.planId = np.id; touchW(w);
+    flash('Utworzono plan „' + np.name + '”. Nazwę zmienisz w zakładce Plany.');
+  } else { plan.items = items; plan.updatedAt = now; flash('Zaktualizowano plan „' + plan.name + '”.'); }
+  sm.diff = null; commit();
+}
+/* Sharing a plan: <app>#plan=<code>. The link carries the plan (and definitions of custom exercises); whoever opens it can
+   adjust sets and weights before saving it as their own plan. */
+async function sharePlan(id) {
+  const p = livePlans().find(x => x.id === id); if (!p) return;
+  const code = await encodeShare({ v: 1, t: 'plan', n: p.name, i: p.items.map(i => { const ex = exById(i.ex); return [i.ex, i.sets, i.rmin, i.rmax, i.kg, i.rest, i.optional ? 1 : 0, ex.builtin ? null : [ex.name, ex.group, ex.equip, ex.type]]; }) });
+  const url = location.origin + location.pathname + '#plan=' + code;
+  if (navigator.share) { try { await navigator.share({ title: 'Plan treningowy · ' + p.name, text: p.name + ': ' + p.items.map(i => exById(i.ex).name).slice(0, 4).join(', ') + (p.items.length > 4 ? '…' : ''), url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); flash('Skopiowano link do planu. Wyślij go komuś.'); }
+  catch (e) { window.prompt('Skopiuj link do planu:', url); }
+}
+async function openPlanCode(code) {
+  try {
+    const bytes = unb64u(code.slice(1));
+    const text = code[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes);
+    const o = JSON.parse(text);
+    if (!o || o.v !== 1 || o.t !== 'plan' || !Array.isArray(o.i)) throw new Error('format');
+    const items = o.i.slice(0, 60).filter(r => Array.isArray(r) && typeof r[0] === 'string').map(r => {
+      const def = Array.isArray(r[7]) ? normExercise({ id: r[0], name: String(r[7][0] || '').slice(0, 100), group: r[7][1], equip: r[7][2], type: r[7][3] }) : null;
+      return { ex: r[0].slice(0, 80), def, sets: normTarget({ sets: r[1] }).sets, rmin: numOrNull(r[2]), rmax: numOrNull(r[3]), kg: numOrNull(r[4]), rest: numOrNull(r[5]), optional: !!r[6] };
+    }).filter(i => i.def || EX_BUILTIN_MAP.has(i.ex));
+    if (!items.length) throw new Error('empty');
+    ui.planImport = { name: String(o.n || 'Plan').slice(0, 80), items };
+    ui.mode = 'fit'; ui.view = 'plans'; render();
+    renderPlanImport(); openDialog($('dlg-planimp'));
+  } catch (e) { flash('Nieprawidłowy lub uszkodzony link do planu.'); }
+}
+function renderPlanImport() {
+  const pi = ui.planImport;
+  $('pi-name').value = pi.name;
+  $('pi-list').innerHTML = pi.items.map((it, i) => {
+    const ex = it.def || exById(it.ex), kgOk = ex.type === 'wr' || ex.type === 'r';
+    return '<div class="pi-row"><div class="nm"><span>' + esc(ex.name) + (it.optional ? ' <span class="tag opt-tag">opc.</span>' : '') + '</span><small>' + (repsText(it.rmin, it.rmax) ? repsText(it.rmin, it.rmax) + ' powt.' : exMeta(ex)) + '</small></div>' +
+      '<label>Serie<input type="text" inputmode="numeric" data-pi="sets" data-i="' + i + '" value="' + it.sets + '" autocomplete="off"></label>' +
+      (kgOk ? '<label>' + (ex.type === 'r' ? '+kg' : 'kg') + '<input type="text" inputmode="decimal" data-pi="kg" data-i="' + i + '" value="' + (it.kg != null ? String(it.kg).replace('.', ',') : '') + '" placeholder="—" autocomplete="off"></label>' : '<span></span>') + '</div>';
+  }).join('');
+}
+function savePlanImport(ev) {
+  ev.preventDefault();
+  const pi = ui.planImport; if (!pi) return;
+  const now = Date.now(), items = [];
+  for (const it of pi.items) {
+    let ex = it.ex;
+    if (it.def) {   // custom exercise: reuse one with the same name, else create it
+      const same = exList().find(x => fold(x.name) === fold(it.def.name));
+      if (same) ex = same.id;
+      else { ex = 'x:' + uuid(); state.exercises.push(normExercise({ ...it.def, id: ex, createdAt: now, updatedAt: now })); }
+    }
+    items.push(normPlanItem({ ...it, ex, sets: Math.round(num(it.sets, 3)) || 1 }));
+  }
+  state.plans.push(normPlan({ id: uuid(), name: $('pi-name').value.trim() || pi.name, items, createdAt: now, updatedAt: now }));
+  ui.planImport = null; closeDialog($('dlg-planimp')); commit(); flash('Dodano plan treningowy.');
 }
 
 /* Exercise library + analysis */
@@ -3931,7 +4069,7 @@ function openExInfo(id) {
   if (!sess.length) { $('xi-body').innerHTML = h + '<div class="empty">Brak zapisanych serii. Analiza pojawi się po pierwszym treningu z tym ćwiczeniem.</div>'; openDialog($('dlg-exinfo')); return; }
   const all = []; for (const s of sess) for (const x of s.sets) all.push({ s: x, date: s.date });
   const step = fitPref('step');
-  const last = sess[0], lastTarget = last.item.target;
+  const last = sess[0];
   if (type === 'wr') {
     let best = null; for (const a of all) if (a.s.type !== 'w' && (!best || e1rm(a.s.kg, a.s.reps) > e1rm(best.s.kg, best.s.reps))) best = a;
     if (!best) best = all[0];
@@ -3944,8 +4082,7 @@ function openExInfo(id) {
       '<div><span>Największy ciężar</span><b>' + fmtW(heavy.s.kg || 0) + ' kg</b><small>× ' + (heavy.s.reps || 0) + ' · ' + shortDate(heavy.date) + '</small></div>' +
       '<div><span>Najwięcej powtórzeń</span><b>' + (mostReps.s.reps || 0) + '</b><small>przy ' + fmtW(mostReps.s.kg || 0) + ' kg · ' + shortDate(mostReps.date) + '</small></div>' +
       '<div><span>Objętość w treningu</span><b>' + fmt(vol.v) + ' kg</b><small>' + (vol.date ? shortDate(vol.date) : '') + '</small></div></div>';
-    const sg = suggestNext(last.sets, lastTarget ? lastTarget.rmin : null, lastTarget ? lastTarget.rmax : null, step);
-    if (sg) h += '<div class="xi-sug"><b>Następnym razem:</b> ' + fmtW(sg.kg) + ' kg × ' + sg.reps + (sg.up ? ' <span class="muted">(ostatnio wszystkie serie w górnej granicy zakresu, więc +' + fmtW(step) + ' kg)</span>' : ' <span class="muted">(ten sam ciężar, o 1 powtórzenie więcej niż najsłabsza seria ostatnio)</span>') + '</div>';
+    h += '<div class="xi-sug"><b>Ostatnio (' + shortDate(last.date) + '):</b> ' + esc(last.sets.map(x => setText(x, type)).join(', ')) + '</div>';
     // Estimates from the best e1RM of the last 8 weeks (fallback: all time); compared with what you actually lifted for at least that many reps.
     const since = addDays(todayKey(), -56), recent = all.filter(a => a.date >= since && a.s.type !== 'w');
     const base = recent.length ? Math.max(...recent.map(a => e1rm(a.s.kg, a.s.reps))) : oneRm;
@@ -4047,7 +4184,7 @@ function fitAction(a, t) {
     }
     case 'wk-empty': startWorkout({}); return true;
     case 'wk-add-ex': openPicker('workout'); return true;
-    case 'plan-start': startPlanDay(t.dataset.plan, t.dataset.day); return true;
+    case 'plan-start': startPlan(t.dataset.plan); return true;
     case 'xp-filter': { const k = t.dataset.k; ui.xp[k] = ui.xp[k] === t.dataset.v ? '' : t.dataset.v; if (k === 'group' && ui.xp.equip && !exList().some(x => x.group === ui.xp.group && x.equip === ui.xp.equip) && ui.xp.group) ui.xp.equip = ''; renderPicker(); return true; }
     case 'xl-filter': { const k = t.dataset.k; ui.lib[k] = ui.lib[k] === t.dataset.v ? '' : t.dataset.v; if (k === 'group' && ui.lib.equip && ui.lib.group && !exList().some(x => x.group === ui.lib.group && x.equip === ui.lib.equip)) ui.lib.equip = ''; renderExLib(); return true; }
     case 'xp-toggle': { const s = ui.xp.sel, id = t.dataset.ex, i = s.indexOf(id); if (i >= 0) s.splice(i, 1); else s.push(id); const sc = $('xp-list').scrollTop; renderPicker(); $('xp-list').scrollTop = sc; return true; }
@@ -4072,36 +4209,38 @@ function fitAction(a, t) {
       const w = curWorkout(); if (!w) return true;
       const st = workoutStats(w);
       if (!st.sets) { if (armed(t)) { w.deleted = true; touchW(w); Rest.stop(); commit(); flash('Usunięto pusty trening.'); } return true; }
+      w.items = w.items.filter(it => !(it.optional && !it.sets.some(s => s.done)));   // skipped optional exercises: drop quietly
       const undone = w.items.reduce((n, it) => n + it.sets.filter(s => !s.done).length, 0);
       if (undone) { t.dataset.armLabel = 'Pominąć niezaznaczone serie (' + undone + ') i zakończyć?'; if (!armed(t)) return true; }
       for (const it of w.items) it.sets = it.sets.filter(s => s.done);
       w.items = w.items.filter(it => it.sets.length);
       w.endedAt = Date.now(); touchW(w);
-      ui.wkSummary = { id: w.id, recs: workoutRecords(state, w, id => exById(id).type) };
+      const plan = w.planId && livePlans().find(p => p.id === w.planId), diff = plan && planDiff(plan, w);
+      ui.wkSummary = { id: w.id, recs: workoutRecords(state, w, id => exById(id).type), diff: diff && (diff.added.length || diff.missing.length) ? { planId: plan.id, ...diff } : null };
       ui.wkId = w.id; Rest.stop(); commit(); scrollTop();
       return true;
     }
     case 'wk-discard': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } Rest.stop(); ui.wkId = null; commit(); flash('Trening usunięty.'); } return true;
     case 'wk-delete': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } ui.wkId = null; ui.view = 'wlog'; commit(); flash('Trening usunięty.'); } return true;
     case 'wk-back': ui.wkId = null; ui.wkSummary = null; ui.view = activeWorkout() ? 'workout' : 'wlog'; render(); scrollTop(); return true;
-    case 'wk-repeat': { const src = liveWorkouts(state).find(w => w.id === t.dataset.id); if (src) startWorkout({ name: src.name, planId: src.planId, dayId: src.dayId, items: src.items.map(it => newItem(it.ex, it.target, it.rest)) }); return true; }
+    case 'wk-repeat': { const src = liveWorkouts(state).find(w => w.id === t.dataset.id); if (src) startWorkout({ name: src.name, planId: src.planId, dayId: src.dayId, items: src.items.map(it => newItem(it.ex, it.target ? { ...it.target, optional: it.optional } : null, it.rest)) }); return true; }
     case 'wk-to-plan': { const w = liveWorkouts(state).find(x => x.id === t.dataset.id); if (w) workoutToPlan(w); return true; }
     case 'wl-open': ui.wkId = t.dataset.id; ui.wkSummary = null; ui.view = 'workout'; render(); scrollTop(); return true;
     case 'rest-add': Rest.add(+t.dataset.s); return true;
     case 'rest-skip': Rest.stop(); return true;
     case 'plan-new': openPlanEditor(null); return true;
-    case 'plan-new-go': openPlanEditor(null); return true;
     case 'plan-edit': { const p = livePlans().find(x => x.id === t.dataset.plan); if (p) openPlanEditor(p); return true; }
-    case 'plan-dup': { const p = livePlans().find(x => x.id === t.dataset.plan); if (p) { const now = Date.now(); state.plans.push(normPlan({ ...JSON.parse(JSON.stringify(p)), id: uuid(), name: p.name + ' (kopia)', days: p.days.map(d => ({ ...d, id: uuid() })), createdAt: now, updatedAt: now })); commit(); flash('Utworzono kopię planu.'); } return true; }
+    case 'plan-dup': { const p = livePlans().find(x => x.id === t.dataset.plan); if (p) { const now = Date.now(); state.plans.push(normPlan({ ...JSON.parse(JSON.stringify(p)), id: uuid(), name: p.name + ' (kopia)', createdAt: now, updatedAt: now })); commit(); flash('Utworzono kopię planu.'); } return true; }
+    case 'plan-share': sharePlan(t.dataset.plan); return true;
+    case 'plan-apply': applyWorkoutToPlan(false); return true;
+    case 'plan-fork': applyWorkoutToPlan(true); return true;
+    case 'plan-keep': if (ui.wkSummary) ui.wkSummary.diff = null; render(); return true;
     case 'plan-cancel': ui.planDraft = null; renderPlans(); scrollTop(); return true;
     case 'plan-save': savePlanDraft(); return true;
     case 'plan-delete': if (armed(t)) { const p = state.plans.find(x => x.id === ui.planDraft.id); if (p) { p.deleted = true; p.updatedAt = Date.now(); } ui.planDraft = null; commit(); flash('Usunięto plan.'); } return true;
-    case 'pe-day-add': ui.planDraft.days.push({ id: uuid(), name: dayLetter(ui.planDraft.days.length), items: [] }); renderPlanEditor(); return true;
-    case 'pe-day-del': if (armed(t)) { ui.planDraft.days.splice(+t.dataset.d, 1); renderPlanEditor(); } return true;
-    case 'pe-day-up': { const ds = ui.planDraft.days, i = +t.dataset.d; ds.splice(i - 1, 0, ds.splice(i, 1)[0]); renderPlanEditor(); return true; }
-    case 'pe-ex-add': openPicker('plan', { day: +t.dataset.d }); return true;
-    case 'pe-up': { const its = ui.planDraft.days[+t.dataset.d].items, i = +t.dataset.i; its.splice(i - 1, 0, its.splice(i, 1)[0]); renderPlanEditor(); return true; }
-    case 'pe-del': if (armed(t)) { ui.planDraft.days[+t.dataset.d].items.splice(+t.dataset.i, 1); renderPlanEditor(); } return true;
+    case 'pe-ex-add': openPicker('plan'); return true;
+    case 'pe-up': { const its = ui.planDraft.items, i = +t.dataset.i; its.splice(i - 1, 0, its.splice(i, 1)[0]); renderPlanEditor(); return true; }
+    case 'pe-del': if (armed(t)) { ui.planDraft.items.splice(+t.dataset.i, 1); renderPlanEditor(); } return true;
     case 'export-wcsv': download('caltrack-treningi-' + todayKey() + '.csv', workoutsCSV(state, id => exById(id).name), 'text/csv;charset=utf-8'); return true;
   }
   return false;
@@ -4112,22 +4251,23 @@ document.addEventListener('input', ev => {
   else if (ds.pd && ui.planDraft) {
     const d = ui.planDraft;
     if (ds.pd === 'name') d.name = el.value;
-    else if (ds.pd === 'dname') d.days[+ds.d].name = el.value;
-    else if (ds.pd === 'sets') d.days[+ds.d].items[+ds.i].sets = el.value;
-    else if (ds.pd === 'reps') d.days[+ds.d].items[+ds.i].reps = el.value;
+    else if (ds.pd === 'sets' || ds.pd === 'reps' || ds.pd === 'kg') d.items[+ds.i][ds.pd] = el.value;
   }
+  else if (ds.pi && ui.planImport) { const it = ui.planImport.items[+ds.i]; if (ds.pi === 'sets') it.sets = el.value; else it.kg = numOrNull(el.value); }
 });
 document.addEventListener('change', ev => {
   const el = ev.target, ds = el.dataset || {};
   if (ds.wk === 'rest') { const f = findItem(ds.item); if (f) { f.it.rest = +el.value; touchW(f.w); quietSave(); } }
   else if (ds.wk === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(el.value)) { const w = curWorkout(); if (w) { w.date = el.value; touchW(w); commit(); } }
-  else if (ds.pd === 'rest' && ui.planDraft) ui.planDraft.days[+ds.d].items[+ds.i].rest = el.value === '' ? null : +el.value;
+  else if (ds.pd === 'rest' && ui.planDraft) ui.planDraft.items[+ds.i].rest = el.value === '' ? null : +el.value;
+  else if (ds.pd === 'optional' && ui.planDraft) { ui.planDraft.items[+ds.i].optional = el.checked; el.closest('.pe-item').classList.toggle('is-opt', el.checked); }
   else if (ds.fitpref) prefSet('fit:' + ds.fitpref, el.value);
 });
 $('xp-search').addEventListener('input', () => { if (ui.xp) { ui.xp.q = $('xp-search').value; renderPicker(); $('xp-list').scrollTop = 0; } });
 $('xl-search').addEventListener('input', () => { ui.lib = ui.lib || { q: '', group: '', equip: '' }; ui.lib.q = $('xl-search').value; renderExLib(); });
 $('set-form').addEventListener('submit', ev => { ev.preventDefault(); saveSetDialog(true); });
 $('cex-form').addEventListener('submit', saveCex);
+$('pi-form').addEventListener('submit', savePlanImport);
 $('dlg-expick').addEventListener('close', () => { if (ui.xp && !$('dlg-cex').open) ui.xp = null; });
 setInterval(() => {   // live workout clock
   const el = $('wk-elapsed'), w = ui.view === 'workout' && !ui.wkId ? activeWorkout() : null;

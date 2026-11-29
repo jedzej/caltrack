@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, suggestNext, nextPlanDay, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
-const { e1rm, weightForReps, parseReps, suggestNext, nextPlanDay, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
+const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -211,34 +211,35 @@ test('linFit: slope and residual variance', () => {
 const set = (kg, reps, extra = {}) => ({ type: 'n', kg, reps, sec: null, km: null, done: true, ...extra });
 const wo = (id, date, items, extra = {}) => ({ id, date, name: 'T' + id, startedAt: Date.parse(date + 'T10:00:00'), endedAt: Date.parse(date + 'T11:00:00'), planId: null, dayId: null, items, createdAt: 1, updatedAt: 1, deleted: false, ...extra });
 test('training: workouts, plans and exercises survive normalize and merge; old states load', () => {
-  const a = normalizeState({ ...st([]), workouts: [wo('w1', '2026-11-20', [{ id: 'i', ex: 'e:przysiad', sets: [set(100, 5), { kg: '102,5', reps: '3', type: 'zly' }] }])], plans: [{ id: 'p', name: 'P', days: [{ id: 'd', name: 'A', items: [{ ex: 'e:ohp', sets: 4, rmin: 6, rmax: 8 }] }] }], exercises: [{ id: 'x:1', name: 'Moje', group: 'nope', type: 'r' }] });
+  const a = normalizeState({ ...st([]), workouts: [wo('w1', '2026-11-20', [{ id: 'i', ex: 'e:przysiad', sets: [set(100, 5), { kg: '102,5', reps: '3', type: 'zly' }] }])], plans: [{ id: 'p', name: 'P', items: [{ ex: 'e:ohp', sets: 4, rmin: 6, rmax: 8, kg: '40', optional: 1 }] }], exercises: [{ id: 'x:1', name: 'Moje', group: 'nope', type: 'r' }] });
   assert.equal(a.workouts[0].items[0].sets[1].kg, 102.5);
   assert.equal(a.workouts[0].items[0].sets[1].type, 'n');
-  assert.equal(a.plans[0].days[0].items[0].sets, 4);
+  assert.deepEqual(a.plans[0].items[0], { ex: 'e:ohp', sets: 4, rmin: 6, rmax: 8, kg: 40, rest: null, optional: true });
   assert.equal(a.exercises[0].group, 'klatka');
   const b = normalizeState({ ...st([]), workouts: [{ ...a.workouts[0], updatedAt: 9, deleted: true }] });
   const m = mergeStates(a, b);
   assert.equal(m.workouts[0].deleted, true); assert.equal(m.plans.length, 1); assert.equal(m.exercises.length, 1);
   assert.deepEqual(normalizeState(st([])).workouts, []);
 });
-test('training: e1RM, rep targets and the double-progression suggestion', () => {
+test('training: old multi-day plans are split into one plan per day', () => {
+  const s1 = normalizeState({ ...st([]), plans: [{ id: 'p', name: 'PPL', days: [{ id: 'a', name: 'Push', items: [{ ex: 'e:ohp', sets: 3 }] }, { id: 'b', name: 'Pull', items: [{ ex: 'e:martwy', sets: 2 }] }] }, { id: 'q', name: 'Solo', days: [{ id: 'x', name: 'A', items: [] }] }] });
+  assert.deepEqual(s1.plans.map(p => [p.id, p.name, p.items.length]), [['p', 'PPL · Push', 1], ['p:b', 'PPL · Pull', 1], ['q', 'Solo', 0]]);
+});
+test('training: e1RM and rep targets', () => {
   assert.equal(e1rm(100, 1), 100);
   assert.ok(Math.abs(e1rm(100, 10) - 133.333) < 0.01);
   assert.equal(e1rm(100, 20), e1rm(100, 12));   // capped
   assert.ok(Math.abs(weightForReps(e1rm(80, 8), 8) - 80) < 1e-9);
   assert.deepEqual(parseReps('8-12'), { rmin: 8, rmax: 12 }); assert.deepEqual(parseReps(' 12 – 8 '), { rmin: 8, rmax: 12 });
   assert.deepEqual(parseReps('10'), { rmin: 10, rmax: 10 }); assert.deepEqual(parseReps('abc'), { rmin: null, rmax: null });
-  assert.deepEqual(suggestNext([set(60, 12), set(60, 12), set(60, 12)], 8, 12, 2.5), { kg: 62.5, reps: 8, up: true });
-  assert.deepEqual(suggestNext([set(60, 12), set(60, 10), set(60, 9)], 8, 12, 2.5), { kg: 60, reps: 10, up: false });
-  assert.deepEqual(suggestNext([set(40, 10, { type: 'w' }), set(60, 7)], null, null, 2.5), { kg: 60, reps: 8, up: false });   // warm-ups ignored
-  assert.equal(suggestNext([set(60, 8, { done: false })], 8, 12, 2.5), null);
+  assert.deepEqual(parseReps(''), { rmin: null, rmax: null });
 });
-test('training: sessions, stats, best set, records, next plan day, CSV', () => {
+test('training: sessions, stats, best set, records, CSV', () => {
   const s0 = normalizeState({ ...st([]), workouts: [
     wo('a', '2026-11-10', [{ id: '1', ex: 'e:ohp', sets: [set(20, 10, { type: 'w' }), set(40, 8), set(40, 7)] }], { planId: 'p', dayId: 'd1' }),
     wo('b', '2026-11-14', [{ id: '2', ex: 'e:ohp', sets: [set(42.5, 8), set(42.5, 6, { done: false })] }], { planId: 'p', dayId: 'd2' }),
     wo('c', '2026-11-12', [{ id: '3', ex: 'e:deska', sets: [{ type: 'n', sec: 60, done: true }] }])
-  ], plans: [{ id: 'p', name: 'P', days: [{ id: 'd1', name: 'A', items: [] }, { id: 'd2', name: 'B', items: [] }, { id: 'd3', name: 'C', items: [] }] }] });
+  ] });
   const ss = exerciseSessions(s0, 'e:ohp');
   assert.deepEqual(ss.map(x => x.w.id), ['b', 'a']);
   assert.equal(ss[0].sets.length, 1);   // undone sets skipped
@@ -249,11 +250,30 @@ test('training: sessions, stats, best set, records, next plan day, CSV', () => {
   const recs = workoutRecords(s0, s0.workouts[1], () => 'wr');
   assert.deepEqual(recs.map(r => r.kind).sort(), ['1RM', 'kg']);
   assert.deepEqual(workoutRecords(s0, s0.workouts[0], () => 'wr'), []);   // first time: no record
-  assert.equal(nextPlanDay(s0, s0.plans[0]).id, 'd3');
   const csv = workoutsCSV(s0, id => id).trim().split('\r\n');
   assert.equal(csv.length, 1 + 3 + 1 + 1);
   assert.ok(csv[2].includes('rozgrzewka') === false && csv[1].includes('rozgrzewka'));
   assert.ok(csv.some(l => l.includes('42,50') || l.includes('42,5')));
+});
+test('training: last-time sets line up by kind (warm-ups with warm-ups), k marks working-set order', () => {
+  const prev = [set(20, 10, { type: 'w' }), set(60, 8), set(60, 8), set(60, 6)];
+  const cur = [{ type: 'w' }, { type: 'n' }, { type: 'n' }].map(x => ({ ...x, done: false }));
+  assert.equal(prevSetFor(prev, cur, 0).set.kg, 20); assert.equal(prevSetFor(prev, cur, 0).k, null);
+  assert.equal(prevSetFor(prev, cur, 2).set.reps, 8); assert.equal(prevSetFor(prev, cur, 2).k, 1);
+  assert.equal(prevSetFor(prev, [{ type: 'n' }, { type: 'w' }], 1).set.kg, 20);
+  assert.equal(prevSetFor([set(60, 8)], [{ type: 'n' }, { type: 'n' }], 1).set, null);
+});
+test('training: plan diff ignores order, set counts and skipped optional exercises; rebuilt items keep plan settings', () => {
+  const plan = { items: [{ ex: 'a', sets: 3, rmin: 8, rmax: 12, kg: 50, rest: 90, optional: false }, { ex: 'b', sets: 3, optional: false }, { ex: 'c', sets: 2, optional: true }] };
+  const it = (ex, sets) => ({ id: ex, ex, rest: 60, sets });
+  const same = { items: [it('b', [set(10, 10)]), it('a', [set(50, 8), set(50, 8), set(50, 8), set(50, 8)])] };
+  assert.deepEqual(planDiff(plan, same), { added: [], missing: [] });
+  const changed = { items: [it('a', [set(20, 5, { type: 'w' }), set(50, 10)]), it('d', [set(30, 12), set(30, 10)]), it('b', [set(5, 5, { type: 'w' })])] };
+  assert.deepEqual(planDiff(plan, changed), { added: ['d'], missing: ['b'] });
+  const items = planItemsFromWorkout(plan, changed);
+  assert.deepEqual(items.map(i => i.ex), ['a', 'd', 'c']);   // b dropped (only warm-ups), c kept (optional)
+  assert.equal(items[0].kg, 50); assert.equal(items[0].sets, 3);
+  assert.deepEqual([items[1].sets, items[1].rmin, items[1].rmax, items[1].rest], [2, 10, 12, 60]);
 });
 test('training: built-in exercise ids are unique and every row is complete', () => {
   const ids = new Set(EX_BUILTIN.map(x => x.id));
