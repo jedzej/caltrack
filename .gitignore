@@ -2,3 +2,5 @@ data/raw/
 __pycache__/
 .cert/
 dist/
+# private Fitatu exports, never commit
+data/raw/fitatu/

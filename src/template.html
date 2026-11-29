@@ -34,6 +34,7 @@
   --ok: #1d7a44;
   --warn: #9c5f00;
   --over: #b02a20;
+  --under: #2367c4;
   --focus: #1f6fd1;
   --m-p: #2f6fb5; --m-f: #c88a12; --m-c: #0a6b4d;
   --shadow: 0 1px 0 rgba(20, 24, 26, .06), 0 8px 24px rgba(20, 24, 26, .08);
@@ -46,7 +47,7 @@
   :root:not([data-theme="light"]) {
     --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
     --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
-    --warn: #e3a845; --over: #f07064; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+    --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
     --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -54,7 +55,7 @@
 :root[data-theme="dark"] {
   --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
   --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
-  --warn: #e3a845; --over: #f07064; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+  --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
   --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -157,7 +158,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .goal-kcal { max-width: 200px; }
 .goals-pane { display: grid; gap: 8px; }
-#goals-form .seg { justify-self: start; }
+#goals-form .seg, #tol-seg { justify-self: start; }
 .goal-calc { font-size: 14px; font-variant-numeric: tabular-nums; }
 .goal-calc .muted { font-size: 12px; }
 .goal-calc.err { color: var(--over); }
@@ -186,6 +187,11 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .vbar { display: inline-block; vertical-align: middle; width: 7px; height: 22px; background: var(--soft); border: 1px solid var(--hair); position: relative; overflow: hidden; border-radius: 1px; }
 .vbar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
 .vbar.over i { background: var(--over); }
+.vbar.ok i { background: var(--ok); }
+.vbar.under i { background: var(--under); }
+.st td.st-v.ok b { color: var(--ok); }
+.st td.st-v.under b { color: var(--under); }
+.st td.st-v.over b { color: var(--over); }
 @media (max-width: 380px) { .st th, .st td { padding-inline: 5px; } .st { font-size: 13px; } }
 .label-box { background: var(--card); border: 2px solid var(--ink); padding: 10px 12px 12px; }
 .label-box .lb-title { font-family: var(--font-display); font-weight: 900; font-stretch: 68%; font-size: 30px; line-height: 1; text-transform: uppercase; letter-spacing: -.005em; margin: 0; }
@@ -410,8 +416,13 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-wrap .axis text { fill: var(--muted); font: 11px var(--font-body); }
 .chart-wrap .grid line { stroke: var(--hair); stroke-width: 1; }
 .chart-wrap .b { fill: var(--accent); }
-.chart-wrap .b.today { fill: var(--ink); }
+.chart-wrap .b.ok { fill: var(--ok); }
+.chart-wrap .b.under { fill: var(--under); }
 .chart-wrap .b.over { fill: var(--over); }
+.chart-wrap .b.today { stroke: var(--ink); stroke-width: 1.5; }
+.chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+.chart-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
+.chart-legend .ok::before { background: var(--ok); } .chart-legend .under::before { background: var(--under); } .chart-legend .over::before { background: var(--over); }
 .chart-wrap .goal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
 .macro-chart { display: grid; gap: 6px; }
 .mc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -451,6 +462,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .hist-row .pct { font-size: 12.5px; min-width: 46px; text-align: right; }
 .hist-row .pct.over { color: var(--over); }
 .hist-row .pct.ok { color: var(--ok); }
+.hist-row .pct.under { color: var(--under); }
 
 /* Settings */
 .set-group { display: grid; gap: 12px; }
@@ -617,6 +629,13 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
         </div>
         <div class="row"><button type="submit" class="btn primary" id="g-save">Zapisz cele</button><span id="g-msg" class="msg" aria-live="polite"></span></div>
       </form>
+
+      <div class="set-group">
+        <h3 class="eyebrow" style="margin:0">Tolerancja celów</h3>
+        <div class="seg" role="group" aria-label="Tolerancja celów" id="tol-seg"></div>
+        <div class="chart-legend"><span class="ok">w zakresie</span><span class="under">poniżej</span><span class="over">powyżej</span></div>
+        <div class="muted small" id="tol-info"></div>
+      </div>
 
       <div class="set-group">
         <h3 class="eyebrow" style="margin:0">Tryb w ciemno</h3>
@@ -1064,6 +1083,17 @@ const Store = {
 };
 function prefGet(k) { try { return localStorage.getItem('caltrack:pref:' + k); } catch (e) { return null; } }
 function prefSet(k, v) { try { localStorage.setItem('caltrack:pref:' + k, v); } catch (e) { } }
+/* Goal tolerance (per device, localStorage): 'below' = anything up to the goal is fine, or ±2/5/10 % around it. */
+const TOL_OPTIONS = [['below', 'Poniżej celu'], ['2', '±2%'], ['5', '±5%'], ['10', '±10%']];
+const tolPref = () => { const t = prefGet('tol'); return TOL_OPTIONS.some(o => o[0] === t) ? t : '5'; };
+function goalStatus(v, goal) {   // -> 'ok' (green) | 'under' (blue) | 'over' (red) | '' (no goal)
+  if (!(goal > 0)) return '';
+  const r = v / goal, t = tolPref();
+  if (t === 'below') return r <= 1 ? 'ok' : 'over';
+  const d = +t / 100;
+  return r < 1 - d ? 'under' : r > 1 + d ? 'over' : 'ok';
+}
+const tolLabel = () => tolPref() === 'below' ? 'do celu' : '±' + tolPref() + '%';
 
 /* ---------- App state ---------- */
 let state = defaultState(uuid());
@@ -1225,10 +1255,10 @@ function renderDiary() {
   } else {
     const t = sumEntries(list);
     const srow = (nm, v, goal, unit, cls = '') => {
-      const r = goal > 0 ? v / goal : 0, rest = goal - v, over = r > 1.05;
+      const r = goal > 0 ? v / goal : 0, rest = goal - v, st = goalStatus(v, goal);
       return '<tr class="' + cls + '"><th scope="row">' + nm + '</th>' +
-        '<td class="st-bar"><span class="vbar' + (over ? ' over' : '') + '" role="img" aria-label="' + Math.round(r * 100) + '% celu"><i style="height:' + Math.min(100, r * 100).toFixed(1) + '%"></i></span></td>' +
-        '<td><b>' + fmt(v) + '</b>' + unit + '</td>' +
+        '<td class="st-bar"><span class="vbar ' + st + '" role="img" aria-label="' + Math.round(r * 100) + '% celu"><i style="height:' + Math.min(100, r * 100).toFixed(1) + '%"></i></span></td>' +
+        '<td class="st-v ' + st + '"><b>' + fmt(v) + '</b>' + unit + '</td>' +
         '<td class="' + (rest < 0 ? 'over' : '') + '"' + (rest < 0 ? ' title="ponad cel"' : '') + '>' + (rest >= 0 ? fmt(rest) : '+' + fmt(-rest)) + unit + '</td>' +
         '<td class="muted">' + fmt(goal) + unit + '</td></tr>';
     };
@@ -1345,7 +1375,7 @@ function barChart(days, key, g, unit, W, H, aria) {
   days.forEach((d, i) => {
     const v = d.t[key];
     if (v <= 0) return;
-    const cls = 'b' + (d.k === end ? ' today' : '') + (g > 0 && v > g * 1.05 ? ' over' : '');
+    const cls = 'b ' + goalStatus(v, g) + (d.k === end ? ' today' : '');
     svg += '<rect class="' + cls + '" x="' + (padL + bw * i + 2).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + Math.max(1, bw - 4).toFixed(1) + '" height="' + Math.max(1, y(0) - y(v)).toFixed(1) + '"><title>' + d.k + ': ' + fmt(v) + ' ' + unit + '</title></rect>';
   });
   if (g > 0) svg += '<line class="goal" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g).toFixed(1) + '" y2="' + y(g).toFixed(1) + '"/><text class="goal-label" x="' + (padL + 4) + '" y="' + (y(g) - 5).toFixed(1) + '" text-anchor="start">cel ' + fmt(g) + ' ' + unit + '</text>';
@@ -1448,19 +1478,20 @@ function renderHistory() {
     '<div class="chart-wrap">' + barChart(days, k, G[k], 'g', W, 150, nm + ' z ostatnich 30 dni na tle celu') + '</div></div>').join('');
   const logged = days.filter(d => d.n > 0);
   const avg = logged.length ? logged.reduce((s, d) => s + d.t.kcal, 0) / logged.length : 0;
-  const inGoal = logged.filter(d => verdict(d.t.kcal, g).status === 'within').length;
+  const inGoal = logged.filter(d => goalStatus(d.t.kcal, g) === 'ok').length;
   let list = '<div class="hist-list">';
   for (const d of days.slice().reverse()) {
     if (!d.n) continue;
-    const v = verdict(d.t.kcal, g);
+    const v = verdict(d.t.kcal, g), st = goalStatus(d.t.kcal, g);
     list += '<button type="button" class="hist-row" data-action="goto-day" data-date="' + d.k + '"><span>' + esc(dayTitle(d.k)) + ' <span class="muted small">' + DOW[parseKey(d.k).getDay()] + '</span></span>' +
       '<span class="num"><b>' + fmt(d.t.kcal) + '</b> kcal <span class="muted small">B ' + fmt(d.t.p) + ' · T ' + fmt(d.t.f) + ' · W ' + fmt(d.t.c) + '</span></span>' +
-      '<span class="pct ' + (v.status === 'above' ? 'over' : v.status === 'within' ? 'ok' : '') + '">' + fmt(v.ratio * 100) + '%</span></button>';
+      '<span class="pct ' + st + '">' + fmt(v.ratio * 100) + '%</span></button>';
   }
   list += logged.length ? '</div>' : '<div class="empty">Brak wpisów z ostatnich 30 dni.</div></div>';
   const hidden = blind() && !ui.historyReveal;
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
-    '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W celu (90–105%): <b class="num">' + inGoal + '</b></span></div>' +
+    '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
+    '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span></div>' +
     '<div class="chart-wrap">' + svg + '</div>' + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
@@ -1475,6 +1506,9 @@ function renderSettings() {
     $('g-pp').value = pp; $('g-fp').value = fp; $('g-cp').value = Math.max(0, 100 - pp - fp);
   }
   renderGoalsCalc();
+  $('tol-seg').innerHTML = TOL_OPTIONS.map(([v, l]) => '<button type="button" data-action="tol" data-tol="' + v + '" aria-pressed="' + (tolPref() === v) + '">' + l + '</button>').join('');
+  $('tol-info').textContent = tolPref() === 'below' ? 'Zielone jest wszystko do celu włącznie, czerwone powyżej celu. Kolory w Dzienniku i Historii; ustawienie zapisane na tym urządzeniu.'
+    : 'Zielone, gdy wartość mieści się w ±' + tolPref() + '% celu; niebieskie poniżej, czerwone powyżej. Kolory w Dzienniku i Historii; ustawienie zapisane na tym urządzeniu.';
   const cid = $('client-id'); if (document.activeElement !== cid) cid.value = state.settings.driveClientId || DEFAULT_CLIENT_ID;
   const th = prefGet('theme') || 'system';
   for (const t of ['system', 'light', 'dark']) $('theme-' + t).setAttribute('aria-pressed', String(th === t));
@@ -2268,6 +2302,7 @@ document.addEventListener('click', (ev) => {
     case 'custom-edit': openCustomForm(state.customProducts.find(p => p.id === t.dataset.id)); break;
     case 'custom-cancel': $('custom-form').hidden = true; break;
     case 'custom-delete': if (armed(t)) { const cp = state.customProducts.find(p => p.id === ui.customEditing); if (cp) { cp.deleted = true; cp.updatedAt = Date.now(); } $('custom-form').hidden = true; commit(); } break;
+    case 'tol': prefSet('tol', t.dataset.tol); renderSettings(); break;
     case 'goals-mode': ui.goalsMode = t.dataset.mode; $('g-msg').textContent = ''; renderGoalsCalc(); break;
     case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
     case 'sync-connect': Sync.connect(); break;
