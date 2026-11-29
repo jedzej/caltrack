@@ -1412,9 +1412,9 @@ function renderMeasure() {
   const wCur = avgIn(curMon, addDays(curMon, 7)), wPrev = avgIn(prevMon, curMon);
   const dm = d => { const x = parseKey(d); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
   let h = '<div class="wstats">' +
-    '<div><span>Ostatni</span><b>' + fmtKg(last.kg) + '</b><small>kg · ' + esc(dayTitle(last.date).toLowerCase()) + '</small></div>' +
-    '<div><span>Śr. z tygodnia</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg · ' + wCur.n + ' pom.' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curMon) + '–' + dm(addDays(curMon, 6))) + '</small></div>' +
-    '<div><span>Śr. z poprz. tyg.</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg · ' + wPrev.n + ' pom.' : dm(prevMon) + '–' + dm(addDays(prevMon, 6))) + '</small></div></div>';
+    '<div><span>' + esc(last.date === todayKey() ? 'Dziś' : last.date === addDays(todayKey(), -1) ? 'Wczoraj' : dm(last.date)) + '</span><b>' + fmtKg(last.kg) + '</b><small>kg</small></div>' +
+    '<div><span>Ten tydz.</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curMon) + '–' + dm(addDays(curMon, 6))) + '</small></div>' +
+    '<div><span>Poprz. tydz.</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg' : dm(prevMon) + '–' + dm(addDays(prevMon, 6))) + '</small></div></div>';
   $('meas-stats').innerHTML = h; h = '';
   // chart: measurements + weekly (Mon–Sun) averages, up to the last 12 weeks
   const monday = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
