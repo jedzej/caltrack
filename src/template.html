@@ -599,6 +599,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 
     <section id="view-measure" class="view" aria-labelledby="h-measure" hidden>
       <h2 id="h-measure" class="section">Pomiar · waga ciała</h2>
+      <div id="meas-stats"></div>
       <form id="weight-form" class="wform" novalidate>
         <label class="f">Data<input type="date" id="w-date" required></label>
         <label class="f">Waga (kg)<input type="text" id="w-kg" inputmode="decimal" autocomplete="off" placeholder="np. 78,4"></label>
@@ -1403,6 +1404,7 @@ function renderMeasure() {
     $('w-kg').placeholder = same ? fmtKg(same.kg) : list.length ? fmtKg(list[list.length - 1].kg) : 'np. 78,4';
   }
   const mr = renderRange($('meas-range'), 'measRange', 84);
+  $('meas-stats').innerHTML = '';
   if (!list.length) { $('measure-content').innerHTML = '<div class="empty">Brak pomiarów. Wpisz dzisiejszą wagę powyżej.</div>'; return; }
   const last = list[list.length - 1];
   const curMon = addDays(todayKey(), -((parseKey(todayKey()).getDay() + 6) % 7)), prevMon = addDays(curMon, -7);
@@ -1413,6 +1415,7 @@ function renderMeasure() {
     '<div><span>Ostatni</span><b>' + fmtKg(last.kg) + '</b><small>kg · ' + esc(dayTitle(last.date).toLowerCase()) + '</small></div>' +
     '<div><span>Śr. z tygodnia</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg · ' + wCur.n + ' pom.' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curMon) + '–' + dm(addDays(curMon, 6))) + '</small></div>' +
     '<div><span>Śr. z poprz. tyg.</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg · ' + wPrev.n + ' pom.' : dm(prevMon) + '–' + dm(addDays(prevMon, 6))) + '</small></div></div>';
+  $('meas-stats').innerHTML = h; h = '';
   // chart: measurements + weekly (Mon–Sun) averages, up to the last 12 weeks
   const monday = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
   const thisMon = monday(todayKey());
@@ -1476,7 +1479,7 @@ function saveWeight(ev) {
   commit();
 }
 /* ---------- Date range picker (Historia, Pomiar) ---------- */
-const RANGE_PRESETS = [[7, '7 dni'], [30, '30 dni'], [84, '12 tyg.'], [365, 'Rok']];
+const RANGE_PRESETS = [[14, '2 tyg.'], [28, '4 tyg.'], [56, '8 tyg.'], [84, '12 tyg.'], [365, 'Rok']];
 function getRange(key, defDays) {
   const r = ui[key] || (ui[key] = { from: addDays(todayKey(), -(defDays - 1)), to: todayKey(), days: defDays });
   if (r.days) { r.to = todayKey(); r.from = addDays(r.to, -(r.days - 1)); }   // presets follow "today"
