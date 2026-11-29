@@ -158,6 +158,12 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .goal-kcal { max-width: 200px; }
 .goals-pane { display: grid; gap: 8px; }
+.range { display: grid; gap: 6px; }
+.range-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.range-dates label { min-width: 0; }
+.range-dates input { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; min-height: 40px; padding-inline: 8px; font-size: 15px; display: block; }
+.range-presets { justify-self: start; }
+.range-presets button { min-height: 34px; padding: 0 10px; font-size: 13px; }
 #goals-form .seg, #tol-seg { justify-self: start; }
 .goal-calc { font-size: 14px; font-variant-numeric: tabular-nums; }
 .goal-calc .muted { font-size: 12px; }
@@ -580,7 +586,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     </section>
 
     <section id="view-history" class="view" aria-labelledby="h-history" hidden>
-      <h2 id="h-history" class="section">Historia · 30 dni</h2>
+      <h2 id="h-history" class="section">Historia</h2>
+      <div class="range" id="hist-range"></div>
       <div class="history-box">
         <div id="history-content" class="history-box"></div>
         <div id="history-veil" class="veil" hidden>
@@ -598,6 +605,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
         <button type="submit" class="btn primary">Zapisz</button>
       </form>
       <div id="w-msg" class="msg err" aria-live="polite"></div>
+      <div class="range" id="meas-range"></div>
       <div id="measure-content" class="view"></div>
     </section>
 
@@ -1370,7 +1378,8 @@ function barChart(days, key, g, unit, W, H, aria) {
   for (let v = 0; v <= top; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
   svg += '</g><g class="axis">';
   for (let v = 0; v <= top; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
-  days.forEach((d, i) => { if ((days.length - 1 - i) % 7 === 0) { const dd = parseKey(d.k); svg += '<text x="' + (padL + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + dd.getDate() + '.' + String(dd.getMonth() + 1).padStart(2, '0') + '</text>'; } });
+  const tick = days.length <= 45 ? 7 : Math.ceil(days.length / 6 / 7) * 7;
+  days.forEach((d, i) => { if ((days.length - 1 - i) % tick === 0) { const dd = parseKey(d.k); svg += '<text x="' + (padL + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + dd.getDate() + '.' + String(dd.getMonth() + 1).padStart(2, '0') + '</text>'; } });
   svg += '</g>';
   days.forEach((d, i) => {
     const v = d.t[key];
@@ -1393,20 +1402,22 @@ function renderMeasure() {
     const same = list.find(w => w.date === $('w-date').value);
     $('w-kg').placeholder = same ? fmtKg(same.kg) : list.length ? fmtKg(list[list.length - 1].kg) : 'np. 78,4';
   }
+  const mr = renderRange($('meas-range'), 'measRange', 84);
   if (!list.length) { $('measure-content').innerHTML = '<div class="empty">Brak pomiarów. Wpisz dzisiejszą wagę powyżej.</div>'; return; }
-  const last = list[list.length - 1], prev = list[list.length - 2];
-  const ref = list.filter(w => w.date <= addDays(last.date, -30)).pop() || list[0];
+  const last = list[list.length - 1];
+  const curMon = addDays(todayKey(), -((parseKey(todayKey()).getDay() + 6) % 7)), prevMon = addDays(curMon, -7);
+  const avgIn = (from, to) => { const ws = list.filter(w => w.date >= from && w.date < to); return ws.length ? { v: ws.reduce((a, w) => a + w.kg, 0) / ws.length, n: ws.length } : null; };
+  const wCur = avgIn(curMon, addDays(curMon, 7)), wPrev = avgIn(prevMon, curMon);
+  const dm = d => { const x = parseKey(d); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
   let h = '<div class="wstats">' +
     '<div><span>Ostatni</span><b>' + fmtKg(last.kg) + '</b><small>kg · ' + esc(dayTitle(last.date).toLowerCase()) + '</small></div>' +
-    '<div><span>Od poprz.</span><b>' + (prev ? fmtDiff(last.kg - prev.kg) : '–') + '</b><small>' + (prev ? 'kg · ' + esc(dayTitle(prev.date).toLowerCase()) : '&nbsp;') + '</small></div>' +
-    '<div><span>30 dni</span><b>' + (ref !== last ? fmtDiff(last.kg - ref.kg) : '–') + '</b><small>' + (ref !== last ? 'kg od ' + esc(dayTitle(ref.date).toLowerCase()) : '&nbsp;') + '</small></div></div>';
+    '<div><span>Śr. z tygodnia</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg · ' + wCur.n + ' pom.' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curMon) + '–' + dm(addDays(curMon, 6))) + '</small></div>' +
+    '<div><span>Śr. z poprz. tyg.</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg · ' + wPrev.n + ' pom.' : dm(prevMon) + '–' + dm(addDays(prevMon, 6))) + '</small></div></div>';
   // chart: measurements + weekly (Mon–Sun) averages, up to the last 12 weeks
   const monday = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
   const thisMon = monday(todayKey());
-  let start = addDays(thisMon, -7 * 11);
-  const firstMon = monday(list[0].date);
-  if (firstMon > start) start = firstMon < addDays(thisMon, -21) ? firstMon : addDays(thisMon, -21);
-  const end = addDays(thisMon, 7);   // exclusive: Monday after the current week
+  const start = monday(mr.from);
+  const end = addDays(monday(mr.to), 7);   // exclusive: Monday after the last week of the range
   const pts = list.filter(w => w.date >= start && w.date < end);
   if (pts.length) {
     const weeks = [];
@@ -1441,7 +1452,8 @@ function renderMeasure() {
     h += '<div class="chart-wrap">' + svg + '<div class="wlegend"><span class="lg-dot">pomiary</span><span class="lg-avg">średnia tygodnia (pn–nd)</span></div></div>';
   }
   h += '<div><h3 class="eyebrow" style="margin:4px 0 2px">Pomiary</h3>';
-  const rows = list.slice().reverse().slice(0, 60);
+  const rows = list.filter(w => w.date >= mr.from && w.date <= mr.to).reverse();
+  if (!rows.length) h += '<div class="muted small" style="padding:6px 0">Brak pomiarów w wybranym okresie.</div>';
   rows.forEach((w, i) => {
     const before = rows[i + 1];
     h += '<div class="wrow"><span>' + esc(dayTitle(w.date)) + ' <span class="muted small">' + DOW[parseKey(w.date).getDay()].slice(0, 3) + '.</span></span><b>' + fmtKg(w.kg) + ' kg</b>' +
@@ -1463,19 +1475,34 @@ function saveWeight(ev) {
   $('w-kg').value = ''; $('w-kg').blur();
   commit();
 }
+/* ---------- Date range picker (Historia, Pomiar) ---------- */
+const RANGE_PRESETS = [[7, '7 dni'], [30, '30 dni'], [84, '12 tyg.'], [365, 'Rok']];
+function getRange(key, defDays) {
+  const r = ui[key] || (ui[key] = { from: addDays(todayKey(), -(defDays - 1)), to: todayKey(), days: defDays });
+  if (r.days) { r.to = todayKey(); r.from = addDays(r.to, -(r.days - 1)); }   // presets follow "today"
+  return r;
+}
+function renderRange(el, key, defDays) {
+  const r = getRange(key, defDays);
+  el.innerHTML = '<div class="range-dates"><label class="f">Od<input type="date" data-range="' + key + '" data-end="from" value="' + r.from + '" max="' + todayKey() + '"></label>' +
+    '<label class="f">Do<input type="date" data-range="' + key + '" data-end="to" value="' + r.to + '" max="' + todayKey() + '"></label></div>' +
+    '<div class="seg range-presets" role="group" aria-label="Szybki wybór okresu">' + RANGE_PRESETS.map(([d, l]) => '<button type="button" data-action="range-preset" data-range="' + key + '" data-days="' + d + '" aria-pressed="' + (r.days === d) + '">' + l + '</button>').join('') + '</div>';
+  return r;
+}
+function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
 function renderHistory() {
   const g = state.settings.goals.kcal;
-  const end = todayKey();
+  const rg = renderRange($('hist-range'), 'histRange', 84);
   const days = [];
-  for (let i = 29; i >= 0; i--) { const k = addDays(end, -i); days.push({ k, t: dayTotals(k), n: liveEntries(state, k).length }); }
+  for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) days.push({ k, t: dayTotals(k), n: liveEntries(state, k).length });
   const W = Math.max(300, Math.min(640, $('history-content').clientWidth || 600));
-  const svg = barChart(days, 'kcal', g, 'kcal', W, 220, 'Kalorie z ostatnich 30 dni na tle celu');
+  const svg = barChart(days, 'kcal', g, 'kcal', W, 220, 'Kalorie w wybranym okresie na tle celu');
   const G = state.settings.goals;
   const loggedM = days.filter(d => d.n > 0);
   const avgOf = k => loggedM.length ? loggedM.reduce((s, d) => s + d.t[k], 0) / loggedM.length : 0;
   const macroCharts = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']].map(([k, nm]) =>
     '<div class="macro-chart"><div class="mc-head"><b>' + nm + '</b><span class="muted small num">cel ' + fmt(G[k]) + ' g · średnio ' + fmt(avgOf(k)) + ' g</span></div>' +
-    '<div class="chart-wrap">' + barChart(days, k, G[k], 'g', W, 150, nm + ' z ostatnich 30 dni na tle celu') + '</div></div>').join('');
+    '<div class="chart-wrap">' + barChart(days, k, G[k], 'g', W, 150, nm + ' w wybranym okresie na tle celu') + '</div></div>').join('');
   const logged = days.filter(d => d.n > 0);
   const avg = logged.length ? logged.reduce((s, d) => s + d.t.kcal, 0) / logged.length : 0;
   const inGoal = logged.filter(d => goalStatus(d.t.kcal, g) === 'ok').length;
@@ -1487,7 +1514,7 @@ function renderHistory() {
       '<span class="num"><b>' + fmt(d.t.kcal) + '</b> kcal <span class="muted small">B ' + fmt(d.t.p) + ' · T ' + fmt(d.t.f) + ' · W ' + fmt(d.t.c) + '</span></span>' +
       '<span class="pct ' + st + '">' + fmt(v.ratio * 100) + '%</span></button>';
   }
-  list += logged.length ? '</div>' : '<div class="empty">Brak wpisów z ostatnich 30 dni.</div></div>';
+  list += logged.length ? '</div>' : '<div class="empty">Brak wpisów w wybranym okresie.</div></div>';
   const hidden = blind() && !ui.historyReveal;
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
@@ -2303,6 +2330,7 @@ document.addEventListener('click', (ev) => {
     case 'custom-cancel': $('custom-form').hidden = true; break;
     case 'custom-delete': if (armed(t)) { const cp = state.customProducts.find(p => p.id === ui.customEditing); if (cp) { cp.deleted = true; cp.updatedAt = Date.now(); } $('custom-form').hidden = true; commit(); } break;
     case 'tol': prefSet('tol', t.dataset.tol); renderSettings(); break;
+    case 'range-preset': { const k = t.dataset.range; ui[k] = { days: +t.dataset.days }; getRange(k, +t.dataset.days); render(); break; }
     case 'goals-mode': ui.goalsMode = t.dataset.mode; $('g-msg').textContent = ''; renderGoalsCalc(); break;
     case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
     case 'sync-connect': Sync.connect(); break;
@@ -2356,6 +2384,14 @@ $('custom-form').addEventListener('submit', (ev) => {
 $('entry-form').addEventListener('submit', (ev) => { ev.preventDefault(); saveEntry(); });
 $('entry-grams').addEventListener('input', updatePreview);
 $('weight-form').addEventListener('submit', saveWeight);
+document.addEventListener('change', ev => {   // date range inputs
+  const el = ev.target; if (!el.dataset || !el.dataset.range || !/^\d{4}-\d{2}-\d{2}$/.test(el.value)) return;
+  const k = el.dataset.range, r = ui[k]; if (!r) return;
+  r.days = null; r[el.dataset.end] = el.value > todayKey() ? todayKey() : el.value;
+  if (r.from > r.to) { if (el.dataset.end === 'from') r.to = r.from; else r.from = r.to; }
+  if (daysBetween(r.from, r.to) > 730) r.from = addDays(r.to, -730);   // keep charts readable: max 2 years
+  render();
+});
 $('copy-form').addEventListener('submit', confirmCopy);
 $('multi-form').addEventListener('submit', confirmMulti);
 $('da-search').addEventListener('input', () => {
