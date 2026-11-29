@@ -6,6 +6,8 @@ Outputs:
   dist/caltrack-artifact.html  fragment for claude.ai artifacts (no doctype/html/head/body)
 """
 import base64
+import datetime
+import subprocess
 import gzip
 import json
 import sys
@@ -60,7 +62,17 @@ def main():
     if template.count(BASIC_PLACEHOLDER) != 1:
         sys.exit(f"Błąd: placeholder {BASIC_PLACEHOLDER} musi wystąpić dokładnie raz")
     basic_js = json.dumps(basic_raw, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    full = template.replace(PLACEHOLDER, b64).replace(BASIC_PLACEHOLDER, basic_js)
+    try:
+        rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        if subprocess.run(["git", "status", "--porcelain", "--", "src", "data/basic_pl.json", "build.py"], cwd=ROOT, capture_output=True, text=True).stdout.strip():
+            rev += "+zmiany"
+    except Exception:
+        rev = ""
+    build_info = json.dumps({"time": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "rev": rev})
+    if template.count("/*__BUILD_INFO__*/null") != 1:
+        sys.exit("Błąd: brak placeholdera /*__BUILD_INFO__*/null")
+    full = template.replace(PLACEHOLDER, b64).replace(BASIC_PLACEHOLDER, basic_js).replace("/*__BUILD_INFO__*/null", build_info)
+    print(f"Wersja: {build_info}")
     print(f"Produkty podstawowe: {len(basic_raw['rows'])} ({len(basic_js)/1024:.0f} KB)")
     fragment = extract_fragment(full)
     full_clean = full
