@@ -724,7 +724,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
     <label class="sr-only" for="multi-text">Co zjadłeś? Wpisz lub podyktuj, oddzielając przecinkami</label>
     <textarea id="multi-text" rows="3" autocomplete="off" spellcheck="false" placeholder="np. garść borówek, 100 g skyra, 3 łyżki płatków owsianych"></textarea>
-    <div class="muted small" id="dm-hint">Wpisz albo podyktuj (mikrofon na klawiaturze). Ilość: gramy, sztuki, łyżki, garść, szklanka, kromka…</div>
     <div class="in-meal dcp-list" id="dm-list" hidden></div>
     <div class="muted small" id="dm-skip" hidden></div>
     <div class="de-actions">
@@ -1822,7 +1821,6 @@ function parseMulti() {
 function renderMultiList() {
   const m = ui.multi, rows = m.rows;
   $('dm-list').hidden = !rows.length;
-  $('dm-hint').hidden = !!rows.length;
   const tot = rows.reduce((a, r) => a + num(r.p.kcal, 0) * r.grams / 100, 0);
   $('dm-list').innerHTML = rows.length ? '<div class="im-head"><b>Do dodania</b><span class="muted small num">' + rows.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot) + ' kcal') + '</span></div>' +
     rows.map((r, i) => '<div class="dm-row">' + (r.cands.length > 1
