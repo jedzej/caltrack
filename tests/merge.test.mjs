@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForHour, addDays, parseFoodList, foodStem };')();
-const { parseFoodList, foodStem } = lib;
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForHour, addDays, parseFoodList, foodStem, linFit };')();
+const { parseFoodList, foodStem, linFit } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForHour, addDays } = lib;
 
 let passed = 0;
@@ -151,5 +151,12 @@ test('parseFoodList: fractions and whole pieces', () => {
 test('foodStem handles Polish inflection prefixes', () => {
   assert.equal(foodStem('borowek'), 'borow'); assert.equal(foodStem('skyra'), 'skyr'); assert.equal(foodStem('owsianych'), 'owsian');
   assert.equal(foodStem('sera'), 'ser'); assert.equal(foodStem('jajek', 1), 'jaj');
+});
+test('linFit: slope and residual variance', () => {
+  const f = linFit([{ x: 0, y: 80 }, { x: 7, y: 79.5 }, { x: 14, y: 79 }]);
+  assert.ok(Math.abs(f.slope * 7 + 0.5) < 1e-9); assert.ok(f.variance < 1e-9);
+  const g = linFit([{ x: 0, y: 1 }, { x: 1, y: 3 }, { x: 2, y: 2 }, { x: 3, y: 4 }]);
+  assert.ok(Math.abs(g.slope - 0.8) < 1e-9); assert.ok(Math.abs(g.variance - 0.9) < 1e-9);
+  assert.equal(linFit([{ x: 0, y: 1 }]), null);
 });
 console.log(`\n${passed} tests passed`);
