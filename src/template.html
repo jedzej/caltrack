@@ -1403,7 +1403,7 @@ function renderMeasure() {
     const same = list.find(w => w.date === $('w-date').value);
     $('w-kg').placeholder = same ? fmtKg(same.kg) : list.length ? fmtKg(list[list.length - 1].kg) : 'np. 78,4';
   }
-  const mr = renderRange($('meas-range'), 'measRange', 84);
+  const mr = renderRange($('meas-range'), 'measRange', 56);
   $('meas-stats').innerHTML = '';
   if (!list.length) { $('measure-content').innerHTML = '<div class="empty">Brak pomiarów. Wpisz dzisiejszą wagę powyżej.</div>'; return; }
   const last = list[list.length - 1];
@@ -1481,10 +1481,18 @@ function saveWeight(ev) {
 /* ---------- Date range picker (Historia, Pomiar) ---------- */
 const RANGE_PRESETS = [[14, '2 tyg.'], [28, '4 tyg.'], [56, '8 tyg.'], [84, '12 tyg.'], [365, 'Rok']];
 function getRange(key, defDays) {
-  const r = ui[key] || (ui[key] = { from: addDays(todayKey(), -(defDays - 1)), to: todayKey(), days: defDays });
+  if (!ui[key]) {   // restore the last choice for this view from localStorage
+    let saved = null; try { saved = JSON.parse(prefGet('range:' + key) || 'null'); } catch (e) { }
+    const okKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
+    ui[key] = saved && saved.days > 0 ? { days: +saved.days } : saved && okKey(saved.from) && okKey(saved.to) ? { from: saved.from, to: saved.to, days: null } : { days: defDays };
+  }
+  const r = ui[key];
   if (r.days) { r.to = todayKey(); r.from = addDays(r.to, -(r.days - 1)); }   // presets follow "today"
+  if (r.to > todayKey()) r.to = todayKey();
+  if (r.from > r.to) r.from = r.to;
   return r;
 }
+function saveRange(key) { const r = ui[key]; if (r) prefSet('range:' + key, JSON.stringify(r.days ? { days: r.days } : { from: r.from, to: r.to })); }
 function renderRange(el, key, defDays) {
   const r = getRange(key, defDays);
   el.innerHTML = '<div class="range-dates"><label class="f">Od<input type="date" data-range="' + key + '" data-end="from" value="' + r.from + '" max="' + todayKey() + '"></label>' +
@@ -1495,7 +1503,7 @@ function renderRange(el, key, defDays) {
 function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
 function renderHistory() {
   const g = state.settings.goals.kcal;
-  const rg = renderRange($('hist-range'), 'histRange', 84);
+  const rg = renderRange($('hist-range'), 'histRange', 56);
   const days = [];
   for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) days.push({ k, t: dayTotals(k), n: liveEntries(state, k).length });
   const W = Math.max(300, Math.min(640, $('history-content').clientWidth || 600));
@@ -2333,7 +2341,7 @@ document.addEventListener('click', (ev) => {
     case 'custom-cancel': $('custom-form').hidden = true; break;
     case 'custom-delete': if (armed(t)) { const cp = state.customProducts.find(p => p.id === ui.customEditing); if (cp) { cp.deleted = true; cp.updatedAt = Date.now(); } $('custom-form').hidden = true; commit(); } break;
     case 'tol': prefSet('tol', t.dataset.tol); renderSettings(); break;
-    case 'range-preset': { const k = t.dataset.range; ui[k] = { days: +t.dataset.days }; getRange(k, +t.dataset.days); render(); break; }
+    case 'range-preset': { const k = t.dataset.range; ui[k] = { days: +t.dataset.days }; saveRange(k); render(); break; }
     case 'goals-mode': ui.goalsMode = t.dataset.mode; $('g-msg').textContent = ''; renderGoalsCalc(); break;
     case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
     case 'sync-connect': Sync.connect(); break;
@@ -2393,6 +2401,7 @@ document.addEventListener('change', ev => {   // date range inputs
   r.days = null; r[el.dataset.end] = el.value > todayKey() ? todayKey() : el.value;
   if (r.from > r.to) { if (el.dataset.end === 'from') r.to = r.from; else r.from = r.to; }
   if (daysBetween(r.from, r.to) > 730) r.from = addDays(r.to, -730);   // keep charts readable: max 2 years
+  saveRange(k);
   render();
 });
 $('copy-form').addEventListener('submit', confirmCopy);
