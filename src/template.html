@@ -141,6 +141,11 @@ h2.section {
 .btn.ghost { border-color: var(--hair); }
 .btn.danger { border-color: var(--over); color: var(--over); }
 .btn.danger[data-armed="1"] { background: var(--over); color: var(--card); }
+/* Diary: "Dodaj" bar pinned between the scrolling content and the bottom nav */
+.add-bar { flex: none; position: relative; z-index: 24; background: var(--paper); padding-block: 8px; border-top: 1px solid var(--hair); }
+.add-bar .add-big { min-height: 50px; }
+@media (pointer: coarse) { html.kb .add-bar { display: none; } }
+html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + 76px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
 .add-big { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .add-big svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2.2; }
 .btn.big { min-height: 56px; font-size: 17px; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; letter-spacing: .03em; }
@@ -298,8 +303,9 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .day-del svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
 .dcp-list .entry { cursor: default; }
-#multi-text { min-height: 76px; font: 16px/1.35 var(--font-body); resize: vertical; }
-.dm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+#dm-list { border: 0; background: none; padding: 0; }
+#multi-text { min-height: 60px; font: 16px/1.35 var(--font-body); resize: vertical; }
+.dm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 2px 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--hair); }
 .dm-row:last-child { border-bottom: 0; }
 .dm-row .nm { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; line-height: 1.2; }
 .dm-row .src { font-size: 11.5px; color: var(--muted); grid-column: 1; }
@@ -613,7 +619,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
         <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
       </div>
       <div id="day-summary"></div>
-      <button type="button" class="btn primary big add-big" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>Dodaj</button>
       <div id="day-meals" class="view"></div>
     </section>
 
@@ -804,6 +809,10 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
   </div>
 </main>
 
+<div class="add-bar gutter" id="add-bar"><div class="wrap">
+  <button type="button" class="btn primary big add-big" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>Dodaj</button>
+</div></div>
+
 <nav class="nav gutter" aria-label="Nawigacja">
   <div class="wrap">
     <button type="button" id="nav-diary" data-action="nav" data-view="diary" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Dziennik</button>
@@ -862,7 +871,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     </div>
     <div id="dm-multi-pane">
     <label class="sr-only" for="multi-text">Co zjadłeś? Wpisz lub podyktuj, oddzielając przecinkami</label>
-    <textarea id="multi-text" rows="3" autofocus autocomplete="off" spellcheck="false" placeholder="np. garść borówek, 100 g skyra, 3 łyżki płatków owsianych"></textarea>
+    <textarea id="multi-text" rows="2" autofocus autocomplete="off" spellcheck="false" placeholder="np. garść borówek, 100 g skyra, 3 łyżki płatków owsianych"></textarea>
     <div class="in-meal dcp-list" id="dm-list" hidden></div>
     <div class="muted small" id="dm-skip" hidden></div>
     </div>
@@ -1388,6 +1397,8 @@ function productButton(p, idx) {
 }
 function render() {
   document.documentElement.dataset.blind = blind() ? '1' : '0';
+  document.documentElement.dataset.view = ui.view;
+  $('add-bar').hidden = ui.view !== 'diary';
   $('set-blind').textContent = blind() ? 'Wyłącz' : 'Włącz';
   for (const v of ['diary', 'recipes', 'history', 'measure', 'settings']) {
     $('view-' + v).hidden = ui.view !== v;
@@ -1865,6 +1876,7 @@ function openDialog(d) { try { if (!d.open) d.showModal(); } catch (e) { d.setAt
 function closeDialog(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
 
 function openEntryDialog(product, entry, opts) {
+  ui.entryBack = null;
   ui.fromScan = !!(opts && opts.scan);
   ui.entryRecipe = !entry && !!(opts && opts.recipe);   // add to the recipe being edited instead of the diary
   $('de-days').hidden = $('de-meals').hidden = ui.entryRecipe;
@@ -1923,6 +1935,7 @@ function updatePreview() {
 function saveEntry() {
   const g = num($('entry-grams').value, NaN);
   if (!(g > 0) || g > 10000) { $('de-msg').textContent = 'Podaj ilość w gramach (od 1 do 10 000).'; $('entry-grams').focus(); return; }
+  ui.entryBack = null;
   if (ui.entryRecipe) {
     ui.entryRecipe = false; ui.fromScan = false;
     closeDialog($('dlg-entry'));
@@ -2164,7 +2177,7 @@ function matchFood(name, history) {
     for (const p of history) consider(p, true);
     for (const b of BASIC) consider(b, false);
     const nr = found.length;
-    for (const r of liveRecipes()) if (r.items.length) consider(recipeAsProduct(r), false);
+    for (const r of liveRecipes()) if (r.items.length && fold(r.name).startsWith(stems[0])) consider(recipeAsProduct(r), false);   // a recipe only when its name starts with the first word
     for (let i = nr; i < found.length; i++) found[i].score -= 1000;   // priority: recipes, then basic products / history, then the OFF database
     return found.sort((x, y) => x.score - y.score);
   };
@@ -2237,10 +2250,17 @@ function scannedInPopup(code) {
     return;
   }
   ui.lastScan = { date: m.date, meal: m.meal, target: m.target };
+  const back = popupBack(m);
   closeDialog($('dlg-multi')); ui.multi = null;
-  if (m.target === 'recipe') { openEntryDialog(rowToProduct(idx), null, { recipe: true }); return; }
-  ui.date = m.date; ui.prefMeal = m.meal;
-  openEntryDialog(rowToProduct(idx), null, { scan: true });
+  if (m.target === 'recipe') openEntryDialog(rowToProduct(idx), null, { recipe: true });
+  else { ui.date = m.date; ui.prefMeal = m.meal; openEntryDialog(rowToProduct(idx), null, { scan: true }); }
+  ui.entryBack = back;
+}
+// Cancelling the entry dialog opened from the popup goes back to the popup as it was (mode, query, day, meal).
+const popupBack = m => ({ date: m.date, meal: m.meal, target: m.target, mode: m.mode, q: $('dm-search').value });
+function reopenPopup(b) {
+  openMulti(b.date, b.meal, b.mode, b.target);
+  if (b.mode === 'search' && b.q) { $('dm-search').value = b.q; renderMultiSearch(); }
 }
 function renderMultiSearch() {
   const m = ui.multi; if (!m) return;
@@ -2717,10 +2737,11 @@ document.addEventListener('click', (ev) => {
     case 'dm-mode': setMultiMode(t.dataset.mode); break;
     case 'dm-pick': {   // product from the popup search -> the usual entry dialog, preset to the popup's day and meal
       const m = ui.multi, p = m && m.found[+t.dataset.idx]; if (!p) break;
+      const back = popupBack(m);
       closeDialog($('dlg-multi')); ui.multi = null;
-      if (m.target === 'recipe') { openEntryDialog(p, null, { recipe: true }); break; }
-      ui.date = m.date; ui.prefMeal = m.meal;
-      openEntryDialog(p); break;
+      if (m.target === 'recipe') openEntryDialog(p, null, { recipe: true });
+      else { ui.date = m.date; ui.prefMeal = m.meal; openEntryDialog(p); }
+      ui.entryBack = back; break;
     }
     case 'dm-recipe': {
       const m = ui.multi, r = m && liveRecipes().find(x => x.id === t.dataset.id); if (!r || !r.items.length) break;
@@ -2952,7 +2973,7 @@ $('dm-list').addEventListener('input', ev => {
 });
 window.addEventListener('hashchange', handleShareHash);
 $('w-date').addEventListener('change', () => { $('w-kg').value = ''; renderMeasure(); });
-$('dlg-entry').addEventListener('close', () => { ui.editing = null; });
+$('dlg-entry').addEventListener('close', () => { ui.editing = null; const b = ui.entryBack; ui.entryBack = null; if (b) reopenPopup(b); });
 // iOS on-screen keyboard: hide the bottom nav while a text field is focused, and undo the page shift iOS leaves behind.
 const isField = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|file|submit|range|color)$/.test(el.type)));
 let kbT = null;
