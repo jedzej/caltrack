@@ -183,6 +183,25 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .datenav .iconbtn { width: 44px; height: 44px; border: 2px solid var(--ink); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 20px; line-height: 1; }
 .datenav .label { text-align: center; }
 .datenav .label strong { display: block; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 20px; text-transform: uppercase; }
+.datenav .label button.date-pick { all: unset; cursor: pointer; display: inline-block; padding: 2px 8px; border-radius: 4px; text-align: center; }
+.datenav .label button.date-pick:hover { background: var(--soft); }
+.datenav .label button.date-pick:focus-visible { outline: 3px solid var(--focus); }
+.datenav .cal-ico { color: var(--accent); font-size: 12px; }
+#date-sub { display: inline; }
+.cal { display: grid; gap: 8px; }
+.cal-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
+.cal-head b { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 19px; text-transform: uppercase; }
+.cal-head button { width: 44px; height: 40px; border: 1.5px solid var(--ink); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 20px; color: var(--ink); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+.cal-grid .dow { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 2px 0 4px; }
+.cal-grid button { position: relative; min-height: 42px; border: 1px solid var(--hair); background: var(--card); border-radius: 4px; cursor: pointer; font-variant-numeric: tabular-nums; font-size: 15px; color: var(--ink); padding: 0; }
+.cal-grid button.out { opacity: .35; }
+.cal-grid button.today { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.cal-grid button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
+.cal-grid button i { position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--muted); }
+.cal-grid button i.ok { background: var(--ok); } .cal-grid button i.under { background: var(--under); } .cal-grid button i.over { background: var(--over); }
+#view-diary.swipe-l { animation: swl .18s ease-out; } #view-diary.swipe-r { animation: swr .18s ease-out; }
+@keyframes swl { from { transform: translateX(24px); opacity: .5; } } @keyframes swr { from { transform: translateX(-24px); opacity: .5; } }
 .datenav .label button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 2px 6px; min-height: 28px; }
 
 /* Nutrition label */
@@ -560,7 +579,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
       <h2 id="h-diary" class="section" hidden>Dziennik</h2>
       <div class="datenav">
         <button type="button" class="iconbtn" id="date-prev" data-action="date-prev" aria-label="Poprzedni dzień">&#8249;</button>
-        <div class="label"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <button type="button" id="date-today" data-action="date-today" hidden>Wróć do dziś</button></div>
+        <div class="label"><button type="button" class="date-pick" data-action="cal-open" aria-haspopup="dialog" aria-label="Wybierz dzień z kalendarza"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <span class="cal-ico" aria-hidden="true">▾</span></button> <button type="button" id="date-today" data-action="date-today" hidden>Wróć do dziś</button></div>
         <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
       </div>
       <div id="day-summary"></div>
@@ -829,6 +848,14 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     </div>
     <input type="search" id="da-search" autocomplete="off" spellcheck="false" placeholder="Szukaj innego produktu" enterkeyhint="search">
     <div class="da-list" id="da-list" role="listbox" aria-labelledby="da-title"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-cal" class="dlg-top" aria-labelledby="cal-title">
+  <div class="dlg cal">
+    <div class="cal-head"><button type="button" data-action="cal-prev" aria-label="Poprzedni miesiąc">&#8249;</button><b id="cal-title"></b><button type="button" data-action="cal-next" aria-label="Następny miesiąc">&#8250;</button></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="cal-today">Dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close">Zamknij</button></div>
   </div>
 </dialog>
 
@@ -1535,6 +1562,40 @@ function saveWeight(ev) {
   $('w-kg').value = ''; $('w-kg').blur();
   commit();
 }
+/* ---------- Month calendar (Dziennik date picker) ---------- */
+const MON_NOM = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+function renderCal() {
+  const [y, m] = ui.calMonth, first = new Date(y, m, 1), today = todayKey(), g = state.settings.goals.kcal;
+  $('cal-title').textContent = MON_NOM[m] + ' ' + y;
+  let k = addDays(dateKey(first), -((first.getDay() + 6) % 7));   // Monday on/before the 1st
+  let h = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'].map(d => '<span class="dow">' + d + '</span>').join('');
+  for (let i = 0; i < 42; i++, k = addDays(k, 1)) {
+    const d = parseKey(k), list = liveEntries(state, k), out = d.getMonth() !== m;
+    if (i >= 35 && out) break;
+    const st = list.length ? (blind() ? '' : goalStatus(sumEntries(list).kcal, g)) : null;
+    h += '<button type="button" data-action="cal-day" data-date="' + k + '" class="' + (out ? 'out' : '') + (k === today ? ' today' : '') + '" aria-pressed="' + (k === ui.date) + '" aria-label="' + esc(longDate(k)) + (list.length ? ', ' + list.length + ' ' + plWpis(list.length) : '') + '">' +
+      d.getDate() + (st !== null ? '<i class="' + st + '"></i>' : '') + '</button>';
+  }
+  $('cal-grid').innerHTML = h;
+}
+/* Swipe left/right on the diary changes the day */
+(() => {
+  let sx = 0, sy = 0, st = 0, ok = false;
+  const el = $('view-diary');
+  el.addEventListener('touchstart', ev => {
+    const t = ev.touches[0]; ok = ev.touches.length === 1 && !ev.target.closest('input, textarea, svg[data-tip], dialog');
+    sx = t.clientX; sy = t.clientY; st = Date.now();
+  }, { passive: true });
+  el.addEventListener('touchend', ev => {
+    if (!ok) return; ok = false;
+    const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - st > 700) return;
+    ui.date = addDays(ui.date, dx < 0 ? 1 : -1);
+    render();
+    el.classList.remove('swipe-l', 'swipe-r'); void el.offsetWidth; el.classList.add(dx < 0 ? 'swipe-l' : 'swipe-r');
+  }, { passive: true });
+})();
+
 /* ---------- Date range picker (Historia, Pomiar) ---------- */
 const RANGE_PRESETS = [[14, '2 tyg.'], [28, '4 tyg.'], [56, '8 tyg.'], [84, '12 tyg.'], [365, 'Rok']];
 function getRange(key, defDays) {
@@ -2381,6 +2442,10 @@ document.addEventListener('click', (ev) => {
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
+    case 'cal-open': { const d = parseKey(ui.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break; }
+    case 'cal-prev': case 'cal-next': { let [y, m] = ui.calMonth; m += a === 'cal-next' ? 1 : -1; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } ui.calMonth = [y, m]; renderCal(); break; }
+    case 'cal-day': ui.date = t.dataset.date; closeDialog($('dlg-cal')); render(); scrollTop(); break;
+    case 'cal-today': ui.date = todayKey(); closeDialog($('dlg-cal')); render(); scrollTop(); break;
     case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); scrollTop(); break;
     case 'scan-open': hideToast(); Scanner.open(); break;
     case 'toast-undo': {
