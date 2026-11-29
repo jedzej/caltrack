@@ -2045,13 +2045,25 @@ function parseMulti() {
   for (const it of parseFoodList($('multi-text').value)) {
     const words = it.name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w));
     let m = matchFood(it.name, history);
-    // "por cebula marchewka": no product matches the whole phrase, but every word is a known product -> separate items, one piece each
+    // "por cebula marchewka", "kromka chleba pszennego z masłem": nothing matches the whole phrase -> split it greedily into the
+    // longest runs of words that each match one known product ("chleba pszennego" stays together), merging repeats of the same product.
     if (words.length > 1 && (!m || m.tier !== 'all')) {
-      const parts = words.map(w => matchFood(w, history));
-      if (parts.every(x => x && x.tier !== 'db')) {
-        words.forEach((w, k) => add({ ...it, raw: k ? w : it.raw.split(' ').filter(t => !words.slice(1).includes(t)).join(' '), name: w, ...(k ? { qty: null, unit: null, grams: null } : {}) }, parts[k]));
+      const parts = [];
+      for (let i = 0; i < words.length;) {
+        let found = null, len = 0;
+        for (let j = words.length; j > i; j--) { const r = matchFood(words.slice(i, j).join(' '), history); if (r && r.tier === 'all') { found = r; len = j - i; break; } }
+        if (!found) { parts.length = 0; break; }
+        const prev = parts[parts.length - 1];
+        if (prev && prodKey(prev.m.p) === prodKey(found.p)) prev.words.push(...words.slice(i, i + len));
+        else parts.push({ m: found, words: words.slice(i, i + len) });
+        i += len;
+      }
+      if (parts.length > 1) {
+        parts.forEach((pt, k) => add({ ...it, raw: k ? pt.words.join(' ') : it.raw.split(' ').filter(t => !parts.slice(1).some(q => q.words.includes(t))).join(' ').replace(/(\s+(z|ze|i|oraz|w|na))+$/, ''), name: pt.words.join(' '),
+          ...(k ? { qty: null, unit: null, grams: null } : {}) }, pt.m));
         continue;
       }
+      if (parts.length === 1) m = parts[0].m;
     }
     if (!m) { skipped.push(it.raw); continue; }
     add(it, m);
@@ -2620,6 +2632,10 @@ $('da-search').addEventListener('input', () => {
   }, 150);
 });
 $('multi-text').addEventListener('input', () => { clearTimeout(multiTimer); multiTimer = setTimeout(parseMulti, 250); });
+$('dm-list').addEventListener('focusin', ev => {   // tapping a gram field selects its value, so typing replaces it
+  const el = ev.target; if (!el.dataset || el.dataset.multiG == null) return;
+  setTimeout(() => { try { el.setSelectionRange(0, el.value.length); } catch (e) { el.select(); } }, 0);
+});
 $('dm-list').addEventListener('input', ev => {
   const i = ev.target.dataset.multiG; if (i == null || !ui.multi) return;
   const g = num(ev.target.value, 0), r = ui.multi.rows[+i]; if (!r) return;
