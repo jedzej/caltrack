@@ -94,11 +94,12 @@ a { color: var(--accent); }
   font-size: 26px; letter-spacing: -.01em; line-height: 1; margin: 0; text-transform: uppercase;
 }
 .wordmark span { color: var(--accent); }
+.top .wordmark { flex: none; }
 .top .spacer { flex: 1; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
   border: 1px solid var(--hair); background: var(--card); border-radius: 999px;
-  font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; min-width: 0; max-width: 44vw;
+  font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; min-width: 0; flex: 0 1 auto;
 }
 .chip #sync-chip-text { overflow: hidden; text-overflow: ellipsis; }
 .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair); flex: none; }
@@ -119,6 +120,9 @@ main {
   padding-block: 16px 32px;
 }
 .view { display: grid; gap: 18px; }
+/* Diary: the date bar sticks to the top of the scroll area (background extends into the gutters); the day totals live in the bottom bar. */
+.diary-head { position: sticky; top: -16px; z-index: 5; background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(-16px -100vmax 0 -100vmax); margin-top: -16px; padding-top: 16px; }
+@media (max-width: 480px) { .diary-head { top: -10px; margin-top: -10px; padding-top: 10px; } }
 @media (pointer: coarse) { html.kb .nav, html.kb .toast { display: none; } }
 
 h2.section {
@@ -143,9 +147,24 @@ h2.section {
 .btn.danger[data-armed="1"] { background: var(--over); color: var(--card); }
 /* Diary: "Dodaj" bar pinned between the scrolling content and the bottom nav */
 .add-bar { flex: none; position: relative; z-index: 24; background: var(--paper); padding-block: 8px; border-top: 1px solid var(--hair); }
-.add-bar .add-big { min-height: 50px; }
+.add-bar .wrap { display: grid; gap: 6px; }
+.add-bar .add-big { min-height: 46px; }
+/* Day totals: 4 compact meters (value / goal + thin progress bar in the goal-status colour) */
+.day-bar { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 10px; font-variant-numeric: tabular-nums; }
+.day-bar .db { display: grid; gap: 3px; min-width: 0; }
+.day-bar .db-t { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; font-size: 12px; color: var(--muted); overflow: hidden; }
+.day-bar .db-t .l { font-weight: 700; color: var(--muted); margin-right: 1px; }
+.day-bar .db-t b { font-size: 15px; color: var(--ink); font-weight: 700; }
+.day-bar .db-k .db-t b { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
+.day-bar .db i { display: block; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
+.day-bar .db i s { display: block; height: 100%; background: var(--accent); text-decoration: none; }
+.day-bar .ok b { color: var(--ok); } .day-bar .ok i s { background: var(--ok); }
+.day-bar .under b { color: var(--under); } .day-bar .under i s { background: var(--under); }
+.day-bar .over b { color: var(--over); } .day-bar .over i s { background: var(--over); }
+.day-bar .db-t small { font-size: inherit; }
+@media (max-width: 380px) { .day-bar { gap: 6px; grid-template-columns: 1.15fr 1fr 1fr 1fr; } .day-bar .db-t { font-size: 10.5px; gap: 2px; } .day-bar .db-t b { font-size: 14px; } .day-bar .db-k .db-t b { font-size: 16px; } .day-bar .db-t .u { display: none; } }
 @media (pointer: coarse) { html.kb .add-bar { display: none; } }
-html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + 76px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
+html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76px) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
 .add-big { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .add-big .add-txt { display: grid; line-height: 1.05; text-align: left; }
 .add-big .add-txt small { font-family: var(--font-body); font-weight: 600; font-stretch: normal; font-size: 12px; text-transform: none; letter-spacing: .01em; opacity: .8; }
@@ -210,26 +229,6 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 #view-diary { touch-action: pan-y; overflow-x: clip; }
 .datenav .label button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 2px 6px; min-height: 28px; }
 
-/* Nutrition label */
-.st { width: 100%; border-collapse: collapse; background: var(--card); border: 2px solid var(--ink); font-variant-numeric: tabular-nums; font-size: 14px; }
-.st th, .st td { padding: 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--hair); }
-.st thead td { border-bottom: 2px solid var(--ink); }
-.st thead th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; padding-block: 6px 4px; border-bottom: 2px solid var(--ink); }
-.st tbody th { text-align: left; font-weight: 600; width: 100%; }
-.st tbody tr:last-child > * { border-bottom: 0; }
-.st td small { font-size: 11px; color: var(--muted); font-weight: 400; }
-.st td.over, .st td.over small { color: var(--over); font-weight: 600; }
-.st .st-kcal > * { font-size: 15.5px; border-bottom: 2px solid var(--ink); padding-block: 7px; }
-.st .st-bar { padding-inline: 0 4px; width: 1%; }
-.vbar { display: inline-block; vertical-align: middle; width: 7px; height: 22px; background: var(--soft); border: 1px solid var(--hair); position: relative; overflow: hidden; border-radius: 1px; }
-.vbar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
-.vbar.over i { background: var(--over); }
-.vbar.ok i { background: var(--ok); }
-.vbar.under i { background: var(--under); }
-.st td.st-v.ok b { color: var(--ok); }
-.st td.st-v.under b { color: var(--under); }
-.st td.st-v.over b { color: var(--over); }
-@media (max-width: 380px) { .st th, .st td { padding-inline: 5px; } .st { font-size: 13px; } }
 .label-box { background: var(--card); border: 2px solid var(--ink); padding: 10px 12px 12px; }
 .label-box .lb-title { font-family: var(--font-display); font-weight: 900; font-stretch: 68%; font-size: 30px; line-height: 1; text-transform: uppercase; letter-spacing: -.005em; margin: 0; }
 .label-box .lb-title-rule { padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
@@ -354,8 +353,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .dentry .dk { font-weight: 600; font-size: 13px; }
 .meal-head.drow .dk, .meal-head.drow .dm { font-size: 12.5px; color: var(--muted); }
 .meal-head.drow .dk b { color: var(--ink); }
-.dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-bottom: -6px; position: sticky; top: -16px; z-index: 5; background: var(--paper); padding: 6px 0 5px; border-bottom: 1px solid var(--hair); }
-@media (max-width: 480px) { .dlegend { top: -10px; } }
+.dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-bottom: -6px; position: sticky; top: var(--legend-top, -16px); z-index: 4; background: var(--paper); padding: 6px 0 5px; border-bottom: 1px solid var(--hair); }
 #day-meals { gap: 12px; }
 #day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
 .meal-head .sum b { color: var(--ink); font-weight: 600; }
@@ -620,10 +618,12 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 
     <section id="view-diary" class="view" aria-labelledby="h-diary">
       <h2 id="h-diary" class="section" hidden>Dziennik</h2>
+      <div class="diary-head" id="diary-head">
       <div class="datenav">
         <button type="button" class="iconbtn" id="date-prev" data-action="date-prev" aria-label="Poprzedni dzień">&#8249;</button>
         <div class="label"><button type="button" class="date-pick" data-action="cal-open" aria-haspopup="dialog" aria-label="Wybierz dzień z kalendarza"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <span class="cal-ico" aria-hidden="true">▾</span></button></div>
         <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
+      </div>
       </div>
       <div id="day-summary"></div>
       <div id="day-meals" class="view"></div>
@@ -821,6 +821,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 </main>
 
 <div class="add-bar gutter" id="add-bar"><div class="wrap">
+  <div class="day-bar" id="day-bar" role="group" aria-label="Podsumowanie dnia"></div>
   <button type="button" class="btn primary big add-big" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj<small id="add-to"></small></span></button>
 </div></div>
 
@@ -1430,27 +1431,26 @@ function renderDiary() {
   $('date-sub').textContent = longDate(k);
   const list = liveEntries(state, k);
   const g = state.settings.goals;
-  let html = '';
+  let html = '';   // big content box only in blind mode; the totals are in the bottom bar
   if (blind()) {
     html = '<div class="blind-box"><h3>Tryb w ciemno</h3><p>Liczby są ukryte. Dodawaj wszystko, co jesz, a na koniec dnia sprawdź wynik.</p>' +
       '<button type="button" class="btn big" id="check-goal" data-action="check-open">Sprawdź cel</button></div>';
-  } else {
-    const t = sumEntries(list);
-    const srow = (nm, v, goal, unit, cls = '') => {
-      const r = goal > 0 ? v / goal : 0, rest = goal - v, st = goalStatus(v, goal);
-      return '<tr class="' + cls + '"><th scope="row">' + nm + '</th>' +
-        '<td class="st-bar"><span class="vbar ' + st + '" role="img" aria-label="' + Math.round(r * 100) + '% celu"><i style="height:' + Math.min(100, r * 100).toFixed(1) + '%"></i></span></td>' +
-        '<td class="st-v ' + st + '"><b>' + fmt(v) + '</b>' + unit + '</td>' +
-        '<td class="' + (rest < 0 ? 'over' : '') + '"' + (rest < 0 ? ' title="ponad cel"' : '') + '>' + (rest >= 0 ? fmt(rest) : '+' + fmt(-rest)) + unit + '</td>' +
-        '<td class="muted">' + fmt(goal) + unit + '</td></tr>';
-    };
-    const u = ' <small>g</small>';
-    html = '<table class="st" id="day-label"><thead><tr><th scope="col"><span class="sr-only">Składnik</span></th><td></td>' +
-      '<th scope="col">Zjedzone</th><th scope="col">Zostało</th><th scope="col">Cel</th></tr></thead><tbody>' +
-      srow('Kalorie', t.kcal, g.kcal, ' <small>kcal</small>', 'st-kcal') +
-      srow('Białko', t.p, g.p, u) + srow('Tłuszcz', t.f, g.f, u) + srow('Węglowodany', t.c, g.c, u) + '</tbody></table>';
   }
   $('day-summary').innerHTML = html;
+  $('day-summary').hidden = !html;
+  if (blind()) $('day-bar').innerHTML = '';
+  else {
+    const t = sumEntries(list);
+    const meter = (cls, label, k, unit) => {
+      const v = t[k], goal = g[k], st = goalStatus(v, goal), pct = goal > 0 ? Math.min(100, v / goal * 100) : 0;
+      return '<div class="db ' + cls + ' ' + st + '" title="' + label + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
+        '<span class="db-t"><span class="l">' + (cls === 'db-k' ? '' : label[0]) + '</span><b>' + fmt(v) + '</b><small>/' + fmt(goal) + '</small>' + (cls === 'db-k' ? '<small class="u">kcal</small>' : '') + '</span>' +
+        '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i></div>';
+    };
+    $('day-bar').innerHTML = meter('db-k', 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g');
+  }
+  $('day-bar').hidden = blind();
+  requestAnimationFrame(updateDiaryHead);
   let mh = '';
   const mc = mealCfg(), nowM = k === todayKey() ? nowMeal() : null;
   for (const m of MEALS) {
@@ -2503,6 +2503,13 @@ function handleShareHash() {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
   openShareCode(m[1]);
 }
+// The column legend sticks right under the sticky date bar; toasts sit above the bottom bar (its height varies).
+function updateDiaryHead() {
+  const pad = parseFloat(getComputedStyle(document.querySelector('main')).paddingTop) || 0;
+  $('day-meals').style.setProperty('--legend-top', ($('diary-head').offsetHeight - pad) + 'px');
+  document.documentElement.style.setProperty('--addbar-h', $('add-bar').offsetHeight + 'px');
+}
+window.addEventListener('resize', () => { if (ui.view === 'diary') updateDiaryHead(); });
 function scrollTop() { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
 function hideToast() { $('toast').hidden = true; ui.toastId = null; ui.undoIds = null; for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = false; }
 $('dlg-multi').addEventListener('close', () => Scanner.stop());
