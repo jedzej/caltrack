@@ -62,7 +62,7 @@
 [hidden] { display: none !important; }
 *, *::before, *::after { box-sizing: border-box; }
 /* App shell: header and nav stay put, only <main> scrolls (no iOS rubber-band jumps of the bars). */
-html { -webkit-text-size-adjust: 100%; height: 100%; box-sizing: border-box; overscroll-behavior: none; background: var(--paper); }
+html { -webkit-text-size-adjust: 100%; height: 100%; box-sizing: border-box; overscroll-behavior: none; background: var(--card) linear-gradient(to bottom, var(--paper) 0 50%, var(--card) 50% 100%) no-repeat; }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 15px/1.45 var(--font-body);
@@ -756,6 +756,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
         <div>Dane produktów: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licencja <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Wartości mogą zawierać błędy, sprawdzaj etykietę.</div>
         <div id="about-storage"></div>
         <div id="about-build"></div>
+        <div id="about-layout" class="muted small"></div>
       </div>
     </section>
   </div>
@@ -1614,6 +1615,7 @@ function renderSettings() {
     w.textContent = 'Google nie przyjmie tego adresu: dozwolone są tylko http://localhost albo https:// w publicznej domenie. Na telefonie otwieraj aplikację z hostingu https (np. GitHub Pages, Netlify).'; }
   { const b = BUILD_INFO, d = b && new Date(b.time);
     $('about-build').textContent = d && !isNaN(d) ? 'Wersja aplikacji: zbudowana ' + d.toLocaleString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + (b.rev ? ' · ' + b.rev : '') + '.' : 'Wersja aplikacji: wersja deweloperska (bez znacznika czasu).'; }
+  $('about-layout').textContent = 'Układ: ' + layoutInfo();
   $('about-storage').textContent = 'Zapis lokalny: ' + ({ idb: 'IndexedDB', ls: 'localStorage', mem: 'tylko pamięć (dane znikną po zamknięciu karty)' })[Store.mode] + '. Wpisów: ' + liveEntries(state).length + '.';
 }
 
@@ -2147,6 +2149,21 @@ $('scan-photo').addEventListener('change', (ev) => { const f = ev.target.files &
 function applyTheme() {
   const t = prefGet('theme') || 'system';
   if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (paper) m.setAttribute('content', paper);
+}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { }
+/* Layout diagnostics for the installed app (iOS keeps changing how home-screen web apps lay out). */
+function layoutInfo() {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe), top = parseFloat(cs.paddingTop) || 0, bottom = parseFloat(cs.paddingBottom) || 0; probe.remove();
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = (/OS (\d+)_(\d+)/.exec(navigator.userAgent) || []).slice(1).join('.');
+  const b = document.body.getBoundingClientRect();
+  return (standalone ? 'aplikacja (PWA)' : 'przeglądarka') + (ios ? ' · iOS ' + ios : '') + ' · ekran ' + screen.width + '×' + screen.height +
+    ' · okno ' + innerWidth + '×' + innerHeight + ' · body ' + Math.round(b.top) + '–' + Math.round(b.bottom) + ' · safe-area ' + Math.round(top) + '/' + Math.round(bottom);
 }
 
 /* ---------- Export / import ---------- */
