@@ -540,6 +540,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .howto ol { margin: 6px 0; padding-left: 22px; display: grid; gap: 8px; }
 .howto ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .howto code { font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--soft); padding: 1px 4px; overflow-wrap: anywhere; }
+#drive-link-box .origin-row { flex-wrap: nowrap; margin-top: 4px; }
+#drive-link-box .origin { flex: 1; min-width: 0; font: 12px ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--soft); padding: 8px 10px; overflow-wrap: anywhere; }
 .howto .origin-row { margin: 6px 0; flex-wrap: nowrap; }
 .howto .origin { font-size: 14px; padding: 8px 10px; flex: 1; min-width: 0; }
 .howto .btn { min-height: 38px; }
@@ -763,7 +765,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
         </details>
         <div id="sync-status" class="status-line">Synchronizacja wyłączona. Dane są zapisane tylko w tej przeglądarce.</div>
         <div id="sync-env" class="banner" hidden></div>
-        <label class="f" for="client-id">OAuth Client ID (Google Cloud)<input type="text" id="client-id" autocomplete="off" spellcheck="false" placeholder="123456789-abc.apps.googleusercontent.com"></label>
+        <label class="f" for="client-id">OAuth Client ID (Google Cloud) albo link konfiguracyjny<input type="text" id="client-id" autocomplete="off" spellcheck="false" placeholder="123456789-abc.apps.googleusercontent.com"></label>
+        <div id="drive-link-box" class="small" hidden>
+          <div class="muted">Link do konfiguracji innego urządzenia (otwórz go tam albo wklej w to pole):</div>
+          <div class="row origin-row"><code id="drive-link" class="origin"></code><button type="button" class="btn ghost" data-action="drive-link-copy">Kopiuj</button></div>
+        </div>
         <div class="row">
           <button type="button" class="btn primary" id="sync-connect" data-action="sync-connect">Połącz z Google Drive</button>
           <button type="button" class="btn" id="sync-now" data-action="sync-now" hidden>Synchronizuj teraz</button>
@@ -1862,6 +1868,9 @@ function renderSettings() {
   $('tol-info').textContent = tolPref() === 'below' ? 'Zielone jest wszystko do celu włącznie, czerwone powyżej celu. Kolory w Dzienniku i Historii; ustawienie zapisane na tym urządzeniu.'
     : 'Zielone, gdy wartość mieści się w ±' + tolPref() + '% celu; niebieskie poniżej, czerwone powyżej. Kolory w Dzienniku i Historii; ustawienie zapisane na tym urządzeniu.';
   const cid = $('client-id'); if (document.activeElement !== cid) cid.value = state.settings.driveClientId || DEFAULT_CLIENT_ID;
+  const cur = Sync.clientId();
+  $('drive-link-box').hidden = !cur;
+  if (cur) $('drive-link').textContent = driveLink(cur);
   const th = prefGet('theme') || 'system';
   for (const t of ['system', 'light', 'dark']) $('theme-' + t).setAttribute('aria-pressed', String(th === t));
   $('about-db').textContent = DB.ready ? 'Baza produktów: ' + fmt(DB.rows.length) + ' produktów' + (DB.generated ? ', wygenerowana ' + new Date(DB.generated).toLocaleDateString('pl-PL') : '') + (DB.sample ? ' (DANE PRZYKŁADOWE)' : '') + '. Wczytana w ' + DB.ms + ' ms.' : (DB.error ? 'Baza produktów niedostępna.' : 'Baza produktów: wczytywanie…');
@@ -2471,7 +2480,24 @@ async function openShareCode(code) {
   try { const d = await decodeShare(code); ui.view = 'diary'; render(); openCopy('import', d.meal, d.items); }
   catch (e) { flash('Nieprawidłowy lub uszkodzony link do posiłku.'); }
 }
+/* Drive setup link: <app>#drive=<OAuth Client ID>. Opening it (or pasting it into the Client ID field / the add search)
+   stores the Client ID on this device, so a phone needs no typing. The ID is not secret (it only names the OAuth app). */
+const CLIENT_ID_RE = /[0-9]+-[a-z0-9_]+\.apps\.googleusercontent\.com/i;
+function extractClientId(text) { const m = CLIENT_ID_RE.exec(String(text || '')); return m ? m[0] : String(text || '').trim(); }
+function driveLink(cid) { return location.origin + location.pathname + '#drive=' + encodeURIComponent(cid); }
+function applyDriveLink(text) {
+  const cid = extractClientId(decodeURIComponent(text)); if (!CLIENT_ID_RE.test(cid)) return false;
+  state.settings.driveClientId = cid; saveState(); Sync.client = null;   // device-level value: no touchSettings()
+  closeDialog($('dlg-multi')); ui.multi = null;
+  ui.view = 'settings'; render();
+  $('sync-section').scrollIntoView({ block: 'start' });
+  const m = $('sync-msg'); m.className = 'msg ok';
+  m.textContent = local.connected ? 'Zapisano Client ID z linku.' : 'Zapisano Client ID z linku. Kliknij „Połącz z Google Drive” i zaloguj się do Google.';
+  return true;
+}
 function handleShareHash() {
+  const d = /[#&]drive=([^&]+)/.exec(location.hash);
+  if (d) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } applyDriveLink(d[1]); return; }
   const m = /[#&]share=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
@@ -2650,7 +2676,7 @@ const Sync = {
     }
   },
   async connect() {
-    const cidInput = $('client-id').value.trim();
+    const cidInput = extractClientId($('client-id').value); $('client-id').value = cidInput;
     if (cidInput !== (state.settings.driveClientId || '')) { state.settings.driveClientId = cidInput; saveState(); }   // no touchSettings(): a device-level value must not make this device's goals win the merge
     const env = this.envProblem();
     if (env) { showSyncEnv(env); this.set('off'); return; }
@@ -2840,6 +2866,11 @@ document.addEventListener('click', (ev) => {
       try { navigator.clipboard.writeText(ta.value).then(() => { m.className = 'msg ok'; m.textContent = 'Skopiowano.'; }, fallback); } catch (e) { fallback(); }
       break;
     }
+    case 'drive-link-copy': {
+      const o = $('drive-link').textContent, sel = () => { const r = document.createRange(); r.selectNodeContents($('drive-link')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+      try { navigator.clipboard.writeText(o).then(() => { t.textContent = 'Skopiowano'; setTimeout(() => { t.textContent = 'Kopiuj'; }, 1500); }, sel); } catch (e) { sel(); }
+      break;
+    }
     case 'howto-copy': {
       const o = $('howto-origin').textContent, sel = () => { const r = document.createRange(); r.selectNodeContents($('howto-origin')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
       try { navigator.clipboard.writeText(o).then(() => { t.textContent = 'Skopiowano'; setTimeout(() => { t.textContent = 'Kopiuj'; }, 1500); }, sel); } catch (e) { sel(); }
@@ -2964,6 +2995,7 @@ $('recipe-editor').addEventListener('input', ev => {
 $('recipe-editor').addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.rdG != null) setTimeout(() => { try { ev.target.select(); } catch (e) { } }, 0); });
 $('dm-search').addEventListener('input', () => {
   const v = $('dm-search').value, sh = /[#&]share=([A-Za-z0-9_-]+)/.exec(v);   // a pasted share link opens the import dialog
+  const dl = /[#&]drive=([^&\s]+)/.exec(v); if (dl) { $('dm-search').value = ''; applyDriveLink(dl[1]); return; }   // a pasted Drive setup link
   if (sh) { closeDialog($('dlg-multi')); ui.multi = null; openShareCode(sh[1]); return; }
   clearTimeout(multiTimer); multiTimer = setTimeout(() => { renderMultiSearch(); $('dm-results').scrollTop = 0; }, 120);
 });
@@ -3021,7 +3053,7 @@ $('goals-form').addEventListener('submit', (ev) => {
   state.settings.goals = g; touchSettings(); commit();
   $('g-msg').className = 'msg ok'; $('g-msg').textContent = 'Zapisano cele.';
 });
-$('client-id').addEventListener('change', () => { state.settings.driveClientId = $('client-id').value.trim(); saveState(); Sync.client = null; });
+$('client-id').addEventListener('change', () => { const v = extractClientId($('client-id').value); $('client-id').value = v; state.settings.driveClientId = v; saveState(); Sync.client = null; renderSettings(); });
 $('imp-file').addEventListener('change', (ev) => {
   const f = ev.target.files && ev.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = () => { importText(String(r.result)); ev.target.value = ''; }; r.onerror = () => { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Nie udało się odczytać pliku.'; }; r.readAsText(f);
