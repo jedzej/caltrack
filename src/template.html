@@ -265,6 +265,14 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .meal-actions .lnk { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 8px 0; min-height: 40px; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hair); }
 .meal-actions .lnk:hover { color: var(--ink); }
 .meal-actions .meal-add { margin-right: auto; }
+.meal-actions .ico { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 36px; min-height: 34px; display: inline-grid; place-items: center; border-radius: 4px; padding: 0 4px; font-size: 12.5px; font-weight: 600; }
+.meal-actions .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.meal-actions .ico:hover { color: var(--ink); background: var(--soft); }
+.meal-actions .ico.danger:hover, .meal-actions .ico[data-armed="1"] { color: var(--over); }
+.meal-actions { gap: 2px 4px !important; }
+.day-del { display: flex; justify-content: flex-end; padding-top: 4px; }
+.day-del .btn { display: inline-flex; align-items: center; gap: 6px; }
+.day-del svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
 .dcp-list .entry { cursor: default; }
 #multi-text { min-height: 76px; font: 16px/1.35 var(--font-body); resize: vertical; }
@@ -1306,9 +1314,12 @@ function renderDiary() {
         cols(fmt(e.grams) + '<small>g</small>', fmt(n.kcal), fmt(n.p), fmt(n.f), fmt(n.c)) + '</button>';
     }
     mh += '<div class="meal-actions"><button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">+ Dodaj</button>' +
-      '<button type="button" class="lnk" data-action="copy-from" data-meal="' + m + '">Kopiuj z</button>' +
-      (items.length ? '<button type="button" class="lnk" data-action="copy-to" data-meal="' + m + '">Kopiuj do</button><button type="button" class="lnk" data-action="share-meal" data-meal="' + m + '">Udostępnij</button>' : '') + '</div></div>';
+      '<button type="button" class="ico" data-action="copy-from" data-meal="' + m + '" title="Kopiuj z innego dnia" aria-label="Kopiuj do: ' + MEAL_LABELS[m] + ' z innego dnia">' + ICONS.from + '</button>' +
+      (items.length ? '<button type="button" class="ico" data-action="copy-to" data-meal="' + m + '" title="Kopiuj do innego dnia" aria-label="Kopiuj ' + MEAL_LABELS[m] + ' do innego dnia">' + ICONS.to + '</button>' +
+        '<button type="button" class="ico" data-action="share-meal" data-meal="' + m + '" title="Udostępnij" aria-label="Udostępnij ' + MEAL_LABELS[m] + '">' + ICONS.share + '</button>' +
+        '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</div></div>';
   }
+  if (list.length) mh += '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
   $('day-meals').innerHTML = (blind() ? '' : '<div class="drow dlegend" aria-hidden="true"><span></span><span class="dg">g</span><span class="dk">kcal</span><span class="dm">B</span><span class="dm">T</span><span class="dm">W</span></div>') + mh;
 }
 
@@ -1671,13 +1682,14 @@ function saveEntry() {
 }
 
 /* ---------- Two-step confirm ---------- */
+const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>'};
 function armed(btn) {
   if (btn.dataset.armed === '1') { disarm(btn); return true; }
-  btn.dataset.orig = btn.textContent; btn.dataset.armed = '1'; btn.textContent = btn.dataset.armLabel || 'Na pewno? Kliknij ponownie';
+  btn._orig = btn.innerHTML; btn.dataset.armed = '1'; btn.textContent = btn.dataset.armLabel || 'Na pewno? Kliknij ponownie';
   clearTimeout(btn._t); btn._t = setTimeout(() => disarm(btn), 4000);
   return false;
 }
-function disarm(btn) { if (btn.dataset.armed === '1') { btn.textContent = btn.dataset.orig; } btn.dataset.armed = '0'; clearTimeout(btn._t); }
+function disarm(btn) { if (btn.dataset.armed === '1' && btn._orig != null) { btn.innerHTML = btn._orig; } btn.dataset.armed = '0'; clearTimeout(btn._t); }
 
 /* ---------- Check goal (blind mode reveal) ---------- */
 function openCheck() {
@@ -2051,10 +2063,11 @@ function confirmCopy(ev) {
   const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' });
   flash((c.mode === 'import' ? 'Dodano ' : 'Skopiowano ') + items.length + ' poz. → ' + MEAL_LABELS[meal].toLowerCase() + ', ' + dayTitle(date).toLowerCase());
 }
-function flash(text) {
-  ui.toastId = null;
+function flash(text, undoIds) {
+  ui.toastId = null; ui.undoIds = undoIds && undoIds.length ? undoIds : null;
   $('toast-text').textContent = text;
   for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = true;
+  if (ui.undoIds) $('toast-undo').hidden = false;
   $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 4000);
 }
@@ -2096,7 +2109,7 @@ function handleShareHash() {
   openShareCode(m[1]);
 }
 function scrollTop() { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
-function hideToast() { $('toast').hidden = true; ui.toastId = null; for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = false; }
+function hideToast() { $('toast').hidden = true; ui.toastId = null; ui.undoIds = null; for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = false; }
 function handleScannedCode(code) {
   const digits = String(code).replace(/\D/g, '') || String(code);
   const idx = lookupCode(digits);
@@ -2326,7 +2339,18 @@ document.addEventListener('click', (ev) => {
     case 'date-today': ui.date = todayKey(); render(); break;
     case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); scrollTop(); break;
     case 'scan-open': hideToast(); Scanner.open(); break;
-    case 'toast-undo': { const e = state.entries.find(x => x.id === ui.toastId); if (e) { e.deleted = true; e.updatedAt = Date.now(); commit(); } hideToast(); break; }
+    case 'toast-undo': {
+      if (ui.undoIds) { const now = Date.now(); for (const e of state.entries) if (ui.undoIds.includes(e.id)) { e.deleted = false; e.updatedAt = now; } ui.undoIds = null; commit(); hideToast(); break; }
+      const e = state.entries.find(x => x.id === ui.toastId); if (e) { e.deleted = true; e.updatedAt = Date.now(); commit(); } hideToast(); break;
+    }
+    case 'delete-meal': case 'delete-day': {
+      if (!armed(t)) break;
+      const items = liveEntries(state, ui.date).filter(e => a === 'delete-day' || e.meal === t.dataset.meal), now = Date.now();
+      for (const e of items) { e.deleted = true; e.updatedAt = now; }
+      commit();
+      flash('Usunięto ' + items.length + ' ' + plWpis(items.length) + (a === 'delete-day' ? ' z dnia ' + dayTitle(ui.date).toLowerCase() : ' z posiłku ' + MEAL_LABELS[t.dataset.meal].toLowerCase()) + '.', items.map(e => e.id));
+      break;
+    }
     case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog(entryProduct(e), e); break; }
     case 'pick-meal': ui.prefMeal = t.dataset.meal; renderAdd(); break;
     case 'pick-day': ui.date = t.dataset.date; renderAdd(); break;
