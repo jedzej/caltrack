@@ -154,6 +154,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.goal-kcal { max-width: 200px; }
 @media (max-width: 420px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .panel { background: var(--card); border: 1px solid var(--hair); padding: 16px; display: grid; gap: 12px; }
@@ -587,20 +589,20 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 
       <form class="set-group" id="goals-form" novalidate>
         <h3 class="eyebrow" style="margin:0">Cele dzienne</h3>
-        <div class="grid4">
-          <label class="f" for="g-kcal">Kalorie (kcal)<input type="number" id="g-kcal" inputmode="numeric" min="0" step="1"></label>
+        <label class="f goal-kcal" for="g-kcal">Kalorie (kcal)<input type="number" id="g-kcal" inputmode="numeric" min="0" step="1"></label>
+        <div class="grid3">
           <label class="f" for="g-p">Białko (g)<input type="number" id="g-p" inputmode="decimal" min="0" step="any"></label>
           <label class="f" for="g-f">Tłuszcz (g)<input type="number" id="g-f" inputmode="decimal" min="0" step="any"></label>
-          <label class="f" for="g-c">Węglowodany (g)<input type="number" id="g-c" inputmode="decimal" min="0" step="any"></label>
+          <label class="f" for="g-c">Węglow. (g)<input type="number" id="g-c" inputmode="decimal" min="0" step="any"></label>
         </div>
         <div class="panel">
           <div class="eyebrow">Przelicz makro z procentów kalorii</div>
-          <div class="grid4">
+          <div class="grid3">
             <label class="f" for="g-pp">Białko %<input type="number" id="g-pp" inputmode="numeric" min="0" max="100" step="1" value="25"></label>
             <label class="f" for="g-fp">Tłuszcz %<input type="number" id="g-fp" inputmode="numeric" min="0" max="100" step="1" value="30"></label>
             <label class="f" for="g-cp">Węglow. %<input type="number" id="g-cp" inputmode="numeric" min="0" max="100" step="1" value="45"></label>
-            <div class="f" style="align-self:end"><button type="button" class="btn" id="g-calc" data-action="goals-calc">Przelicz</button></div>
           </div>
+          <div class="row"><button type="button" class="btn" id="g-calc" data-action="goals-calc">Przelicz na gramy</button></div>
           <div class="muted small" id="g-calc-info">Białko i węglowodany: 4 kcal/g, tłuszcz: 9 kcal/g.</div>
         </div>
         <div class="row"><button type="submit" class="btn primary" id="g-save">Zapisz cele</button><span id="g-msg" class="msg" aria-live="polite"></span></div>
