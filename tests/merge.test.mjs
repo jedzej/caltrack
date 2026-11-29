@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, suggestNext, nextPlanDay, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
+const { e1rm, weightForReps, parseReps, suggestNext, nextPlanDay, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -204,5 +205,59 @@ test('linFit: slope and residual variance', () => {
   const g = linFit([{ x: 0, y: 1 }, { x: 1, y: 3 }, { x: 2, y: 2 }, { x: 3, y: 4 }]);
   assert.ok(Math.abs(g.slope - 0.8) < 1e-9); assert.ok(Math.abs(g.variance - 0.9) < 1e-9);
   assert.equal(linFit([{ x: 0, y: 1 }]), null);
+});
+
+// ---------- training ----------
+const set = (kg, reps, extra = {}) => ({ type: 'n', kg, reps, sec: null, km: null, done: true, ...extra });
+const wo = (id, date, items, extra = {}) => ({ id, date, name: 'T' + id, startedAt: Date.parse(date + 'T10:00:00'), endedAt: Date.parse(date + 'T11:00:00'), planId: null, dayId: null, items, createdAt: 1, updatedAt: 1, deleted: false, ...extra });
+test('training: workouts, plans and exercises survive normalize and merge; old states load', () => {
+  const a = normalizeState({ ...st([]), workouts: [wo('w1', '2026-11-20', [{ id: 'i', ex: 'e:przysiad', sets: [set(100, 5), { kg: '102,5', reps: '3', type: 'zly' }] }])], plans: [{ id: 'p', name: 'P', days: [{ id: 'd', name: 'A', items: [{ ex: 'e:ohp', sets: 4, rmin: 6, rmax: 8 }] }] }], exercises: [{ id: 'x:1', name: 'Moje', group: 'nope', type: 'r' }] });
+  assert.equal(a.workouts[0].items[0].sets[1].kg, 102.5);
+  assert.equal(a.workouts[0].items[0].sets[1].type, 'n');
+  assert.equal(a.plans[0].days[0].items[0].sets, 4);
+  assert.equal(a.exercises[0].group, 'klatka');
+  const b = normalizeState({ ...st([]), workouts: [{ ...a.workouts[0], updatedAt: 9, deleted: true }] });
+  const m = mergeStates(a, b);
+  assert.equal(m.workouts[0].deleted, true); assert.equal(m.plans.length, 1); assert.equal(m.exercises.length, 1);
+  assert.deepEqual(normalizeState(st([])).workouts, []);
+});
+test('training: e1RM, rep targets and the double-progression suggestion', () => {
+  assert.equal(e1rm(100, 1), 100);
+  assert.ok(Math.abs(e1rm(100, 10) - 133.333) < 0.01);
+  assert.equal(e1rm(100, 20), e1rm(100, 12));   // capped
+  assert.ok(Math.abs(weightForReps(e1rm(80, 8), 8) - 80) < 1e-9);
+  assert.deepEqual(parseReps('8-12'), { rmin: 8, rmax: 12 }); assert.deepEqual(parseReps(' 12 – 8 '), { rmin: 8, rmax: 12 });
+  assert.deepEqual(parseReps('10'), { rmin: 10, rmax: 10 }); assert.deepEqual(parseReps('abc'), { rmin: null, rmax: null });
+  assert.deepEqual(suggestNext([set(60, 12), set(60, 12), set(60, 12)], 8, 12, 2.5), { kg: 62.5, reps: 8, up: true });
+  assert.deepEqual(suggestNext([set(60, 12), set(60, 10), set(60, 9)], 8, 12, 2.5), { kg: 60, reps: 10, up: false });
+  assert.deepEqual(suggestNext([set(40, 10, { type: 'w' }), set(60, 7)], null, null, 2.5), { kg: 60, reps: 8, up: false });   // warm-ups ignored
+  assert.equal(suggestNext([set(60, 8, { done: false })], 8, 12, 2.5), null);
+});
+test('training: sessions, stats, best set, records, next plan day, CSV', () => {
+  const s0 = normalizeState({ ...st([]), workouts: [
+    wo('a', '2026-11-10', [{ id: '1', ex: 'e:ohp', sets: [set(20, 10, { type: 'w' }), set(40, 8), set(40, 7)] }], { planId: 'p', dayId: 'd1' }),
+    wo('b', '2026-11-14', [{ id: '2', ex: 'e:ohp', sets: [set(42.5, 8), set(42.5, 6, { done: false })] }], { planId: 'p', dayId: 'd2' }),
+    wo('c', '2026-11-12', [{ id: '3', ex: 'e:deska', sets: [{ type: 'n', sec: 60, done: true }] }])
+  ], plans: [{ id: 'p', name: 'P', days: [{ id: 'd1', name: 'A', items: [] }, { id: 'd2', name: 'B', items: [] }, { id: 'd3', name: 'C', items: [] }] }] });
+  const ss = exerciseSessions(s0, 'e:ohp');
+  assert.deepEqual(ss.map(x => x.w.id), ['b', 'a']);
+  assert.equal(ss[0].sets.length, 1);   // undone sets skipped
+  assert.equal(exerciseSessions(s0, 'e:ohp', 'b')[0].w.id, 'a');
+  const st0 = workoutStats(s0.workouts[0]);
+  assert.equal(st0.sets, 3); assert.equal(st0.volume, 40 * 8 + 40 * 7); assert.equal(st0.dur, 3600000);   // warm-up not in volume
+  assert.equal(bestSet(s0.workouts[0].items[0].sets, 'wr').reps, 8);
+  const recs = workoutRecords(s0, s0.workouts[1], () => 'wr');
+  assert.deepEqual(recs.map(r => r.kind).sort(), ['1RM', 'kg']);
+  assert.deepEqual(workoutRecords(s0, s0.workouts[0], () => 'wr'), []);   // first time: no record
+  assert.equal(nextPlanDay(s0, s0.plans[0]).id, 'd3');
+  const csv = workoutsCSV(s0, id => id).trim().split('\r\n');
+  assert.equal(csv.length, 1 + 3 + 1 + 1);
+  assert.ok(csv[2].includes('rozgrzewka') === false && csv[1].includes('rozgrzewka'));
+  assert.ok(csv.some(l => l.includes('42,50') || l.includes('42,5')));
+});
+test('training: built-in exercise ids are unique and every row is complete', () => {
+  const ids = new Set(EX_BUILTIN.map(x => x.id));
+  assert.equal(ids.size, EX_BUILTIN.length);
+  for (const x of EX_BUILTIN) assert.ok(x.name && x.group && x.equip && ['wr', 'r', 't', 'c'].includes(x.type), x.id);
 });
 console.log(`\n${passed} tests passed`);
