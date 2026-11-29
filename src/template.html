@@ -200,8 +200,7 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .cal-grid button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
 .cal-grid button i { position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--muted); }
 .cal-grid button i.ok { background: var(--ok); } .cal-grid button i.under { background: var(--under); } .cal-grid button i.over { background: var(--over); }
-#view-diary.swipe-l { animation: swl .18s ease-out; } #view-diary.swipe-r { animation: swr .18s ease-out; }
-@keyframes swl { from { transform: translateX(24px); opacity: .5; } } @keyframes swr { from { transform: translateX(-24px); opacity: .5; } }
+#view-diary { touch-action: pan-y; overflow-x: clip; }
 .datenav .label button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 2px 6px; min-height: 28px; }
 
 /* Nutrition label */
@@ -579,7 +578,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
       <h2 id="h-diary" class="section" hidden>Dziennik</h2>
       <div class="datenav">
         <button type="button" class="iconbtn" id="date-prev" data-action="date-prev" aria-label="Poprzedni dzień">&#8249;</button>
-        <div class="label"><button type="button" class="date-pick" data-action="cal-open" aria-haspopup="dialog" aria-label="Wybierz dzień z kalendarza"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <span class="cal-ico" aria-hidden="true">▾</span></button> <button type="button" id="date-today" data-action="date-today" hidden>Wróć do dziś</button></div>
+        <div class="label"><button type="button" class="date-pick" data-action="cal-open" aria-haspopup="dialog" aria-label="Wybierz dzień z kalendarza"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <span class="cal-ico" aria-hidden="true">▾</span></button></div>
         <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
       </div>
       <div id="day-summary"></div>
@@ -855,7 +854,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
   <div class="dlg cal">
     <div class="cal-head"><button type="button" data-action="cal-prev" aria-label="Poprzedni miesiąc">&#8249;</button><b id="cal-title"></b><button type="button" data-action="cal-next" aria-label="Następny miesiąc">&#8250;</button></div>
     <div class="cal-grid" id="cal-grid"></div>
-    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="cal-today">Dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close">Zamknij</button></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="cal-today">Przejdź do dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close">Zamknij</button></div>
   </div>
 </dialog>
 
@@ -1328,7 +1327,6 @@ function renderDiary() {
   const k = ui.date;
   $('date-label').textContent = dayTitle(k);
   $('date-sub').textContent = longDate(k);
-  $('date-today').hidden = k === todayKey();
   const list = liveEntries(state, k);
   const g = state.settings.goals;
   let html = '';
@@ -1578,22 +1576,42 @@ function renderCal() {
   }
   $('cal-grid').innerHTML = h;
 }
-/* Swipe left/right on the diary changes the day */
+/* Swipe left/right on the diary changes the day: the day follows the finger, then slides out and the next one slides in. */
 (() => {
-  let sx = 0, sy = 0, st = 0, ok = false;
-  const el = $('view-diary');
-  el.addEventListener('touchstart', ev => {
-    const t = ev.touches[0]; ok = ev.touches.length === 1 && !ev.target.closest('input, textarea, svg[data-tip], dialog');
-    sx = t.clientX; sy = t.clientY; st = Date.now();
+  const view = $('view-diary'), parts = () => [$('day-summary'), $('day-meals')];
+  let sx = 0, sy = 0, st = 0, track = false, drag = false, busy = false;
+  const setX = (x, ms) => { for (const el of parts()) { el.style.transition = ms ? 'transform ' + ms + 'ms ease-out, opacity ' + ms + 'ms ease-out' : 'none'; el.style.transform = x ? 'translateX(' + x + 'px)' : ''; el.style.opacity = x ? String(Math.max(.35, 1 - Math.abs(x) / innerWidth)) : ''; } };
+  view.addEventListener('touchstart', ev => {
+    const t = ev.touches[0];
+    track = !busy && ev.touches.length === 1 && !ev.target.closest('input, textarea, svg[data-tip], dialog, .datenav');
+    drag = false; sx = t.clientX; sy = t.clientY; st = Date.now();
   }, { passive: true });
-  el.addEventListener('touchend', ev => {
-    if (!ok) return; ok = false;
-    const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - st > 700) return;
-    ui.date = addDays(ui.date, dx < 0 ? 1 : -1);
-    render();
-    el.classList.remove('swipe-l', 'swipe-r'); void el.offsetWidth; el.classList.add(dx < 0 ? 'swipe-l' : 'swipe-r');
+  view.addEventListener('touchmove', ev => {
+    if (!track) return;
+    const t = ev.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (!drag) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { track = false; return; }   // vertical scroll: leave it alone
+      if (Math.abs(dx) < 12) return;
+      drag = true;
+    }
+    setX(dx * 0.9, 0);
   }, { passive: true });
+  const end = ev => {
+    if (!track) return; track = false;
+    if (!drag) return;
+    const t = ev.changedTouches[0], dx = t.clientX - sx, fast = Date.now() - st < 300 && Math.abs(dx) > 40;
+    if (Math.abs(dx) < innerWidth * 0.22 && !fast) { setX(0, 160); return; }   // not far enough: snap back
+    const dir = dx < 0 ? 1 : -1, w = innerWidth;
+    busy = true;
+    setX(-dir * w, 150);
+    setTimeout(() => {
+      ui.date = addDays(ui.date, dir); render();
+      setX(dir * w * 0.6, 0);
+      requestAnimationFrame(() => requestAnimationFrame(() => { setX(0, 200); setTimeout(() => { busy = false; }, 210); }));
+    }, 150);
+  };
+  view.addEventListener('touchend', end, { passive: true });
+  view.addEventListener('touchcancel', () => { if (drag) setX(0, 160); track = false; }, { passive: true });
 })();
 
 /* ---------- Date range picker (Historia, Pomiar) ---------- */
