@@ -256,6 +256,12 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .dm-row .g { display: flex; align-items: center; gap: 3px; grid-row: span 2; }
 .dm-row .g input { width: 62px; min-height: 34px; padding: 0 6px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dm-row .k { grid-row: span 2; font-size: 12px; color: var(--muted); text-align: right; min-width: 52px; font-variant-numeric: tabular-nums; }
+.dm-row .alt-btn { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--ink); text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+.dm-row .caret { color: var(--accent); font-size: 11px; }
+.dm-alts { grid-column: 1 / -1; display: grid; border: 1.5px solid var(--ink); max-height: 220px; overflow-y: auto; background: var(--card); }
+.dm-alts button { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--hair); background: none; cursor: pointer; font-size: 13.5px; color: var(--ink); }
+.dm-alts button[aria-selected="true"] { background: var(--accent-soft); font-weight: 600; }
+.dm-alts button:last-child { border-bottom: 0; }
 .dm-row .x { grid-row: span 2; min-height: 34px; padding: 0 10px; }
 .dcp-list { max-height: 38vh; overflow-y: auto; }
 .meal-add { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 8px 0; min-height: 40px; text-align: left; font-size: 14px; }
@@ -269,6 +275,22 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .entry .eg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; grid-row: span 2; }
 .entry .em { font-size: 12px; color: var(--muted); grid-column: 1; }
 #day-meals .entry .eg { grid-row: span 3; align-self: start; }
+.drow { display: grid; grid-template-columns: minmax(0, 1fr) 46px 40px 26px 26px 30px; gap: 0 6px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.drow.blind { grid-template-columns: minmax(0, 1fr) 52px; }
+.drow > span:not(:first-child) { text-align: right; white-space: nowrap; }
+.dentry { width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 7px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; }
+.dentry:hover { background: var(--soft); }
+.dentry .dn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dentry .dn small { color: var(--muted); font-size: 11.5px; }
+.dentry .dg { font-weight: 600; }
+.dentry .dg small, .dentry .dm { color: var(--muted); font-size: 12.5px; }
+.dentry .dg small { margin-left: 1px; font-weight: 400; }
+.dentry .dk { font-weight: 600; font-size: 13px; }
+.meal-head.drow .dk, .meal-head.drow .dm { font-size: 12.5px; color: var(--muted); }
+.meal-head.drow .dk b { color: var(--ink); }
+.dlegend { font-size: 10.5px; letter-spacing: .04em; color: var(--muted); margin-bottom: -6px; }
+#day-meals { gap: 12px; }
+#day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
 .meal-head .sum b { color: var(--ink); font-weight: 600; }
 .entry .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .empty { padding: 18px; border: 1.5px dashed var(--hair); text-align: center; color: var(--muted); }
@@ -325,12 +347,12 @@ dialog {
 dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .dlg { padding: 16px; display: grid; gap: 14px; overflow-y: auto; max-height: calc(100dvh - 30px); }
 .dlg h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 24px; text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere; }
-.per100 { border: 1.5px solid var(--ink); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; text-align: center; }
-.per100 div { padding: 3px 2px; border-right: 1px solid var(--hair); line-height: 1.15; }
-.per100 div:last-child { border-right: 0; }
-.per100 b { display: block; font-family: var(--font-display); font-stretch: 85%; font-size: 16px; font-variant-numeric: tabular-nums; }
-.per100 span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.per100 .cap { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 3px 6px; display: grid; place-items: center; }
+.de-top { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.per100 { display: grid; grid-template-columns: repeat(4, auto); gap: 0 9px; text-align: right; padding-top: 2px; color: var(--muted); }
+.per100 div { line-height: 1.1; }
+.per100 b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.per100 span { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.per100 .cap { grid-column: 1 / -1; font-size: 10px; letter-spacing: .03em; text-align: right; margin-top: 1px; }
 .grams-row { display: grid; grid-template-columns: 110px auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
 .grams-input { font-family: var(--font-display); font-weight: 800; font-size: 24px !important; font-variant-numeric: tabular-nums; min-height: 44px !important; padding: 0 8px; border: 2px solid var(--ink) !important; width: 100%; }
 .unit { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
@@ -346,7 +368,6 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .preview b { font-family: var(--font-display); font-size: 20px; font-weight: 900; font-stretch: 80%; }
 .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .de { gap: 8px; padding: 10px 12px 12px; }
-.de-top { display: block; }
 .de-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 2px solid var(--ink); margin: 4px -12px 0; padding: 10px 12px 0; }
 .de-actions #de-delete { margin-right: auto; }
 .de-actions .primary { min-width: 110px; }
@@ -676,8 +697,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
         <h2 id="de-title">Produkt</h2>
         <div class="muted small" id="de-brand"></div>
       </div>
+      <div class="per100 nutri" id="de-per100" aria-label="Wartości na 100 g"></div>
     </div>
-    <div class="per100 nutri" id="de-per100"></div>
     <div class="grams-row">
       <label class="sr-only" for="entry-grams">Ilość (g / ml)</label>
       <input type="number" id="entry-grams" class="grams-input" inputmode="decimal" min="1" step="any">
@@ -787,7 +808,12 @@ function fold(s) {
 /* Free-text food list parser: "garść borówek, 100g skyra, 3 łyżki płatków owsianych"
    -> [{ raw, qty, unit, grams, name }]. unit is a folded unit key (e.g. 'lyzka', 'garsc', 'szt'); grams is set for weight/volume units. */
 const QTY_WORDS = { jeden: 1, jedna: 1, jedno: 1, jednej: 1, jednego: 1, dwa: 2, dwie: 2, dwoch: 2, dwoma: 2, trzy: 3, trzech: 3, cztery: 4, czterech: 4, piec: 5, pieciu: 5,
-  szesc: 6, siedem: 7, osiem: 8, dziewiec: 9, dziesiec: 10, pol: 0.5, polowa: 0.5, polowka: 0.5, poltora: 1.5, poltorej: 1.5, cwierc: 0.25 };
+  szesc: 6, siedem: 7, osiem: 8, dziewiec: 9, dziesiec: 10, pol: 0.5, polowa: 0.5, polowka: 0.5, polowe: 0.5, polowki: 0.5, poltora: 1.5, poltorej: 1.5, cwierc: 0.25,
+  cala: 1, caly: 1, cale: 1, calej: 1, calego: 1 };
+// ordinal denominators: "jedna trzecia" = 1/3, "dwie trzecie" = 2/3, "jedna druga" = 1/2
+const FRACTION_WORDS = { druga: 2, drugie: 2, drugich: 2, trzecia: 3, trzecie: 3, trzecich: 3, czwarta: 4, czwarte: 4, czwartych: 4, piata: 5, piate: 5, piatych: 5,
+  szosta: 6, szoste: 6, szostych: 6, osma: 8, osme: 8, osmych: 8 };
+const WHOLE_WORDS = new Set(['cala', 'caly', 'cale', 'calej', 'calego', 'cala']);
 const UNIT_WORDS = (() => {
   const m = {};
   const add = (key, words, mult) => words.split(' ').forEach(w => { m[w] = { key, mult: mult || 0 }; });
@@ -803,9 +829,9 @@ const UNIT_WORDS = (() => {
 })();
 function parseFoodList(text) {
   const norm = s => String(s).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/(\d)([a-z])/g, '$1 $2').replace(/[^a-z0-9.% ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const isQty = t => /^\d+(\.\d+)?$/.test(t) || t in QTY_WORDS;
-  const qtyOf = t => /^\d/.test(t) ? parseFloat(t) : QTY_WORDS[t];
+    .replace(/(\d)([a-z])/g, '$1 $2').replace(/\s*\/\s*/g, '/').replace(/[^a-z0-9.%\/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const isQty = t => /^\d+(\.\d+)?$/.test(t) || /^\d+\/\d+$/.test(t) || t in QTY_WORDS;
+  const qtyOf = t => /^\d+\/\d+$/.test(t) ? (+t.split('/')[1] ? t.split('/')[0] / t.split('/')[1] : null) : /^\d/.test(t) ? parseFloat(t) : QTY_WORDS[t];
   const chunks = String(text || '').replace(/(\d)\s*,\s*(\d)/g, '$1.$2').split(/[,;\n]+|\s+(?:i|oraz|plus|a takze|a także)\s+/i);
   const out = [];
   for (const chunk of chunks) {
@@ -814,14 +840,19 @@ function parseFoodList(text) {
     // split dictated runs without commas: a new item starts at a quantity (or a bare unit word) that follows a name word
     const segs = [[]];
     toks.forEach((t, i) => {
-      const prev = toks[i - 1], prevIsQ = prev != null && isQty(prev);
+      const prev = toks[i - 1], prevIsQ = prev != null && (isQty(prev) || prev in FRACTION_WORDS);
       const startsNew = i > 0 && segs[segs.length - 1].length && !prevIsQ && (isQty(t) || (UNIT_WORDS[t] && UNIT_WORDS[t].key !== 'g' && !(prev in UNIT_WORDS)));
       if (startsNew) segs.push([]);
       segs[segs.length - 1].push(t);
     });
     for (const seg of segs) {
       let qty = null, unit = null, i = 0, j = seg.length;
-      if (isQty(seg[0])) { qty = qtyOf(seg[0]); i = 1; if (seg[1] && UNIT_WORDS[seg[1]]) { unit = UNIT_WORDS[seg[1]]; i = 2; } }
+      if (isQty(seg[0])) {
+        qty = qtyOf(seg[0]); i = 1;
+        if (seg[i] && FRACTION_WORDS[seg[i]]) { qty = qty / FRACTION_WORDS[seg[i]]; i++; }   // "jedna trzecia", "dwie trzecie"
+        while (seg[i] && WHOLE_WORDS.has(seg[i])) i++;                                     // "jedna cała cebula"
+        if (seg[i] && UNIT_WORDS[seg[i]]) { unit = UNIT_WORDS[seg[i]]; i++; }
+      }
       else if (UNIT_WORDS[seg[0]] && UNIT_WORDS[seg[0]].key !== 'g') { qty = 1; unit = UNIT_WORDS[seg[0]]; i = 1; }   // "garść borówek"; a lone unit word attaches to the previous item
       if (qty == null && j - i >= 2) {   // trailing quantity: "płatki owsiane 3 łyżki", "jabłka 2"
         if (UNIT_WORDS[seg[j - 1]] && isQty(seg[j - 2])) { qty = qtyOf(seg[j - 2]); unit = UNIT_WORDS[seg[j - 1]]; j -= 2; }
@@ -1176,19 +1207,19 @@ function renderDiary() {
   for (const m of MEALS) {
     const items = list.filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
     const sum = sumEntries(items);
-    mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head"><h3>' + MEAL_LABELS[m] + '</h3>' + (!blind() && items.length ? '<span class="sum num"><b>' + fmt(sum.kcal) + ' kcal</b> · B ' + fmt(sum.p) + ' · T ' + fmt(sum.f) + ' · W ' + fmt(sum.c) + '</span>' : '') + '</div>';
+    const cols = (g, k, pp, f, c, cls) => '<span class="dg">' + g + '</span>' + (blind() ? '' : '<span class="dk' + (cls || '') + '">' + k + '</span><span class="dm">' + pp + '</span><span class="dm">' + f + '</span><span class="dm">' + c + '</span>');
+    mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head drow' + (blind() ? ' blind' : '') + '"><h3>' + MEAL_LABELS[m] + '</h3>' +
+      (items.length ? cols('', '<b>' + fmt(sum.kcal) + '</b>', fmt(sum.p), fmt(sum.f), fmt(sum.c)) : '') + '</div>';
     for (const e of items) {
       const n = entryNutrition(e);
-      mh += '<button type="button" class="entry" data-action="edit-entry" data-id="' + esc(e.id) + '"><span class="en">' + esc(e.name) + '</span>' +
-        '<span class="eg">' + fmt(e.grams) + ' g' + (blind() ? '' : '<small>' + fmt(n.kcal) + ' kcal</small>') + '</span>' +
-        (e.brand || blind() ? '<span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span>' : '') +
-        (blind() ? '' : '<span class="em num">B ' + fmt(n.p, 1) + ' · T ' + fmt(n.f, 1) + ' · W ' + fmt(n.c, 1) + '</span>') + '</button>';
+      mh += '<button type="button" class="drow dentry' + (blind() ? ' blind' : '') + '" data-action="edit-entry" data-id="' + esc(e.id) + '" title="' + esc(e.name + (e.brand ? ' · ' + e.brand : '')) + '"><span class="dn">' + esc(e.name) + (e.brand ? ' <small>' + esc(e.brand) + '</small>' : '') + '</span>' +
+        cols(fmt(e.grams) + '<small>g</small>', fmt(n.kcal), fmt(n.p), fmt(n.f), fmt(n.c)) + '</button>';
     }
     mh += '<div class="meal-actions"><button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">+ Dodaj</button>' +
       '<button type="button" class="lnk" data-action="copy-from" data-meal="' + m + '">Kopiuj z</button>' +
       (items.length ? '<button type="button" class="lnk" data-action="copy-to" data-meal="' + m + '">Kopiuj do</button><button type="button" class="lnk" data-action="share-meal" data-meal="' + m + '">Udostępnij</button>' : '') + '</div></div>';
   }
-  $('day-meals').innerHTML = mh;
+  $('day-meals').innerHTML = (blind() ? '' : '<div class="drow dlegend" aria-hidden="true"><span></span><span class="dg">g</span><span class="dk">kcal</span><span class="dm">B</span><span class="dm">T</span><span class="dm">W</span></div>') + mh;
 }
 
 let searchTimer = null;
@@ -1419,7 +1450,8 @@ function renderSettings() {
 function openDialog(d) { try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
 function closeDialog(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
 
-function openEntryDialog(product, entry) {
+function openEntryDialog(product, entry, opts) {
+  ui.fromScan = !!(opts && opts.scan);
   ui.product = product; ui.editing = entry || null;
   $('de-eyebrow').hidden = !entry;
   ui.entryDate = entry ? entry.date : ui.date;
@@ -1427,7 +1459,7 @@ function openEntryDialog(product, entry) {
   $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
   const showN = !blind();
   for (const el of document.querySelectorAll('#dlg-entry .nutri')) el.hidden = !showN;
-  $('de-per100').innerHTML = showN ? [['kcal', fmt(product.kcal)], ['B', fmt(product.p, 1)], ['T', fmt(product.f, 1)], ['W', fmt(product.c, 1)]].map(([l, v]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('') + '<div class="cap">na<br>100 g</div>' : '';
+  $('de-per100').innerHTML = showN ? [['kcal', fmt(product.kcal)], ['B', fmt(product.p, 1)], ['T', fmt(product.f, 1)], ['W', fmt(product.c, 1)]].map(([l, v]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('') + '<div class="cap">/100 g</div>' : '';
   const recent = recentGrams(product);
   const units = product.units || [];
   const grams = entry ? entry.grams : (recent[0] || (units[0] && units[0].g) || product.serv || 100);
@@ -1481,10 +1513,11 @@ function saveEntry() {
     const e = state.entries.find(x => x.id === ui.editing.id);
     if (e) { e.grams = g; e.meal = meal; e.date = ui.entryDate || e.date; e.updatedAt = now; }
   } else {
-    state.entries.push({ id: uuid(), date: ui.entryDate || ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
-      per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false });
+    var added = { id: uuid(), date: ui.entryDate || ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
+      per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false };
+    state.entries.push(added);
   }
-  const wasAdd = !ui.editing;
+  const wasAdd = !ui.editing, fromScan = ui.fromScan; ui.fromScan = false;
   let back = false;
   ui.editing = null;
   closeDialog($('dlg-entry'));
@@ -1495,6 +1528,7 @@ function saveEntry() {
     if (ui.returnTo === 'diary') { ui.view = 'diary'; ui.returnTo = null; ui.prefMeal = null; back = true; }   // opened from the diary: go back there
   } else ui.prefMeal = null;
   commit();
+  if (fromScan && added) showToast(added);   // offers Zmień / Cofnij / Skanuj dalej
   if (ui.view === 'add') scrollTop();
   else if (back) { const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); else scrollTop(); }
 }
@@ -1673,7 +1707,7 @@ const Scanner = {
   }
 };
 // Scanned product is accepted at once: default amount = last amount used for it, else serving, else 100 g.
-function quickAdd(p) {
+function quickAdd(p) {   // (unused since scans open the entry dialog; kept for reference)
   const prev = liveEntries(state).filter(e => e.code && e.code === p.code).sort((a, b) => b.createdAt - a.createdAt)[0];
   const grams = prev ? prev.grams : (p.serv || 100);
   const meal = ui.prefMeal || mealForHour(new Date().getHours()), now = Date.now();
@@ -1694,32 +1728,38 @@ function showToast(e) {
 /* ---------- Multi-add from free text / dictation ---------- */
 const UNIT_FALLBACK_G = { lyzka: 15, lyzeczka: 5, garsc: 30, szklanka: 250, kromka: 60, plaster: 15, kostka: 5, zabek: 5, kubek: 150, puszka: 300, opakowanie: 200, kawalek: 50 };
 const FOOD_STOP = new Set(['z', 'ze', 'w', 'na', 'do', 'od', 'dla', 'troche', 'jakis', 'jakies', 'jakiegos', 'okolo', 'ok', 'tego', 'ten', 'ta', 'to']);
-function matchFood(name, history) {   // -> { p, basic } ; basic = best generic product (lends piece weights)
+const prodKey = p => p.code ? 'c:' + p.code : p.customId ? 'u:' + p.customId : 'n:' + fold(p.name) + '|' + fold(p.brand || '');
+// -> { p, basic, tier: 'all' | 'first' | 'db', cands } ; basic = best generic product (lends piece weights), cands = alternatives to pick from
+function matchFood(name, history) {
   const words = name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w) && !/^\d/.test(w));
   if (!words.length) return null;
   const all = [0, 1].map(sh => words.map(w => foodStem(w, sh)));
   const first = words.length > 1 ? [0, 1].map(sh => [foodStem(words[0], sh)]) : [];
   const starts = (hay, st) => hay.split(' ').some(w => w.startsWith(st) && w.length <= st.length + 4);   // stem starts a word of similar length
-  const local = stems => {   // history + basic products, every stem must start a word
-    let best = null, bestBasic = null;
+  const local = stems => {   // history + basic products, every stem must start a word; sorted best first
+    const found = [];
     const consider = (p, isHist) => {
       const n = fold(p.name), hay = n + ' ' + fold(p.brand || '') + ' ' + (p.norm || '');
       if (!starts(n + ' ' + (p.norm || ''), stems[0]) || !stems.every(st => starts(hay, st))) return;
       const extra = n.split(' ').filter(w => !stems.some(st => w.startsWith(st))).length;
-      const score = (n.startsWith(stems[0]) ? 0 : 10) + extra * 2 + (isHist ? 0 : 1);
-      if (!best || score < best.score) best = { p, score };
-      if (!isHist && (!bestBasic || score < bestBasic.score)) bestBasic = { p, score };
+      found.push({ p, isHist, score: (n.startsWith(stems[0]) ? 0 : 10) + extra * 2 + (isHist ? 0 : 1) });
     };
     for (const p of history) consider(p, true);
     for (const b of BASIC) consider(b, false);
-    return best && { p: best.p, basic: bestBasic && bestBasic.p };
+    return found.sort((x, y) => x.score - y.score);
   };
-  const db = stems => {
-    const p = searchProducts(stems.join(' '), 12).items.find(p => !p.basic && starts(fold(p.name), stems[0]) && stems.every(st => starts(fold(p.name + ' ' + (p.brand || '')), st)));
-    return p && { p, basic: null };
+  const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => !p.basic && starts(fold(p.name), stems[0]) && stems.every(st => starts(fold(p.name + ' ' + (p.brand || '')), st)));
+  const pack = (list, tier, stems) => {
+    const seen = new Set(), cands = [];
+    for (const p of [...list, ...db(stems)]) { const k = prodKey(p); if (!seen.has(k)) { seen.add(k); cands.push(p); } if (cands.length >= 12) break; }
+    return cands;
   };
-  for (const stems of [...all, ...first]) { const r = local(stems); if (r) return r; }
-  for (const stems of [...all, ...first]) { const r = db(stems); if (r) return r; }
+  const tries = [...all.map(s => [s, 'all']), ...first.map(s => [s, 'first'])];
+  for (const [stems, tier] of tries) {
+    const l = local(stems);
+    if (l.length) { const basic = l.find(x => !x.isHist); return { p: l[0].p, basic: basic && basic.p, tier, cands: pack(l.map(x => x.p), tier, stems) }; }
+  }
+  for (const [stems] of tries) { const d = db(stems); if (d.length) return { p: d[0], basic: null, tier: 'db', cands: pack([], 'db', stems) }; }
   return null;
 }
 function gramsFor(item, p, basic) {
@@ -1755,12 +1795,27 @@ function renderMultiPickers() {
 function parseMulti() {
   const history = recentProducts(null, 300);
   const rows = [], skipped = [];
+  const picks = ui.multi.picks || (ui.multi.picks = {});
+  const add = (it, m) => {
+    const chosen = picks[it.raw] && m.cands.find(c => prodKey(c) === picks[it.raw]);
+    const p = chosen || m.p;
+    rows.push({ p, item: it, basic: p.basic ? p : m.basic, cands: m.cands, raw: it.raw, grams: Math.max(1, Math.round(gramsFor(it, p, p.basic ? p : m.basic))) });
+  };
   for (const it of parseFoodList($('multi-text').value)) {
-    const m = matchFood(it.name, history);
+    const words = it.name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w));
+    let m = matchFood(it.name, history);
+    // "por cebula marchewka": no product matches the whole phrase, but every word is a known product -> separate items, one piece each
+    if (words.length > 1 && (!m || m.tier !== 'all')) {
+      const parts = words.map(w => matchFood(w, history));
+      if (parts.every(x => x && x.tier !== 'db')) {
+        words.forEach((w, k) => add({ ...it, raw: k ? w : it.raw.split(' ').filter(t => !words.slice(1).includes(t)).join(' '), name: w, ...(k ? { qty: null, unit: null, grams: null } : {}) }, parts[k]));
+        continue;
+      }
+    }
     if (!m) { skipped.push(it.raw); continue; }
-    rows.push({ p: m.p, raw: it.raw, grams: Math.max(1, Math.round(gramsFor(it, m.p, m.basic))) });
+    add(it, m);
   }
-  ui.multi.rows = rows; ui.multi.skipped = skipped;
+  ui.multi.rows = rows; ui.multi.skipped = skipped; ui.multi.open = null;
   renderMultiList();
 }
 function renderMultiList() {
@@ -1769,11 +1824,16 @@ function renderMultiList() {
   $('dm-hint').hidden = !!rows.length;
   const tot = rows.reduce((a, r) => a + num(r.p.kcal, 0) * r.grams / 100, 0);
   $('dm-list').innerHTML = rows.length ? '<div class="im-head"><b>Do dodania</b><span class="muted small num">' + rows.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot) + ' kcal') + '</span></div>' +
-    rows.map((r, i) => '<div class="dm-row"><span class="nm">' + (r.p.basic ? '' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + '</span>' +
+    rows.map((r, i) => '<div class="dm-row">' + (r.cands.length > 1
+        ? '<button type="button" class="nm alt-btn" data-action="multi-alt" data-i="' + i + '" aria-expanded="' + (m.open === i) + '">' + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + ' <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt, ' + r.cands.length + ' pasujących)</span></button>'
+        : '<span class="nm">' + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + '</span>') +
       '<span class="g"><input type="text" inputmode="decimal" data-multi-g="' + i + '" value="' + fmt(r.grams) + '" aria-label="Gramy: ' + esc(r.p.name) + '">g</span>' +
       (blind() ? '<span class="k"></span>' : '<span class="k" id="dm-k' + i + '">' + fmt(num(r.p.kcal, 0) * r.grams / 100) + ' kcal</span>') +
       '<button type="button" class="btn ghost sm x" data-action="multi-del" data-i="' + i + '" aria-label="Usuń ' + esc(r.p.name) + '">✕</button>' +
-      '<span class="src">„' + esc(r.raw) + '”</span></div>').join('') : '';
+      '<span class="src">„' + esc(r.raw) + '”</span>' +
+      (m.open === i ? '<div class="dm-alts" role="listbox" aria-label="Inne pasujące produkty">' + r.cands.map((c, j) => '<button type="button" role="option" aria-selected="' + (prodKey(c) === prodKey(r.p)) + '" data-action="multi-pick" data-i="' + i + '" data-j="' + j + '"><span>' +
+        (c.basic ? '<span class="tag basic">podst.</span>' : '') + esc(c.name) + (c.brand ? ' <span class="muted small">' + esc(c.brand) + '</span>' : '') + '</span>' + (blind() ? '' : '<span class="muted small num">' + fmt(c.kcal) + ' kcal/100 g</span>') + '</button>').join('') + '</div>' : '') +
+      '</div>').join('') : '';
   $('dm-skip').hidden = !m.skipped.length;
   $('dm-skip').textContent = m.skipped.length ? 'Pominięto (nie znaleziono): ' + m.skipped.join(', ') : '';
   $('dm-ok').disabled = !rows.length;
@@ -1888,7 +1948,7 @@ function hideToast() { $('toast').hidden = true; ui.toastId = null; for (const i
 function handleScannedCode(code) {
   const digits = String(code).replace(/\D/g, '') || String(code);
   const idx = lookupCode(digits);
-  if (idx != null) { quickAdd(rowToProduct(idx)); return; }
+  if (idx != null) { openEntryDialog(rowToProduct(idx), null, { scan: true }); return; }
   $('search').value = digits; runSearch();
   $('search-info').textContent = 'Kodu ' + digits + ' nie ma w bazie polskich produktów. Wyszukaj produkt po nazwie albo dodaj go jako własny.';
 }
@@ -2125,7 +2185,13 @@ document.addEventListener('click', (ev) => {
     case 'multi-open': openMulti(); break;
     case 'multi-day': ui.multi.date = t.dataset.date; renderMultiPickers(); break;
     case 'multi-meal': ui.multi.meal = t.dataset.meal; renderMultiPickers(); break;
-    case 'multi-del': ui.multi.rows.splice(+t.dataset.i, 1); renderMultiList(); break;
+    case 'multi-del': ui.multi.rows.splice(+t.dataset.i, 1); ui.multi.open = null; renderMultiList(); break;
+    case 'multi-alt': ui.multi.open = ui.multi.open === +t.dataset.i ? null : +t.dataset.i; renderMultiList(); break;
+    case 'multi-pick': {
+      const r = ui.multi.rows[+t.dataset.i], c = r && r.cands[+t.dataset.j];
+      if (c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); }
+      ui.multi.open = null; renderMultiList(); break;
+    }
     case 'copy-from': openCopy('from', t.dataset.meal); break;
     case 'copy-to': openCopy('to', t.dataset.meal); break;
     case 'share-meal': shareMeal(t.dataset.meal); break;

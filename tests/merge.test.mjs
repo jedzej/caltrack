@@ -138,6 +138,16 @@ test('parseFoodList: dictation without commas and trailing quantities', () => {
   assert.equal(parseFoodList('kromka chleba z masłem')[0].name, 'chleba z maslem');
   assert.deepEqual(parseFoodList('sok pomarańczowy szklanka').map(x => [x.qty, x.unit, x.name]), [[1, 'szklanka', 'sok pomaranczowy']]);
 });
+test('parseFoodList: fractions and whole pieces', () => {
+  const q = txt => parseFoodList(txt).map(x => [x.qty == null ? null : Math.round(x.qty * 1000) / 1000, x.unit, x.name]);
+  assert.deepEqual(q('jedna trzecia cebuli'), [[0.333, null, 'cebuli']]);
+  assert.deepEqual(q('jedna druga banana'), [[0.5, null, 'banana']]);
+  assert.deepEqual(q('jedna cała cebula'), [[1, null, 'cebula']]);
+  assert.deepEqual(q('połowa banana'), [[0.5, null, 'banana']]);
+  assert.deepEqual(q('dwie trzecie szklanki mleka'), [[0.667, 'szklanka', 'mleka']]);
+  assert.deepEqual(q('1/4 arbuza, cała papryka'), [[0.25, null, 'arbuza'], [1, null, 'papryka']]);
+  assert.deepEqual(q('por cebula marchewka'), [[null, null, 'por cebula marchewka']]);   // split into items happens at matching time
+});
 test('foodStem handles Polish inflection prefixes', () => {
   assert.equal(foodStem('borowek'), 'borow'); assert.equal(foodStem('skyra'), 'skyr'); assert.equal(foodStem('owsianych'), 'owsian');
   assert.equal(foodStem('sera'), 'ser'); assert.equal(foodStem('jajek', 1), 'jaj');

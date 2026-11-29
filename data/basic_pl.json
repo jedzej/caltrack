@@ -145,7 +145,7 @@
   ["herbata", "Herbata (napar, bez cukru)", "herbatka", 1, 0, 0, 0.2, [["kubek", "kubki", "kubków", 250], ["szklanka", "szklanki", "szklanek", 250]]],
   ["sok-pomaranczowy", "Sok pomarańczowy", "sok z pomaranczy", 45, 0.7, 0.2, 10.4, [["szklanka", "szklanki", "szklanek", 250]]],
   ["sok-jablkowy", "Sok jabłkowy", "sok z jablek", 46, 0.1, 0.1, 11.3, [["szklanka", "szklanki", "szklanek", 250]]],
-  ["ketchup", "Ketchup", "", 110, 1.2, 0.2, 25, [["łyżka", "łyżki", "łyżek", 15]]],
+  ["ketchup", "Ketchup", "keczup", 110, 1.2, 0.2, 25, [["łyżka", "łyżki", "łyżek", 15]]],
   ["majonez", "Majonez", "", 680, 1, 75, 1, [["łyżka", "łyżki", "łyżek", 15], ["łyżeczka", "łyżeczki", "łyżeczek", 6]]],
   ["czekolada-gorzka", "Czekolada gorzka 70%", "", 600, 7.8, 43, 46, [["kostka", "kostki", "kostek", 5]]],
   ["czekolada-mleczna", "Czekolada mleczna", "", 535, 7.6, 30, 59, [["kostka", "kostki", "kostek", 5]]]
