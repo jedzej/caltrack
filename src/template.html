@@ -258,6 +258,13 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .dm-row .k { grid-row: span 2; font-size: 12px; color: var(--muted); text-align: right; min-width: 52px; font-variant-numeric: tabular-nums; }
 .dm-row .alt-btn { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--ink); text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 .dm-row .caret { color: var(--accent); font-size: 11px; }
+.dlg-full { margin: 0; inset: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+.da { display: flex; flex-direction: column; height: 100%; padding: max(10px, env(safe-area-inset-top, 0px)) 14px max(10px, env(safe-area-inset-bottom, 0px)); gap: 8px; max-width: 640px; margin: 0 auto; }
+.da-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.da-head h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 21px; text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+.da-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 2px solid var(--ink); }
+.da-list .res[aria-selected="true"] { background: var(--accent-soft); }
+.da-list .res { padding-right: 12px; }
 .dm-alts { grid-column: 1 / -1; display: grid; border: 1.5px solid var(--ink); max-height: 220px; overflow-y: auto; background: var(--card); }
 .dm-alts button { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--hair); background: none; cursor: pointer; font-size: 13.5px; color: var(--ink); }
 .dm-alts button[aria-selected="true"] { background: var(--accent-soft); font-weight: 600; }
@@ -731,6 +738,17 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
       <button type="submit" class="btn primary sm" id="dm-ok" disabled>Dodaj</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-alt" class="dlg-full" aria-labelledby="da-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow">Wybierz produkt</div><h2 id="da-title"></h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <input type="search" id="da-search" autocomplete="off" spellcheck="false" placeholder="Szukaj innego produktu" enterkeyhint="search">
+    <div class="da-list" id="da-list" role="listbox" aria-labelledby="da-title"></div>
+  </div>
 </dialog>
 
 <dialog id="dlg-copy" class="dlg-top" aria-labelledby="dcp-title">
@@ -1824,19 +1842,32 @@ function renderMultiList() {
   const tot = rows.reduce((a, r) => a + num(r.p.kcal, 0) * r.grams / 100, 0);
   $('dm-list').innerHTML = rows.length ? '<div class="im-head"><b>Do dodania</b><span class="muted small num">' + rows.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot) + ' kcal') + '</span></div>' +
     rows.map((r, i) => '<div class="dm-row">' + (r.cands.length > 1
-        ? '<button type="button" class="nm alt-btn" data-action="multi-alt" data-i="' + i + '" aria-expanded="' + (m.open === i) + '">' + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + ' <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt, ' + r.cands.length + ' pasujących)</span></button>'
+        ? '<button type="button" class="nm alt-btn" data-action="multi-alt" data-i="' + i + '" aria-haspopup="dialog">' + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + ' <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt, ' + r.cands.length + ' pasujących)</span></button>'
         : '<span class="nm">' + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + '</span>') +
       '<span class="g"><input type="text" inputmode="decimal" data-multi-g="' + i + '" value="' + fmt(r.grams) + '" aria-label="Gramy: ' + esc(r.p.name) + '">g</span>' +
       (blind() ? '<span class="k"></span>' : '<span class="k" id="dm-k' + i + '">' + fmt(num(r.p.kcal, 0) * r.grams / 100) + ' kcal</span>') +
       '<button type="button" class="btn ghost sm x" data-action="multi-del" data-i="' + i + '" aria-label="Usuń ' + esc(r.p.name) + '">✕</button>' +
       '<span class="src">„' + esc(r.raw) + '”</span>' +
-      (m.open === i ? '<div class="dm-alts" role="listbox" aria-label="Inne pasujące produkty">' + r.cands.map((c, j) => '<button type="button" role="option" aria-selected="' + (prodKey(c) === prodKey(r.p)) + '" data-action="multi-pick" data-i="' + i + '" data-j="' + j + '"><span>' +
-        (c.basic ? '<span class="tag basic">podst.</span>' : '') + esc(c.name) + (c.brand ? ' <span class="muted small">' + esc(c.brand) + '</span>' : '') + '</span>' + (blind() ? '' : '<span class="muted small num">' + fmt(c.kcal) + ' kcal/100 g</span>') + '</button>').join('') + '</div>' : '') +
       '</div>').join('') : '';
   $('dm-skip').hidden = !m.skipped.length;
   $('dm-skip').textContent = m.skipped.length ? 'Pominięto (nie znaleziono): ' + m.skipped.join(', ') : '';
   $('dm-ok').disabled = !rows.length;
   $('dm-ok').textContent = 'Dodaj' + (rows.length ? ' (' + rows.length + ')' : '');
+}
+function openAlt(i) {
+  const r = ui.multi.rows[i]; if (!r) return;
+  ui.alt = { i, list: r.cands.slice() };
+  $('da-title').textContent = '„' + r.raw + '”';
+  $('da-search').value = '';
+  renderAlt();
+  openDialog($('dlg-alt'));
+  $('da-list').scrollTop = 0;
+}
+function renderAlt() {
+  const r = ui.multi.rows[ui.alt.i], cur = r ? prodKey(r.p) : '';
+  $('da-list').innerHTML = ui.alt.list.length ? ui.alt.list.map((c, j) => '<button type="button" class="res" role="option" aria-selected="' + (prodKey(c) === cur) + '" data-action="multi-pick" data-j="' + j + '">' +
+    '<span class="rn">' + (c.basic ? '<span class="tag basic">podst.</span>' : '') + esc(c.name) + '</span>' + (blind() ? '' : '<span class="rk">' + fmt(c.kcal) + '<small>kcal / 100 g</small></span>') +
+    '<span class="rb">' + (esc([c.brand, c.qty].filter(Boolean).join(' · ')) || '&nbsp;') + '</span></button>').join('') : '<div class="empty">Brak wyników.</div>';
 }
 function confirmMulti(ev) {
   ev.preventDefault();
@@ -2185,11 +2216,11 @@ document.addEventListener('click', (ev) => {
     case 'multi-day': ui.multi.date = t.dataset.date; renderMultiPickers(); break;
     case 'multi-meal': ui.multi.meal = t.dataset.meal; renderMultiPickers(); break;
     case 'multi-del': ui.multi.rows.splice(+t.dataset.i, 1); ui.multi.open = null; renderMultiList(); break;
-    case 'multi-alt': ui.multi.open = ui.multi.open === +t.dataset.i ? null : +t.dataset.i; renderMultiList(); break;
+    case 'multi-alt': openAlt(+t.dataset.i); break;
     case 'multi-pick': {
-      const r = ui.multi.rows[+t.dataset.i], c = r && r.cands[+t.dataset.j];
-      if (c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); }
-      ui.multi.open = null; renderMultiList(); break;
+      const r = ui.multi.rows[ui.alt.i], c = ui.alt.list[+t.dataset.j];
+      if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); }
+      closeDialog($('dlg-alt')); renderMultiList(); break;
     }
     case 'copy-from': openCopy('from', t.dataset.meal); break;
     case 'copy-to': openCopy('to', t.dataset.meal); break;
@@ -2271,6 +2302,14 @@ $('entry-grams').addEventListener('input', updatePreview);
 $('weight-form').addEventListener('submit', saveWeight);
 $('copy-form').addEventListener('submit', confirmCopy);
 $('multi-form').addEventListener('submit', confirmMulti);
+$('da-search').addEventListener('input', () => {
+  clearTimeout(multiTimer);
+  multiTimer = setTimeout(() => {
+    const q = $('da-search').value.trim(), r = ui.multi && ui.multi.rows[ui.alt.i];
+    ui.alt.list = q ? searchProducts(q, 60).items : (r ? r.cands.slice() : []);
+    renderAlt(); $('da-list').scrollTop = 0;
+  }, 150);
+});
 $('multi-text').addEventListener('input', () => { clearTimeout(multiTimer); multiTimer = setTimeout(parseMulti, 250); });
 $('dm-list').addEventListener('input', ev => {
   const i = ev.target.dataset.multiG; if (i == null || !ui.multi) return;
