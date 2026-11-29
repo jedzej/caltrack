@@ -730,7 +730,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
     <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
     <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
     <label class="sr-only" for="multi-text">Co zjadłeś? Wpisz lub podyktuj, oddzielając przecinkami</label>
-    <textarea id="multi-text" rows="3" autocomplete="off" spellcheck="false" placeholder="np. garść borówek, 100 g skyra, 3 łyżki płatków owsianych"></textarea>
+    <textarea id="multi-text" rows="3" autofocus autocomplete="off" spellcheck="false" placeholder="np. garść borówek, 100 g skyra, 3 łyżki płatków owsianych"></textarea>
     <div class="in-meal dcp-list" id="dm-list" hidden></div>
     <div class="muted small" id="dm-skip" hidden></div>
     <div class="de-actions">
@@ -1799,12 +1799,14 @@ function gramsFor(item, p, basic) {
   return (units[0] && units[0].g) || p.lastGrams || p.serv || 100;
 }
 let multiTimer = null;
-function openMulti() {
-  ui.multi = { date: ui.date, meal: ui.prefMeal || mealForHour(new Date().getHours()), rows: [], skipped: [] };
+function openMulti(date, meal) {
+  ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || mealForHour(new Date().getHours()), rows: [], skipped: [] };
   $('multi-text').value = '';
   renderMultiPickers(); renderMultiList();
   openDialog($('dlg-multi'));
-  setTimeout(() => $('multi-text').focus(), 30);
+  // focus synchronously inside the tap handler: iOS only raises the keyboard for focus() during a user gesture
+  const ta = $('multi-text'); ta.focus();
+  setTimeout(() => { if (document.activeElement !== ta) ta.focus(); }, 60);
 }
 function renderMultiPickers() {
   $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day');
@@ -1879,7 +1881,8 @@ function confirmMulti(ev) {
   ui.date = m.date; ui.prefMeal = m.meal;
   const n = m.rows.length; ui.multi = null;
   if (ui.returnTo === 'diary') { ui.view = 'diary'; ui.returnTo = null; ui.prefMeal = null; }
-  commit(); scrollTop();
+  commit();
+  if (ui.view === 'diary') { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); } else scrollTop();
   flash('Dodano ' + n + ' poz. → ' + MEAL_LABELS[ui.prefMeal || m.meal || 'kolacja'].toLowerCase());
 }
 
@@ -2208,7 +2211,7 @@ document.addEventListener('click', (ev) => {
     case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog(entryProduct(e), e); break; }
     case 'pick-meal': ui.prefMeal = t.dataset.meal; renderAdd(); break;
     case 'pick-day': ui.date = t.dataset.date; renderAdd(); break;
-    case 'add-to-meal': ui.prefMeal = t.dataset.meal; ui.view = 'add'; ui.returnTo = 'diary'; render(); scrollTop(); break;
+    case 'add-to-meal': openMulti(ui.date, t.dataset.meal); break;   // from the diary: straight to the multi-add sheet
     case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': $('entry-grams').value = t.dataset.g; updatePreview(); break;
