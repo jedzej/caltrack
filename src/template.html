@@ -67,6 +67,9 @@ body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 15px/1.45 var(--font-body);
   position: fixed; inset: 0; height: auto; overflow: hidden; overscroll-behavior: none;
+}
+html.ios-short-vp body { bottom: auto; height: var(--app-h); }
+body {
   display: flex; flex-direction: column;
 }
 .num, .tab { font-variant-numeric: tabular-nums; }
@@ -83,7 +86,7 @@ a { color: var(--accent); }
   flex: none; position: relative; z-index: 20;
   background: var(--paper); border-bottom: 2px solid var(--ink);
 }
-.standalone .top { padding-top: var(--sat, env(safe-area-inset-top, 0px)); }
+.standalone .top { padding-top: env(safe-area-inset-top, 0px); }
 .top .wrap { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding-block: 10px; min-width: 0; }
 .wordmark {
   font-family: var(--font-display); font-weight: 900; font-stretch: 70%;
@@ -515,7 +518,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .howto .btn { min-height: 38px; }
 
 /* Toast */
-.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 28px))); z-index: 26; pointer-events: none; }
+.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); z-index: 26; pointer-events: none; }
 .toast-in { pointer-events: auto; max-width: 640px; margin: 0 auto; background: var(--ink); color: var(--paper); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; box-shadow: var(--shadow); font-size: 14px; }
 .toast-in > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .toast-btn { min-height: 36px; padding: 0 10px; border: 1.5px solid var(--paper); background: none; color: var(--paper); border-radius: 3px; cursor: pointer; font-weight: 600; }
@@ -524,7 +527,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 /* Bottom nav */
 .nav {
   flex: none; position: relative; z-index: 25; background: var(--card); border-top: 2px solid var(--ink);
-  padding-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 28px));
+  padding-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px));
 }
 .nav .wrap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .nav button {
@@ -2153,18 +2156,19 @@ function applyTheme() {
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (paper) m.setAttribute('content', paper);
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { }
-/* iOS 26 home-screen apps: the page may start *below* the status bar while env(safe-area-inset-top) still reports its height,
-   which would leave a blank band under the header. Only pad the header when the page really extends under the status bar. */
-function fixTopInset() {
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)';
-  document.body.appendChild(probe);
-  const sat = parseFloat(getComputedStyle(probe).paddingTop) || 0; probe.remove();
+/* iOS 26 home-screen apps: the page is drawn from the very top (under the status bar) but the reported viewport is
+   shorter than the screen by the status-bar height, leaving an empty band under the bottom nav. Stretch the app shell to the
+   real screen height in that case. */
+function fixAppHeight() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const portrait = innerHeight >= innerWidth, sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  const belowStatusBar = sat > 0 && sh - innerHeight >= sat - 2;   // the system already reserved the status bar area
-  document.documentElement.style.setProperty('--sat', belowStatusBar ? '0px' : sat + 'px');
+  const gap = sh - innerHeight;
+  const short = standalone && gap > 20 && gap < 120 && !isField(document.activeElement);   // not when the keyboard is up
+  document.documentElement.classList.toggle('ios-short-vp', short);
+  document.documentElement.style.setProperty('--app-h', short ? sh + 'px' : '100%');
 }
-window.addEventListener('resize', () => { if (!isField(document.activeElement)) fixTopInset(); });
+window.addEventListener('resize', () => setTimeout(fixAppHeight, 50));
+window.addEventListener('orientationchange', () => setTimeout(fixAppHeight, 300));
 /* Layout diagnostics for the installed app (iOS keeps changing how home-screen web apps lay out). */
 function layoutInfo() {
   const probe = document.createElement('div');
@@ -2175,7 +2179,7 @@ function layoutInfo() {
   const ios = (/OS (\d+)_(\d+)/.exec(navigator.userAgent) || []).slice(1).join('.');
   const b = document.body.getBoundingClientRect();
   return (standalone ? 'aplikacja (PWA)' : 'przeglądarka') + (ios ? ' · iOS ' + ios : '') + ' · ekran ' + screen.width + '×' + screen.height +
-    ' · okno ' + innerWidth + '×' + innerHeight + ' · body ' + Math.round(b.top) + '–' + Math.round(b.bottom) + ' · safe-area ' + Math.round(top) + '/' + Math.round(bottom) + ' · nagłówek +' + (document.documentElement.style.getPropertyValue('--sat') || '?');
+    ' · okno ' + innerWidth + '×' + innerHeight + ' · body ' + Math.round(b.top) + '–' + Math.round(b.bottom) + ' · safe-area ' + Math.round(top) + '/' + Math.round(bottom) + ' · wysokość ' + (document.documentElement.style.getPropertyValue('--app-h') || '?');
 }
 
 /* ---------- Export / import ---------- */
@@ -2659,7 +2663,7 @@ async function boot() {
       showStorageBanner('Nie udało się odczytać zapisanych danych (' + e.message + '). Ta sesja działa tylko w pamięci, aby niczego nie nadpisać. Odśwież stronę; zmiany z tej sesji zachowaj eksportem.');
     } else showStorageBanner('Zapisane dane są nieczytelne (' + e.message + '). Zaczynam od pustego dziennika.');
   }
-  fixTopInset();
+  fixAppHeight();
   render();
   await dbP;
   render();
