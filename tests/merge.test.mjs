@@ -322,6 +322,16 @@ test('autoGoal: last week intake and weight change -> needs; cut / keep / bulk; 
   assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.f, Math.round((3600 - 640 - 1200) / 9));
   assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
   assert.ok(autoGoal(wg, days.slice(0, 3), [weights[4]], today).err);
+  assert.equal(r.meta.low, undefined);   // enough data: no warning
+  // one weigh-in last week + this week's, 2 logged days: trend through both points, flagged as low data
+  const few = autoGoal(wg, days.filter(d => d.k >= '2026-11-27'), [{ date: '2026-11-23', kg: 82.4 }, { date: '2026-11-30', kg: 82.0 }], today);
+  assert.equal(few.meta.method, 'trend'); assert.equal(few.meta.dKg, -0.4); assert.equal(few.meta.tdee, Math.round(2500 + 0.4 * 1100));
+  assert.ok(few.meta.low.length >= 2);
+  // no weigh-in last week: not enough to judge the change
+  assert.ok(autoGoal(wg, days, [{ date: '2026-11-16', kg: 83 }, { date: '2026-11-30', kg: 82 }], today).err);
+  // a big swing between two weigh-ins is capped at 1.5 kg/week
+  const swing = autoGoal(wg, days, [{ date: '2026-11-29', kg: 85 }, { date: '2026-11-30', kg: 82 }], today);
+  assert.equal(swing.meta.dKg, -1.5); assert.ok(swing.meta.low.some(x => x.includes('ograniczona')));
   const low = autoGoal({ ...wg, rate: 1 }, days.map(d => ({ ...d, kcal: 1000 })), weights, today);
   assert.ok(low.kcal >= 1200 - 5);   // floor
 });
