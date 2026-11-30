@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
+const { goalAt, autoGoal, normWGoal, GOAL_START } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -279,5 +280,45 @@ test('training: built-in exercise ids are unique and every row is complete', () 
   const ids = new Set(EX_BUILTIN.map(x => x.id));
   assert.equal(ids.size, EX_BUILTIN.length);
   for (const x of EX_BUILTIN) assert.ok(x.name && x.group && x.equip && ['wr', 'r', 't', 'c'].includes(x.type), x.id);
+});
+
+// ---------- goals per day ----------
+test('goals: each day uses the record in force; no log falls back to settings; "none" means no goal; merged per record', () => {
+  const base = { ...st([]), settings: { goals: { kcal: 2000, p: 120, f: 65, c: 230 }, updatedAt: 0 } };
+  assert.equal(goalAt(normalizeState(base), '2026-01-01').kcal, 2000);
+  const s1 = normalizeState({ ...base, goalLog: [
+    { date: GOAL_START, kcal: 2000, p: 120, f: 65, c: 230 }, { date: '2026-11-10', kcal: 1800, p: 150, f: 60, c: 165, source: 'auto', meta: { why: 'cut' } },
+    { date: '2026-11-20', none: true }, { date: '2026-11-25', kcal: 2200, p: 150, f: 70, c: 250, deleted: true }, { date: 'zła data', kcal: 1 }] });
+  assert.equal(s1.goalLog.length, 4); assert.equal(s1.goalLog[1].id, 'g:2026-11-10');
+  assert.equal(goalAt(s1, '2026-11-09').kcal, 2000);
+  assert.equal(goalAt(s1, '2026-11-10').kcal, 1800); assert.equal(goalAt(s1, '2026-11-10').source, 'auto');
+  assert.equal(goalAt(s1, '2026-11-20'), null); assert.equal(goalAt(s1, '2026-11-30'), null);   // deleted record ignored
+  const s2 = normalizeState({ ...base, goalLog: [{ date: '2026-11-20', kcal: 2500, p: 1, f: 1, c: 1, updatedAt: 9 }] });
+  const m = mergeStates(s1, s2);
+  assert.equal(goalAt(m, '2026-11-21').kcal, 2500);
+  assert.equal(normalizeState(st([])).settings.wgoal.on, false);
+});
+test('weekBalance: per-day goals, days without a goal add nothing', () => {
+  const days = ['2026-11-23', '2026-11-24', '2026-11-25'].map((k, i) => ({ k, kcal: 2000, n: 1, g: [1800, 2200, 0][i] }));
+  const w = weekBalance(days, 0)[0];
+  assert.equal(w.logged, 3); assert.equal(w.balance, 0); assert.equal(w.goalDays, 2); assert.equal(w.goalSum, 4000);
+});
+test('autoGoal: last week intake and weight change -> needs; cut / keep / bulk; macros from the chosen nutrient', () => {
+  const today = '2026-11-30';   // Monday: previous week 23–29.11, the week before 16–22.11
+  const days = []; for (let k = '2026-11-02'; k < today; k = addDays(k, 1)) days.push({ k, kcal: 2500, n: 1 });
+  const weights = [['2026-11-17', 82.6], ['2026-11-20', 82.4], ['2026-11-24', 82.1], ['2026-11-28', 81.9]].map(([date, kg]) => ({ date, kg }));
+  // week averages 82.5 -> 82.0: -0.5 kg/week = -550 kcal/day, so needs = 2500 + 550 = 3050
+  const wg = normWGoal({ on: true, min: 78, max: 80, rate: 0.5, mode: 'c', p: 160, f: 70 });
+  const r = autoGoal(wg, days, weights, today);
+  assert.equal(r.meta.tdee, 3050); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.method, 'week');
+  assert.equal(r.kcal, 2500); assert.equal(r.p, 160); assert.equal(r.f, 70); assert.equal(r.c, Math.round((2500 - 640 - 630) / 4));
+  const keep = autoGoal({ ...wg, min: 81, max: 83 }, days, weights, today);
+  assert.equal(keep.meta.why, 'keep'); assert.equal(keep.kcal, 3050);
+  const bulk = autoGoal({ ...wg, min: 85, max: 86, mode: 'f', c: 300 }, days, weights, today);
+  assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.f, Math.round((3600 - 640 - 1200) / 9));
+  assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
+  assert.ok(autoGoal(wg, days.slice(0, 3), weights.slice(0, 1), today).err);
+  const low = autoGoal({ ...wg, rate: 1 }, days.map(d => ({ ...d, kcal: 1000 })), weights, today);
+  assert.ok(low.kcal >= 1200 - 5);   // floor
 });
 console.log(`\n${passed} tests passed`);

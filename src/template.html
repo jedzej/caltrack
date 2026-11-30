@@ -200,6 +200,24 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .goal-kcal { max-width: 200px; }
 .goals-pane { display: grid; gap: 8px; }
+.goals-pane[hidden] { display: none; }
+.goals-pane.off { opacity: .5; }
+.wg-line { display: grid; gap: 2px; border-left: 4px solid var(--accent); background: var(--card); padding: 8px 12px; margin-top: 8px; font-size: 14px; }
+.g-from { max-width: 220px; }
+.goal-hist { display: grid; }
+.gh-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
+.gh-row .gd { font-weight: 700; }
+.gh-row .gv { grid-column: 1; font-size: 13px; color: var(--muted); }
+.gh-row .gm { grid-column: 1; font-size: 12px; color: var(--muted); }
+.gh-row .ga { grid-row: 1 / span 3; grid-column: 2; display: flex; gap: 12px; }
+.gh-row .ga button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 34px; font-size: 13.5px; }
+.gh-row .ga button.danger { color: var(--over); }
+.gh-row.cur .gd::after { content: " · obowiązuje"; color: var(--ok); font-weight: 600; font-size: 12.5px; }
+.gh-row.edit { background: var(--accent-soft); }
+label.chk { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-weight: 600; }
+label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+#wg-mode { justify-self: start; margin-top: 2px; }
+.day-bar .db i.nogoal { background: none; }
 .range { display: grid; gap: 6px; }
 .range-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .range-dates label { min-width: 0; }
@@ -549,7 +567,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 
 /* Settings */
 .set-group { display: grid; gap: 12px; }
-.set-group + .set-group { border-top: 2px solid var(--ink); padding-top: 18px; }
+.set-group:not([hidden]) ~ .set-group:not([hidden]) { border-top: 2px solid var(--ink); padding-top: 18px; }
+.fsel.stabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stabs button { min-height: 38px; font-size: 13.5px; }
+.fsel.gmode { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gmode button { min-height: 44px; font-size: 14px; }
 .status-line { font-size: 14px; padding: 10px 12px; background: var(--soft); }
 .msg { font-size: 13.5px; }
 .msg.ok { color: var(--ok); }
@@ -931,9 +953,28 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 
     <section id="view-settings" class="view" aria-labelledby="h-settings" hidden>
       <h2 id="h-settings" class="section">Ustawienia</h2>
+      <div class="fsel stabs" role="tablist" aria-label="Sekcje ustawień" id="set-tabs">
+        <button type="button" role="tab" data-action="stab" data-tab="cele">Cele</button>
+        <button type="button" role="tab" data-action="stab" data-tab="posilki">Posiłki</button>
+        <button type="button" role="tab" data-action="stab" data-tab="trening">Trening</button>
+        <button type="button" role="tab" data-action="stab" data-tab="wyglad">Wygląd</button>
+        <button type="button" role="tab" data-action="stab" data-tab="sync">Synchronizacja</button>
+        <button type="button" role="tab" data-action="stab" data-tab="dane">Dane</button>
+      </div>
 
-      <form class="set-group" id="goals-form" novalidate>
-        <h3 class="eyebrow" style="margin:0">Cele dzienne</h3>
+      <div class="set-group" data-stab="cele" id="goal-mode-set">
+        <h3 class="eyebrow" style="margin:0">Cel kalorii</h3>
+        <div class="fsel gmode" role="group" aria-label="Sposób liczenia">
+          <button type="button" data-action="goal-kind" data-kind="none" id="gk-none">Tylko zliczanie</button>
+          <button type="button" data-action="goal-kind" data-kind="kcal" id="gk-kcal">Cel kcal</button>
+          <button type="button" data-action="goal-kind" data-kind="weight" id="gk-weight">Cel wagowy</button>
+        </div>
+        <div class="muted small" id="gk-info"></div>
+      </div>
+
+      <form class="set-group" id="goals-form" data-stab="cele" novalidate>
+        <h3 class="eyebrow" style="margin:0" id="g-head">Cele dzienne</h3>
+        <div id="goal-fields" class="goals-pane">
         <div class="seg" role="group" aria-label="Sposób ustawiania celów">
           <button type="button" data-action="goals-mode" data-mode="g" id="gm-g" aria-pressed="true">Gramy B/T/W</button>
           <button type="button" data-action="goals-mode" data-mode="pct" id="gm-pct" aria-pressed="false">Kalorie i %</button>
@@ -955,24 +996,52 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
           </div>
           <div class="goal-calc" id="g-calc-pct" aria-live="polite"></div>
         </div>
-        <div class="row"><button type="submit" class="btn primary" id="g-save">Zapisz cele</button><span id="g-msg" class="msg" aria-live="polite"></span></div>
+        </div>
+        <label class="f g-from" for="g-from">Obowiązuje od<input type="date" id="g-from"></label>
+        <div class="row"><button type="submit" class="btn primary" id="g-save">Zapisz cele</button><button type="button" class="btn ghost" id="g-cancel" data-action="goal-cancel" hidden>Anuluj edycję</button><span id="g-msg" class="msg" aria-live="polite"></span></div>
+        <div class="muted small">Obowiązuje od wybranego dnia do następnej zmiany. Dni wcześniejsze zachowują swój cel.</div>
       </form>
 
-      <div class="set-group" id="meals-set">
+      <div class="set-group" id="wgoal-set" data-stab="cele">
+        <h3 class="eyebrow" style="margin:0">Cel wagowy · cel kalorii dopasowywany co tydzień</h3>
+        <div id="wg-fields" class="goals-pane">
+          <div class="grid3">
+            <label class="f" for="wg-min">Waga od (kg)<input type="text" id="wg-min" inputmode="decimal" autocomplete="off" placeholder="np. 78"></label>
+            <label class="f" for="wg-max">do (kg)<input type="text" id="wg-max" inputmode="decimal" autocomplete="off" placeholder="np. 80"></label>
+            <label class="f" for="wg-rate">Tempo<select id="wg-rate"><option value="0.25">0,25 kg/tydz.</option><option value="0.5">0,5 kg/tydz.</option><option value="0.75">0,75 kg/tydz.</option><option value="1">1 kg/tydz.</option></select></label>
+          </div>
+          <div class="f">Kalorie reguluje
+            <div class="seg" role="group" aria-label="Kalorie reguluje" id="wg-mode">
+              <button type="button" data-action="wg-mode" data-mode="c" aria-pressed="true">Węglowodany</button>
+              <button type="button" data-action="wg-mode" data-mode="f" aria-pressed="false">Tłuszcz</button>
+            </div>
+          </div>
+          <div class="grid3" id="wg-fixed"></div>
+          <div class="row"><button type="button" class="btn primary" data-action="wg-save" id="wg-save">Zapisz cel wagowy</button><button type="button" class="btn" data-action="wg-run" id="wg-run">Przelicz teraz</button><span id="wg-msg" class="msg" aria-live="polite"></span></div>
+          <div id="wg-status"></div>
+        </div>
+        <div class="muted small">Na początku każdego tygodnia aplikacja liczy zapotrzebowanie z poprzedniego tygodnia (średnio zjedzone kcal i zmiana średniej wagi względem tygodnia wcześniej; przy braku danych: trend z 4 tygodni). Gdy waga jest powyżej przedziału, cel = zapotrzebowanie minus deficyt dla wybranego tempa (7700 kcal na kg); poniżej przedziału: nadwyżka; w przedziale: utrzymanie. Nowy cel trafia do historii celów (oznaczony „auto”), nigdy nie mniej niż 1200 kcal.</div>
+      </div>
+
+      <div class="set-group" data-stab="cele" id="goal-hist-set">
+        <div id="goal-hist" class="goal-hist"></div>
+      </div>
+
+      <div class="set-group" id="meals-set" data-stab="posilki">
         <h3 class="eyebrow" style="margin:0">Posiłki</h3>
         <div class="muted small">Widoczne posiłki i ich pory. Przy dodawaniu domyślnie wybiera się posiłek, którego pora jest najbliżej aktualnej godziny.</div>
         <div id="meal-rows" class="meal-rows"></div>
         <div id="meal-msg" class="msg" aria-live="polite"></div>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-stab="cele">
         <h3 class="eyebrow" style="margin:0">Tolerancja celów</h3>
         <div class="seg" role="group" aria-label="Tolerancja celów" id="tol-seg"></div>
         <div class="chart-legend"><span class="ok">w zakresie</span><span class="under">poniżej</span><span class="over">powyżej</span></div>
         <div class="muted small" id="tol-info"></div>
       </div>
 
-      <div class="set-group" id="fit-set">
+      <div class="set-group" id="fit-set" data-stab="trening">
         <h3 class="eyebrow" style="margin:0">Trening</h3>
         <div class="grid3 fit-set">
           <label class="f" for="fs-rest">Domyślna przerwa<select id="fs-rest" data-fitpref="rest"></select></label>
@@ -983,12 +1052,12 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         <div class="muted small">Ustawienia tego urządzenia. Przerwę można też zmienić osobno dla każdego ćwiczenia w treningu i w planie.</div>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-stab="cele">
         <h3 class="eyebrow" style="margin:0">Tryb w ciemno</h3>
         <div class="row"><span class="grow">Ukrywa kalorie, makro i historię. Przez cały dzień tylko dodajesz, a wynik sprawdzasz przyciskiem „Sprawdź cel”.</span><button type="button" class="btn" id="set-blind" data-action="toggle-blind">Włącz</button></div>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-stab="wyglad">
         <h3 class="eyebrow" style="margin:0">Motyw</h3>
         <div class="row">
           <div class="seg" role="group" aria-label="Motyw">
@@ -999,7 +1068,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         </div>
       </div>
 
-      <div class="set-group" id="sync-section">
+      <div class="set-group" id="sync-section" data-stab="sync">
         <h3 class="eyebrow" style="margin:0">Synchronizacja z Google Drive</h3>
         <p class="small muted" style="margin:0">Opcjonalna. Dane trafiają do jednego pliku <b>caltrack-data.json</b> na Twoim Dysku Google (aplikacja widzi tylko pliki, które sama utworzyła). Bez synchronizacji wszystko działa w tej przeglądarce.</p>
         <details class="howto" id="sync-howto">
@@ -1043,7 +1112,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         <div id="sync-msg" class="msg" aria-live="polite"></div>
       </div>
 
-      <div class="set-group">
+      <div class="set-group" data-stab="dane">
         <h3 class="eyebrow" style="margin:0">Dane: eksport i import</h3>
         <div class="row">
           <button type="button" class="btn" id="exp-json" data-action="export-json">Eksportuj dane (JSON)</button>
@@ -1062,7 +1131,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         </div>
       </div>
 
-      <div class="set-group wipe" id="wipe-section">
+      <div class="set-group wipe" id="wipe-section" data-stab="dane">
         <h3 class="eyebrow" style="margin:0">Wyczyść wszystko</h3>
         <div class="muted small">Usuwa cały dziennik, pomiary wagi, własne produkty i przepisy, treningi, plany i własne ćwiczenia oraz przywraca domyślne cele i ustawienia tego urządzenia. Jeśli synchronizacja z Google Drive jest włączona, dane znikną też z Dysku i z innych urządzeń. Zrób wcześniej eksport, jeśli chcesz mieć kopię.</div>
         <div class="row"><button type="button" class="btn danger" id="wipe-open" data-action="wipe-open">Wyczyść wszystko…</button></div>
@@ -1074,7 +1143,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         <div id="wipe-msg" class="msg" aria-live="polite"></div>
       </div>
 
-      <div class="set-group about" id="about">
+      <div class="set-group about" id="about" data-stab="dane">
         <div id="about-db">Baza produktów: wczytywanie…</div>
         <div>Dane produktów: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licencja <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Wartości mogą zawierać błędy, sprawdzaj etykietę.</div>
         <div id="about-storage"></div>
@@ -1429,8 +1498,12 @@ function weekBalance(days, goal) {
   for (const d of days) {
     const wd = (parseKey(d.k).getDay() + 6) % 7;   // 0 = Monday
     const from = addDays(d.k, -wd);
-    if (!cur || cur.from !== from) { cur = { from, to: addDays(from, 6), logged: 0, kcal: 0, balance: 0 }; out.push(cur); }
-    if (d.n > 0) { cur.logged++; cur.kcal += d.kcal; cur.balance += d.kcal - goal; }
+    if (!cur || cur.from !== from) { cur = { from, to: addDays(from, 6), logged: 0, kcal: 0, balance: 0, goalDays: 0, goalSum: 0 }; out.push(cur); }
+    if (d.n > 0) {
+      cur.logged++; cur.kcal += d.kcal;
+      const gd = d.g != null ? d.g : goal;   // per-day goal when the day carries one; days without a goal add nothing to the balance
+      if (gd > 0) { cur.balance += d.kcal - gd; cur.goalDays++; cur.goalSum += gd; }
+    }
   }
   return out;
 }
@@ -1503,7 +1576,7 @@ function macroGramsFromPct(kcal, pp, fp, cp) {
   return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
 }
 function defaultState(deviceId) {
-  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), updatedAt: 0 }, entries: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
 }
 function normalizeState(s) {
   if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
@@ -1514,7 +1587,7 @@ function normalizeState(s) {
   const g = st.goals || {};
   base.settings = {
     goals: { kcal: num(g.kcal, DEFAULT_GOALS.kcal), p: num(g.p, DEFAULT_GOALS.p), f: num(g.f, DEFAULT_GOALS.f), c: num(g.c, DEFAULT_GOALS.c) },
-    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), updatedAt: num(st.updatedAt, 0)
+    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), updatedAt: num(st.updatedAt, 0)
   };
   base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({
     id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'kolacja', code: e.code || null, customId: e.customId || null,
@@ -1544,6 +1617,7 @@ function normalizeState(s) {
     per100: { kcal: num(f.per100 && f.per100.kcal, 0), p: num(f.per100 && f.per100.p, 0), f: num(f.per100 && f.per100.f, 0), c: num(f.per100 && f.per100.c, 0) },
     createdAt: num(f.createdAt, 0), updatedAt: num(f.updatedAt, 0), deleted: !!f.deleted
   }));
+  base.goalLog = (Array.isArray(s.goalLog) ? s.goalLog : []).filter(g => g && typeof g.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.date)).map(normGoalRec);
   base.workouts = (Array.isArray(s.workouts) ? s.workouts : []).filter(w => w && typeof w.id === 'string' && typeof w.date === 'string').map(normWorkout);
   base.plans = flatPlans(Array.isArray(s.plans) ? s.plans : []).map(normPlan);
   base.exercises = (Array.isArray(s.exercises) ? s.exercises : []).filter(x => x && typeof x.id === 'string').map(normExercise);
@@ -1576,6 +1650,7 @@ function mergeStates(a, b) {
     weights: mergeRecords(a.weights, b.weights),
     recipes: mergeRecords(a.recipes, b.recipes),
     favorites: mergeRecords(a.favorites, b.favorites),
+    goalLog: mergeRecords(a.goalLog, b.goalLog),
     workouts: mergeRecords(a.workouts, b.workouts),
     plans: mergeRecords(a.plans, b.plans),
     exercises: mergeRecords(a.exercises, b.exercises)
@@ -1881,6 +1956,62 @@ function workoutsCSV(st, exName) {
       lines.push([w.date, q(w.name), q(exName(it.ex)), i + 1, TYPE[s.type], n(s.kg, s.kg % 1 ? 2 : 0), n(s.reps, 0), n(s.sec, 0), n(s.km, 2)].join(';')));
   return '﻿' + lines.join('\r\n') + '\r\n';
 }
+/* ---------- Goals per day ---------- */
+// goalLog: dated goal records; a record applies from its date until the next one. id = 'g:' + date (one record per day).
+// none = counting without a goal. source 'auto' = set by the weight-goal algorithm (meta: what it was based on).
+const GOAL_START = '2000-01-01';   // "from the beginning": the record that keeps the goal used before goals were logged
+function normGoalRec(g) {
+  return { id: 'g:' + g.date, date: g.date, none: !!g.none, kcal: num(g.kcal, 0), p: num(g.p, 0), f: num(g.f, 0), c: num(g.c, 0), source: g.source === 'auto' ? 'auto' : 'manual',
+    ...(g.meta && typeof g.meta === 'object' ? { meta: JSON.parse(JSON.stringify(g.meta)) } : {}), createdAt: num(g.createdAt, 0), updatedAt: num(g.updatedAt, 0), deleted: !!g.deleted };
+}
+const liveGoals = st => (st.goalLog || []).filter(g => !g.deleted).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+// The goal in force on a day: { kcal, p, f, c } or null (no goal). Before the first record: that record; no records: settings.goals.
+function goalAt(st, date, list) {
+  const gl = list || liveGoals(st);
+  if (!gl.length) { const g = st.settings.goals; return g && g.kcal > 0 ? { kcal: g.kcal, p: g.p, f: g.f, c: g.c } : null; }
+  let r = gl[0];
+  for (const g of gl) { if (g.date <= date) r = g; else break; }
+  return r.none ? null : { kcal: r.kcal, p: r.p, f: r.f, c: r.c, source: r.source, date: r.date };
+}
+/* Weight goal: keep the weight in [min, max]; outside it move towards it at `rate` kg/week. mode 'c' = calories are
+   adjusted with carbs (protein and fat fixed), 'f' = with fat (protein and carbs fixed). */
+function normWGoal(w) {
+  w = w && typeof w === 'object' ? w : {};
+  return { on: !!w.on, min: numOrNull(w.min), max: numOrNull(w.max), rate: [0.25, 0.5, 0.75, 1].includes(+w.rate) ? +w.rate : 0.5, mode: w.mode === 'f' ? 'f' : 'c',
+    p: numOrNull(w.p), f: numOrNull(w.f), c: numOrNull(w.c) };
+}
+const mondayOf = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
+// Weekly estimate: energy needs from the previous week (Mon–Sun): its average intake minus the energy of the change between
+// its average weight and the week before. Falls back to the 28-day trend (estimateTDEE) when a week has too few data.
+// days: [{ k, kcal, n }] covering at least the 4 weeks before `today`; weights: [{ date, kg }] sorted.
+function autoGoal(wg, days, weights, today) {
+  if (!wg.on) return { err: 'off' };
+  if (!(wg.min > 0) || !(wg.max >= wg.min)) return { err: 'Podaj przedział wagi (od–do).' };
+  const fixed = wg.mode === 'c' ? ['p', 'f'] : ['p', 'c'];
+  if (fixed.some(k => !(wg[k] >= 0))) return { err: 'Podaj stałe gramy: ' + fixed.map(k => ({ p: 'białko', f: 'tłuszcz', c: 'węglowodany' })[k]).join(' i ') + '.' };
+  const mon = mondayOf(today), w1 = [addDays(mon, -7), addDays(mon, -1)], w0 = [addDays(mon, -14), addDays(mon, -8)];
+  const inR = (k, r) => k >= r[0] && k <= r[1];
+  const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+  const logged = days.filter(d => inR(d.k, w1) && d.n > 0), kw1 = weights.filter(w => inR(w.date, w1)).map(w => w.kg), kw0 = weights.filter(w => inR(w.date, w0)).map(w => w.kg);
+  let tdee, kg, method, intake, dKg;
+  if (logged.length >= 4 && kw1.length >= 2 && kw0.length >= 2) {
+    intake = avg(logged.map(d => d.kcal)); kg = avg(kw1); dKg = kg - avg(kw0);
+    tdee = intake - dKg * 7700 / 7; method = 'week';
+  } else {
+    const from = addDays(mon, -28), r = estimateTDEE(days.filter(d => d.k >= from && d.k < mon), weights.filter(w => w.date >= from && w.date < mon));
+    if (!r) return { err: 'Za mało danych z ostatnich tygodni: potrzeba co najmniej 4 dni z wpisami i 2 ważeń w poprzednim tygodniu oraz 2 ważeń tydzień wcześniej (albo 7 dni wpisów i 3 ważeń z 4 tygodni).' };
+    const recent = weights.filter(w => w.date < mon).slice(-3).map(w => w.kg);
+    intake = r.intake; tdee = r.tdee; dKg = r.kgPerWeek; kg = avg(recent); method = 'trend';
+  }
+  const why = kg > wg.max ? 'cut' : kg < wg.min ? 'bulk' : 'keep';
+  let kcal = tdee + (why === 'cut' ? -1 : why === 'bulk' ? 1 : 0) * wg.rate * 7700 / 7;
+  kcal = Math.max(1200, Math.round(kcal / 10) * 10);
+  const g = { kcal, p: wg.p };
+  if (wg.mode === 'c') { g.f = wg.f; g.c = Math.round((kcal - 4 * wg.p - 9 * wg.f) / 4); }
+  else { g.c = wg.c; g.f = Math.round((kcal - 4 * wg.p - 4 * wg.c) / 9); }
+  if (g.c < 0 || g.f < 0) { g.c = Math.max(0, g.c); g.f = Math.max(0, g.f); g.kcal = Math.round(4 * g.p + 9 * g.f + 4 * g.c); }   // fixed macros alone exceed the target
+  return { ...g, meta: { tdee: Math.round(tdee), kg: Math.round(kg * 10) / 10, dKg: Math.round(dKg * 100) / 100, intake: Math.round(intake), why, method, min: wg.min, max: wg.max, rate: wg.rate } };
+}
 // ==PURE-END==
 
 /* ---------- DOM helpers ---------- */
@@ -2118,7 +2249,7 @@ function renderDiary() {
   $('date-label').textContent = dayTitle(k);
   $('date-sub').textContent = longDate(k);
   const list = liveEntries(state, k);
-  const g = state.settings.goals;
+  const g = goalAt(state, k) || { kcal: 0, p: 0, f: 0, c: 0 };   // no goal: plain totals
   // Bottom bar: the day totals, or (blind mode) a short note with "Sprawdź cel"
   if (blind()) $('day-bar').innerHTML = '<div class="blind-bar"><span><b>Tryb w ciemno</b> Liczby są ukryte. Dodawaj wszystko, wynik sprawdzisz na koniec dnia.</span>' +
     '<button type="button" class="btn sm" id="check-goal" data-action="check-open">Sprawdź cel</button></div>';
@@ -2128,8 +2259,8 @@ function renderDiary() {
       const v = t[k], goal = g[k], st = goalStatus(v, goal), pct = goal > 0 ? Math.min(100, v / goal * 100) : 0;
       return '<div class="db ' + cls + ' ' + st + '" title="' + label.replace(/ · .*/, '') + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
         '<span class="db-h">' + (short ? '<span class="lf">' + label + '</span><span class="ls">' + short + '</span>' : label) + '</span>' +
-        '<span class="db-t"><b>' + fmt(v) + '</b><small>/' + fmt(goal) + '</small>' + (cls === 'db-k' ? '<small class="u">kcal</small>' : '') + '</span>' +
-        '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i></div>';
+        '<span class="db-t"><b>' + fmt(v) + '</b>' + (goal > 0 ? '<small>/' + fmt(goal) + '</small>' : '') + (cls === 'db-k' || !(goal > 0) ? '<small class="u">' + unit + '</small>' : '') + '</span>' +
+        (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') + '</div>';
     };
     const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
     $('day-bar').innerHTML = meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.');
@@ -2361,13 +2492,30 @@ function niceStep(maxV) {
   return 10 * pow;
 }
 function tipDay(k) { const d = parseKey(k); return ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()] + ' ' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); }
+// Goal per bar: g is one number or an array aligned with days (0 = no goal that day). The goal line is drawn as steps
+// over the days that have a goal, labelled with the latest goal.
+const goalOf = (g, i) => Array.isArray(g) ? g[i] || 0 : g || 0;
+function goalLineSVG(g, n, padL, bw, y) {
+  let d = '', last = 0;
+  for (let i = 0; i < n; i++) {
+    const v = goalOf(g, i); if (!(v > 0)) continue;
+    const x0 = padL + bw * i, x1 = x0 + bw, yy = y(v).toFixed(1);
+    d += (goalOf(g, i - 1) > 0 && i > 0 ? 'L' + x0.toFixed(1) + ' ' + yy : 'M' + x0.toFixed(1) + ' ' + yy) + 'L' + x1.toFixed(1) + ' ' + yy;
+    last = i;
+  }
+  if (!d) return '';
+  const lv = goalOf(g, last);
+  const lx = Math.max(padL + 4, padL + bw * (last + 1) - 2);   // label right-aligned at the end of the line, above it
+  return '<path class="goal" d="' + d + '"/><text class="goal-label" x="' + lx.toFixed(1) + '" y="' + (y(lv) - 5).toFixed(1) + '" text-anchor="end">cel ' + fmt(lv) + '</text>';
+}
 function barChart(days, key, g, unit, W, H, aria) {
   const padL = 40, padR = 8, padT = 14, padB = 26, end = todayKey();
-  const maxV = Math.max(g * 1.25, ...days.map(d => d.t[key]), unit === 'kcal' ? 500 : 20);
+  const gMax = Math.max(0, ...days.map((d, i) => goalOf(g, i)));
+  const maxV = Math.max(gMax * 1.25, ...days.map(d => d.t[key]), unit === 'kcal' ? 500 : 20);
   const step = niceStep(maxV), top = Math.ceil(maxV / step) * step;
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   const bw = (W - padL - padR) / days.length;
-  const tips = days.map((d, i) => [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t[key]) + ' ' + unit + (g > 0 ? ' · ' + fmt(d.t[key] / g * 100) + '% celu' : ''), goalStatus(d.t[key], g), d.k]);
+  const tips = days.map((d, i) => { const gi = goalOf(g, i); return [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t[key]) + ' ' + unit + (gi > 0 ? ' · ' + fmt(d.t[key] / gi * 100) + '% celu ' + fmt(gi) : ' · bez celu'), goalStatus(d.t[key], gi), d.k]; });
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-sync="hist" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
   for (let v = 0; v <= top; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
   svg += '</g><g class="axis">';
@@ -2378,16 +2526,16 @@ function barChart(days, key, g, unit, W, H, aria) {
   days.forEach((d, i) => {
     const v = d.t[key];
     if (v <= 0) return;
-    const cls = 'b ' + goalStatus(v, g) + (d.k === end ? ' today' : '');
+    const cls = 'b ' + goalStatus(v, goalOf(g, i)) + (d.k === end ? ' today' : '');
     svg += '<rect class="' + cls + '" x="' + (padL + bw * i + 2).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + Math.max(1, bw - 4).toFixed(1) + '" height="' + Math.max(1, y(0) - y(v)).toFixed(1) + '"><title>' + d.k + ': ' + fmt(v) + ' ' + unit + '</title></rect>';
   });
-  if (g > 0) svg += '<line class="goal" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g).toFixed(1) + '" y2="' + y(g).toFixed(1) + '"/><text class="goal-label" x="' + (padL + 4) + '" y="' + (y(g) - 5).toFixed(1) + '" text-anchor="start">cel ' + fmt(g) + ' ' + unit + '</text>';
+  svg += goalLineSVG(g, days.length, padL, bw, y);
   return svg + '</svg>';
 }
 // Kcal per day stacked by meal (fixed meal order bottom-up, one categorical colour per meal, 2px surface gaps between segments).
 function mealStackChart(days, g, W, H, aria) {
   const padL = 40, padR = 8, padT = 14, padB = 26;
-  const maxV = Math.max(g * 1.25, ...days.map(d => d.t.kcal), 500);
+  const maxV = Math.max(Math.max(0, ...days.map((d, i) => goalOf(g, i))) * 1.25, ...days.map(d => d.t.kcal), 500);
   const step = niceStep(maxV), top = Math.ceil(maxV / step) * step;
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   const bw = (W - padL - padR) / days.length;
@@ -2411,7 +2559,7 @@ function mealStackChart(days, g, W, H, aria) {
       svg += '<rect class="seg" style="--mc:var(--meal-' + m + ')" x="' + (padL + bw * i + Math.min(2, bw * .15)).toFixed(1) + '" y="' + (y0 - h).toFixed(1) + '" width="' + Math.max(1, bw - 2 * Math.min(2, bw * .15)).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
     }
   });
-  if (g > 0) svg += '<line class="goal" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g).toFixed(1) + '" y2="' + y(g).toFixed(1) + '"/><text class="goal-label" x="' + (padL + 4) + '" y="' + (y(g) - 5).toFixed(1) + '" text-anchor="start">cel ' + fmt(g) + ' kcal</text>';
+  svg += goalLineSVG(g, days.length, padL, bw, y);
   return svg + '</svg>';
 }
 /* ---------- Body weight ---------- */
@@ -2421,10 +2569,10 @@ function tdeeCard(mr, weights) {
   const ws = weights.filter(w => w.date >= mr.from && w.date <= mr.to);
   const r = estimateTDEE(intake, ws), logged = intake.filter(d => d.n > 0).length;
   if (!r) return '<div class="tdee"><b>Szacowane zapotrzebowanie</b><span class="muted">Potrzeba co najmniej 7 dni z wpisami i 3 pomiarów wagi rozłożonych na 10+ dni w wybranym okresie (teraz: ' + logged + ' dni, ' + ws.length + ' pomiarów).</span></div>';
-  const g = state.settings.goals.kcal, diff = g - r.tdee;
+  const g = (goalAt(state, todayKey()) || { kcal: 0 }).kcal, diff = g - r.tdee;
   return '<div class="tdee"><span class="muted small">Szacowane zapotrzebowanie (z Twoich danych)</span><b class="big">≈ ' + fmt(Math.round(r.tdee / 10) * 10) + ' kcal/dzień</b>' +
     '<span>Średnio jesz <b>' + fmt(r.intake) + ' kcal</b> (' + r.days + ' dni z wpisami), a waga zmienia się o <b>' + fmtDiff(r.kgPerWeek) + ' kg/tydz.</b> (' + r.points + ' ' + (r.points % 10 >= 2 && r.points % 10 <= 4 && (r.points % 100 < 12 || r.points % 100 > 14) ? 'pomiary' : 'pomiarów') + '). ' +
-    'Cel ' + fmt(g) + ' kcal to ' + (Math.abs(diff) < 50 ? 'mniej więcej utrzymanie wagi.' : (diff < 0 ? 'deficyt ok. ' : 'nadwyżka ok. ') + fmt(Math.abs(diff)) + ' kcal/dzień (≈ ' + fmtDiff(diff * 7 / 7700) + ' kg/tydz.).') + '</span>' +
+    (!(g > 0) ? 'Obecnie jesz bez celu.' : 'Cel ' + fmt(g) + ' kcal to ') + (!(g > 0) ? '' : Math.abs(diff) < 50 ? 'mniej więcej utrzymanie wagi.' : (diff < 0 ? 'deficyt ok. ' : 'nadwyżka ok. ') + fmt(Math.abs(diff)) + ' kcal/dzień (≈ ' + fmtDiff(diff * 7 / 7700) + ' kg/tydz.).') + '</span>' +
     '<span class="muted small">Szacunek zakłada ok. 7700 kcal na kilogram i kompletne wpisy; dłuższy okres daje pewniejszy wynik.</span></div>';
 }
 const liveWeights = () => (state.weights || []).filter(w => !w.deleted && w.kg > 0).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -2450,6 +2598,12 @@ function renderMeasure() {
     '<div><span>' + esc(last.date === todayKey() ? 'Dziś' : last.date === addDays(todayKey(), -1) ? 'Wczoraj' : dm(last.date)) + '</span><b>' + fmtKg(last.kg) + '</b><small>kg</small></div>' +
     '<div><span>Ten tydz.</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curMon) + '–' + dm(addDays(curMon, 6))) + '</small></div>' +
     '<div><span>Poprz. tydz.</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg' : dm(prevMon) + '–' + dm(addDays(prevMon, 6))) + '</small></div></div>';
+  const wg = state.settings.wgoal;
+  if (wg && wg.on && wg.min > 0) {   // weight goal status
+    const last = list[list.length - 1].kg, auto = liveGoals(state).filter(g => g.source === 'auto').pop(), cg = goalAt(state, todayKey());
+    h += '<div class="wg-line"><span>Cel wagowy <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b> · ' + (last > wg.max ? 'do zrzucenia ' + fmtKg(last - wg.max) + ' kg' : last < wg.min ? 'do przybrania ' + fmtKg(wg.min - last) + ' kg' : 'jesteś w przedziale') + '</span>' +
+      '<span class="muted small">' + (cg ? 'Cel kalorii: ' + fmt(cg.kcal) + ' kcal' + (auto && cg.date === auto.date ? ' (auto, ' + WHY_L[auto.meta.why] + ')' : '') : 'Bez celu kalorii') + ' · tempo ' + fmt(wg.rate, 2) + ' kg/tydz.</span></div>';
+  }
   $('meas-stats').innerHTML = h; h = '';
   // chart: measurements + weekly (Mon–Sun) averages, up to the last 12 weeks
   const monday = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
@@ -2522,14 +2676,14 @@ function saveWeight(ev) {
 /* ---------- Month calendar (Dziennik date picker) ---------- */
 const MON_NOM = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 function renderCal() {
-  const [y, m] = ui.calMonth, first = new Date(y, m, 1), today = todayKey(), g = state.settings.goals.kcal;
+  const [y, m] = ui.calMonth, first = new Date(y, m, 1), today = todayKey(), gl = liveGoals(state);
   $('cal-title').textContent = MON_NOM[m] + ' ' + y;
   let k = addDays(dateKey(first), -((first.getDay() + 6) % 7));   // Monday on/before the 1st
   let h = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'].map(d => '<span class="dow">' + d + '</span>').join('');
   for (let i = 0; i < 42; i++, k = addDays(k, 1)) {
     const d = parseKey(k), list = liveEntries(state, k), out = d.getMonth() !== m;
     if (i >= 35 && out) break;
-    const st = list.length ? (blind() ? '' : goalStatus(sumEntries(list).kcal, g)) : null;
+    const st = list.length ? (blind() ? '' : goalStatus(sumEntries(list).kcal, (goalAt(state, k, gl) || {}).kcal)) : null;
     h += '<button type="button" data-action="cal-day" data-date="' + k + '" class="' + (out ? 'out' : '') + (k === today ? ' today' : '') + '" aria-pressed="' + (k === ui.date) + '" aria-label="' + esc(longDate(k)) + (list.length ? ', ' + list.length + ' ' + plWpis(list.length) : '') + '">' +
       d.getDate() + (st !== null ? '<i class="' + st + '"></i>' : '') + '</button>';
   }
@@ -2597,45 +2751,47 @@ function renderRange(el, key, defDays) {
 }
 function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
 function renderHistory() {
-  const g = state.settings.goals.kcal;
+  const gl = liveGoals(state);
   const rg = renderRange($('hist-range'), 'histRange', 56);
   const days = [];
   for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) {
     const list = eatenEntries(state, k), m = {};
     for (const e of list) m[e.meal] = (m[e.meal] || 0) + entryNutrition(e).kcal;
-    days.push({ k, t: sumEntries(list), n: list.length, m });
+    days.push({ k, t: sumEntries(list), n: list.length, m, goal: goalAt(state, k, gl) });
   }
+  const gArr = key => days.map(d => d.goal ? d.goal[key] : 0), g = gArr('kcal');   // goal of each day
+  const goalLabel = key => { const vals = [...new Set(days.filter(d => d.n).map(d => d.goal ? d.goal[key] : 0))], last = days.length && days[days.length - 1].goal, u = key === 'kcal' ? ' kcal' : ' g';
+    return vals.length > 1 ? 'cel zmienny, teraz ' + (last ? fmt(last[key]) + u : 'brak') : last ? 'cel ' + fmt(last[key]) + u : 'bez celu'; };
   const W = Math.max(300, Math.min(640, $('history-content').clientWidth || 600));
   const svg = barChart(days, 'kcal', g, 'kcal', W, 220, 'Kalorie w wybranym okresie na tle celu');
-  const G = state.settings.goals;
   const loggedM = days.filter(d => d.n > 0);
   const avgOf = k => loggedM.length ? loggedM.reduce((s, d) => s + d.t[k], 0) / loggedM.length : 0;
   const macroCharts = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']].map(([k, nm]) =>
-    '<div class="macro-chart"><div class="mc-head"><b>' + nm + '</b><span class="muted small num">cel ' + fmt(G[k]) + ' g · średnio ' + fmt(avgOf(k)) + ' g</span></div>' +
-    '<div class="chart-wrap">' + barChart(days, k, G[k], 'g', W, 150, nm + ' w wybranym okresie na tle celu') + '</div></div>').join('');
+    '<div class="macro-chart"><div class="mc-head"><b>' + nm + '</b><span class="muted small num">' + goalLabel(k) + ' · średnio ' + fmt(avgOf(k)) + ' g</span></div>' +
+    '<div class="chart-wrap">' + barChart(days, k, gArr(k), 'g', W, 150, nm + ' w wybranym okresie na tle celu') + '</div></div>').join('');
   const logged = days.filter(d => d.n > 0);
   const avg = logged.length ? logged.reduce((s, d) => s + d.t.kcal, 0) / logged.length : 0;
-  const inGoal = logged.filter(d => goalStatus(d.t.kcal, g) === 'ok').length;
+  const inGoal = logged.filter(d => goalStatus(d.t.kcal, d.goal && d.goal.kcal) === 'ok').length;
   let list = '<div class="hist-list">';
   for (const d of days.slice().reverse()) {
     if (!d.n) continue;
-    const v = verdict(d.t.kcal, g), st = goalStatus(d.t.kcal, g);
+    const gk = d.goal ? d.goal.kcal : 0, v = verdict(d.t.kcal, gk), st = goalStatus(d.t.kcal, gk);
     list += '<button type="button" class="hist-row" data-action="goto-day" data-date="' + d.k + '"><span>' + esc(dayTitle(d.k)) + ' <span class="muted small">' + DOW[parseKey(d.k).getDay()] + '</span></span>' +
       '<span class="num"><b>' + fmt(d.t.kcal) + '</b> kcal <span class="muted small">B ' + fmt(d.t.p) + ' · T ' + fmt(d.t.f) + ' · W ' + fmt(d.t.c) + '</span></span>' +
-      '<span class="pct ' + st + '">' + fmt(v.ratio * 100) + '%</span></button>';
+      '<span class="pct ' + st + '">' + (gk > 0 ? fmt(v.ratio * 100) + '%' : 'bez celu') + '</span></button>';
   }
   list += logged.length ? '</div>' : '<div class="empty">Brak wpisów w wybranym okresie.</div></div>';
   const fitK = linFit(logged.map(d => ({ x: parseKey(d.k).getTime() / 864e5, y: d.t.kcal })));
   const kcalTrend = fitK && fitK.n >= 3 ? '<div class="trend">Trend tygodniowy: <b>' + (fitK.slope * 7 > 0 ? '+' : fitK.slope * 7 < 0 ? '−' : '±') + fmt(Math.abs(fitK.slope * 7)) + ' kcal/dzień na tydzień</b> · wariancja: <b>' + fmt(fitK.variance) + ' kcal²</b> <span class="muted">(odch. std. ' + fmt(fitK.sd) + ' kcal, ' + fitK.n + ' dni)</span></div>'
     : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 dniach z wpisami.</div>';
   // Weekly balance (Mon–Sun) vs the daily goal, newest first
-  const wb = weekBalance(days.map(d => ({ k: d.k, kcal: d.t.kcal, n: d.n })), g).filter(w => w.logged).reverse();
+  const wb = weekBalance(days.map(d => ({ k: d.k, kcal: d.t.kcal, n: d.n, g: d.goal ? d.goal.kcal : 0 })), 0).filter(w => w.logged).reverse();
   const dm = k => { const x = parseKey(k); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
-  const weekList = '<div class="macro-chart"><div class="mc-head"><b>Bilans tygodniowy</b><span class="muted small">względem celu ' + fmt(g) + ' kcal/dzień</span></div>' +
+  const weekList = '<div class="macro-chart"><div class="mc-head"><b>Bilans tygodniowy</b><span class="muted small">względem celu z każdego dnia</span></div>' +
     (wb.length ? '<div class="wb-list">' + wb.map(w => {
-      const avg = w.kcal / w.logged, st = goalStatus(avg, g);
+      const avg = w.kcal / w.logged, st = w.goalDays ? goalStatus(avg, w.goalSum / w.goalDays) : '';
       return '<div class="wb-row"><span>' + dm(w.from) + '–' + dm(w.to) + (w.from <= todayKey() && todayKey() <= w.to ? ' <span class="tag">ten tydz.</span>' : '') + '<small>' + w.logged + ' ' + (w.logged === 1 ? 'dzień' : 'dni') + ' z wpisami · śr. ' + fmt(avg) + ' kcal/dzień</small></span>' +
-        '<b class="' + st + '">' + (w.balance > 0 ? '+' : w.balance < 0 ? '−' : '±') + fmt(Math.abs(w.balance)) + ' kcal</b></div>';
+        (w.goalDays ? '<b class="' + st + '">' + (w.balance > 0 ? '+' : w.balance < 0 ? '−' : '±') + fmt(Math.abs(w.balance)) + ' kcal</b>' : '<b class="muted">bez celu</b>') + '</div>';
     }).join('') + '</div>' : '<div class="muted small">Brak wpisów w wybranym okresie.</div>') + '</div>';
   const mc = mealCfg(), shownMeals = MEALS.filter(m => mc[m].on || days.some(d => d.m[m] > 0));
   const mealChart = '<div class="macro-chart"><div class="mc-head"><b>Kalorie wg posiłków</b></div>' +
@@ -2652,8 +2808,20 @@ function renderHistory() {
 
 function renderSettings() {
   renderFitSettings();
-  const g = state.settings.goals;
+  renderGoalHist();
+  renderWGoal();
+  const ed = ui.goalEdit && liveGoals(state).find(x => x.date === ui.goalEdit), curGoal = goalAt(state, todayKey());
+  const saved = savedGoalKind(), kind = ui.goalKind || (ed ? (ed.none ? 'none' : 'kcal') : saved);
+  for (const k of ['none', 'kcal', 'weight']) $('gk-' + k).setAttribute('aria-pressed', String(kind === k));
+  $('gk-info').textContent = { none: 'Tylko sumy kalorii i makro, bez porównań z celem.', kcal: 'Stały cel kalorii i makro, który ustawiasz sam.', weight: 'Cel kalorii dopasowywany co tydzień do celu wagowego.' }[kind] +
+    (kind !== saved && !ed ? ' Zapisz poniżej, aby przełączyć.' : '');
+  $('goal-fields').hidden = kind !== 'kcal';
+  $('g-save').textContent = kind === 'none' ? 'Zapisz: tylko zliczanie' : 'Zapisz cele';
+  renderStabs(kind);
+  $('g-cancel').hidden = !ed; $('g-head').textContent = ed ? 'Edycja celu od ' + (ed.date === GOAL_START ? 'początku' : dmy(ed.date)) : 'Cele dzienne';
+  const g = ed && !ed.none ? ed : curGoal || state.settings.goals;
   if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
+    $('g-from').value = ed ? ed.date : todayKey();
     for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) $(id).value = g[k];
     const kc = g.kcal > 0 ? g.kcal : 4 * g.p + 9 * g.f + 4 * g.c || 1;
     const pp = Math.round(4 * g.p / kc * 100), fp = Math.round(9 * g.f / kc * 100);
@@ -2793,15 +2961,15 @@ function disarm(btn) { if (btn.dataset.armed === '1' && btn._orig != null) { btn
 
 /* ---------- Check goal (blind mode reveal) ---------- */
 function openCheck() {
-  const k = ui.date, t = dayTotals(k), g = state.settings.goals, v = verdict(t.kcal, g.kcal);
+  const k = ui.date, t = dayTotals(k), g = goalAt(state, k) || { kcal: 0, p: 0, f: 0, c: 0 }, v = verdict(t.kcal, g.kcal);
   $('dc-date').textContent = dayTitle(k) + ' · ' + longDate(k);
   const box = $('dc-verdict'); box.dataset.v = v.status;
   const labels = { below: 'Poniżej celu', within: 'W celu', above: 'Powyżej celu', nogoal: 'Brak celu' };
   $('dc-v').textContent = labels[v.status];
   $('dc-text').textContent = v.status === 'below' ? 'Możesz jeszcze zjeść około ' + fmt(v.diff) + ' kcal.' :
     v.status === 'above' ? 'Cel przekroczony o około ' + fmt(v.diff) + ' kcal.' :
-      v.status === 'within' ? 'Jesteś w przedziale 90–105% celu kalorii.' : 'Ustaw cel kalorii w Ustawieniach.';
-  const row = (nm, a, b, u) => '<div class="lb-row"><span class="nm">' + nm + '</span><span class="vl">' + fmt(a, u === 'kcal' ? 0 : 1) + ' <span>/ ' + fmt(b) + ' ' + u + '</span></span></div>';
+      v.status === 'within' ? 'Jesteś w przedziale 90–105% celu kalorii.' : 'Ten dzień jest bez celu, tylko zliczasz. Zjedzone: ' + fmt(t.kcal) + ' kcal.';
+  const row = (nm, a, b, u) => '<div class="lb-row"><span class="nm">' + nm + '</span><span class="vl">' + fmt(a, u === 'kcal' ? 0 : 1) + ' <span>' + (b > 0 ? '/ ' + fmt(b) + ' ' : '') + u + '</span></span></div>';
   $('dc-details').innerHTML = '<div class="label-box"><p class="lb-title" style="font-size:22px">Wartość odżywcza</p><div class="lb-sub">suma dnia</div>' +
     row('Energia', t.kcal, g.kcal, 'kcal') + row('Białko', t.p, g.p, 'g') + row('Tłuszcz', t.f, g.f, 'g') + row('Węglowodany', t.c, g.c, 'g') + '</div>';
   $('dc-details').hidden = true;
@@ -3305,7 +3473,7 @@ function applyDriveLink(text) {
   const cid = extractClientId(decodeURIComponent(text)); if (!CLIENT_ID_RE.test(cid)) return false;
   state.settings.driveClientId = cid; saveState(); Sync.client = null;   // device-level value: no touchSettings()
   closeDialog($('dlg-multi')); ui.multi = null;
-  ui.view = 'settings'; render();
+  ui.view = 'settings'; ui.stab = 'sync'; render();
   $('sync-section').scrollIntoView({ block: 'start' });
   const m = $('sync-msg'); m.className = 'msg ok';
   m.textContent = local.connected ? 'Zapisano Client ID z linku.' : 'Zapisano Client ID z linku. Kliknij „Połącz z Google Drive” i zaloguj się do Google.';
@@ -4291,6 +4459,90 @@ setInterval(() => {   // live workout clock
   el.textContent = clockText(Date.now() - w.startedAt);
 }, 1000);
 
+/* ---------- Goal history and the weight goal ---------- */
+const dmy = k => { const d = parseKey(k); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
+// Upsert the goal record of `date` (replacing the one at `oldDate` when an edit moved it). The very first logged goal keeps the
+// goal used so far as a record "from the beginning", so earlier days keep their goal.
+function saveGoalRec(date, g, source, oldDate, meta) {
+  const now = Date.now(), log = state.goalLog || (state.goalLog = []);
+  if (!liveGoals(state).length && date !== GOAL_START) {
+    const old = state.settings.goals;
+    log.push(normGoalRec({ date: GOAL_START, ...(old && old.kcal > 0 ? old : { none: true }), source: 'manual', createdAt: now, updatedAt: now }));
+  }
+  if (oldDate && oldDate !== date) { const o = log.find(x => x.date === oldDate); if (o) { o.deleted = true; o.updatedAt = now; } }
+  const rec = normGoalRec({ date, ...g, source, meta, createdAt: now, updatedAt: now });
+  const i = log.findIndex(x => x.id === rec.id);
+  if (i >= 0) { rec.createdAt = log[i].createdAt || now; log[i] = rec; } else log.push(rec);
+  syncCurrentGoal();
+}
+function syncCurrentGoal() {   // settings.goals mirrors today's goal (older app versions and other devices read it)
+  const cur = goalAt(state, todayKey());
+  if (cur && ['kcal', 'p', 'f', 'c'].some(k => state.settings.goals[k] !== cur[k])) { state.settings.goals = { kcal: cur.kcal, p: cur.p, f: cur.f, c: cur.c }; touchSettings(); }
+}
+function goalText(g) { return g.none ? 'bez celu (tylko zliczanie)' : fmt(g.kcal) + ' kcal · B ' + fmt(g.p) + ' · T ' + fmt(g.f) + ' · W ' + fmt(g.c); }
+const WHY_L = { cut: 'redukcja', bulk: 'nadwyżka', keep: 'utrzymanie (waga w przedziale)' };
+function autoMetaText(m) {
+  return 'waga ' + fmt(m.kg, 1) + ' kg (cel ' + fmt(m.min, 1) + '–' + fmt(m.max, 1) + '), zapotrzebowanie ≈ ' + fmt(m.tdee) + ' kcal (' + (m.method === 'week' ? 'poprzedni tydzień: śr. ' + fmt(m.intake) + ' kcal, waga ' + fmtDiff(m.dKg) + ' kg' : 'trend z 4 tygodni') + ') → ' + WHY_L[m.why] + (m.why === 'keep' ? '' : ' ' + fmt(m.rate, 2) + ' kg/tydz.');
+}
+function renderGoalHist() {
+  const list = liveGoals(state), today = todayKey();
+  if (!list.length) { $('goal-hist').innerHTML = ''; return; }
+  const cur = list.filter(g => g.date <= today).pop() || list[0];
+  $('goal-hist').innerHTML = '<div class="eyebrow" style="padding:8px 0 4px">Historia celów</div>' + list.slice().reverse().map(g =>
+    '<div class="gh-row' + (g === cur ? ' cur' : '') + (ui.goalEdit === g.date ? ' edit' : '') + '"><span class="gd">od ' + (g.date === GOAL_START ? 'początku' : dmy(g.date)) + (g.source === 'auto' ? ' <span class="tag">auto</span>' : '') + '</span>' +
+    '<span class="gv">' + goalText(g) + '</span>' + (g.meta ? '<span class="gm">' + esc(autoMetaText(g.meta)) + '</span>' : '') +
+    '<span class="ga"><button type="button" data-action="goal-edit" data-date="' + g.date + '">Edytuj</button>' +
+    (list.length > 1 ? '<button type="button" class="danger" data-action="goal-del" data-date="' + g.date + '" data-arm-label="Usunąć?">Usuń</button>' : '') + '</span></div>').join('');
+}
+// Days with intake for the algorithm: 4 weeks before this week's Monday up to yesterday.
+function intakeDays(from, to) { const out = []; for (let k = from; k <= to; k = addDays(k, 1)) { const l = eatenEntries(state, k); out.push({ k, kcal: sumEntries(l).kcal, n: l.length }); } return out; }
+// Once a week (first open on or after Monday), or now when forced: set the goal from the weight goal, from today on.
+function runAutoGoal(force) {
+  const wg = state.settings.wgoal; if (!wg || !wg.on) return null;
+  const today = todayKey(), mon = mondayOf(today);
+  if (!force && liveGoals(state).some(g => g.source === 'auto' && g.date >= mon)) return null;
+  const r = autoGoal(wg, intakeDays(addDays(mon, -28), addDays(today, -1)), liveWeights(), today);
+  ui.autoErr = r.err || null;
+  if (r.err) return r;
+  const prev = goalAt(state, today);
+  saveGoalRec(today, { kcal: r.kcal, p: r.p, f: r.f, c: r.c }, 'auto', null, r.meta);
+  r.changed = !prev || prev.kcal !== r.kcal || prev.p !== r.p || prev.f !== r.f || prev.c !== r.c;
+  return r;
+}
+function renderWGoal(force) {
+  const wg = ui.wgDraft || state.settings.wgoal || normWGoal(null), focus = !force && $('wgoal-set').contains(document.activeElement) && document.activeElement.type !== 'checkbox';
+  if (!focus) {
+    const cur = goalAt(state, todayKey()) || state.settings.goals;
+    ui.wgMode = wg.mode;
+    $('wg-min').value = wg.min != null ? String(wg.min).replace('.', ',') : ''; $('wg-max').value = wg.max != null ? String(wg.max).replace('.', ',') : '';
+    $('wg-rate').value = String(wg.rate);
+    const fixed = ui.wgMode === 'c' ? [['p', 'Białko (g)'], ['f', 'Tłuszcz (g)']] : [['p', 'Białko (g)'], ['c', 'Węglow. (g)']];
+    $('wg-fixed').innerHTML = fixed.map(([k, l]) => '<label class="f">' + l + '<input type="text" inputmode="decimal" id="wg-' + k + '" autocomplete="off" value="' + (wg[k] != null ? wg[k] : cur[k] || '') + '"></label>').join('') +
+      '<div class="muted small" style="align-self:end;padding-bottom:10px">' + (ui.wgMode === 'c' ? 'węglowodany' : 'tłuszcz') + ': reszta kalorii</div>';
+  }
+  for (const b of $('wg-mode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === ui.wgMode));
+  const last = liveGoals(state).filter(g => g.source === 'auto').pop();
+  $('wg-status').innerHTML = (ui.autoErr ? '<div class="banner err">' + esc(ui.autoErr) + '</div>' : '') +
+    (last ? '<div class="tdee"><span class="muted small">Ostatnie przeliczenie: ' + dmy(last.date) + '</span><b class="big">' + fmt(last.kcal) + ' kcal</b><span>B ' + fmt(last.p) + ' g · T ' + fmt(last.f) + ' g · W ' + fmt(last.c) + ' g</span>' + (last.meta ? '<span class="muted small">' + esc(autoMetaText(last.meta)) + '</span>' : '') + '</div>' : '');
+}
+// Which goal mode is in force: weight goal on, else today's goal or none.
+function savedGoalKind() { return state.settings.wgoal && state.settings.wgoal.on ? 'weight' : goalAt(state, todayKey()) ? 'kcal' : 'none'; }
+// Settings tabs; within "Cele" the goal mode decides between the manual form and the weight goal.
+function renderStabs(kind) {
+  const tab = ui.stab || prefGet('stab') || 'cele';
+  ui.stab = tab;
+  for (const b of $('set-tabs').querySelectorAll('button')) { const on = b.dataset.tab === tab; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-selected', String(on)); }
+  for (const el of document.querySelectorAll('#view-settings [data-stab]'))
+    el.hidden = el.dataset.stab !== tab || (el.id === 'goals-form' && kind === 'weight') || (el.id === 'wgoal-set' && kind !== 'weight');
+}
+function readWGoal(mode) {   // the weight-goal form as entered (not saved)
+  const g = id => $(id) ? numOrNull($(id).value) : undefined, prev = ui.wgDraft || state.settings.wgoal || normWGoal(null);
+  const wg = normWGoal({ ...prev, on: true, min: g('wg-min'), max: g('wg-max'), rate: $('wg-rate').value, mode: mode || ui.wgMode || prev.mode });
+  for (const k of ['p', 'f', 'c']) if ($('wg-' + k)) wg[k] = g('wg-' + k);
+  if (wg.min != null && wg.max != null && wg.min > wg.max) [wg.min, wg.max] = [wg.max, wg.min];
+  return wg;
+}
+
 /* ---------- Events ---------- */
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-action]');
@@ -4307,7 +4559,7 @@ document.addEventListener('click', (ev) => {
     }
     case 'add-open': openMulti(ui.date, nowMeal()); break;
     case 'toggle-blind': state.settings.blindMode = !state.settings.blindMode; ui.historyReveal = false; touchSettings(); commit(); break;
-    case 'goto-sync': ui.view = 'settings'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
+    case 'goto-sync': ui.view = 'settings'; ui.stab = 'sync'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
@@ -4438,7 +4690,8 @@ document.addEventListener('click', (ev) => {
       for (const x of state.customProducts) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
       for (const x of state.recipes || []) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
       for (const x of state.favorites || []) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
-      for (const k of ['workouts', 'plans', 'exercises']) for (const x of state[k] || []) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
+      for (const k of ['workouts', 'plans', 'exercises', 'goalLog']) for (const x of state[k] || []) if (!x.deleted) { x.deleted = true; x.updatedAt = now; }
+      state.settings.wgoal = normWGoal(null); ui.goalEdit = null; ui.autoErr = null;
       Rest.stop(); ui.wkId = null; ui.planDraft = null;
       state.settings.goals = { ...DEFAULT_GOALS }; state.settings.blindMode = false; touchSettings();
       for (const k of ['tol', 'theme', 'range:histRange', 'range:measRange']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
@@ -4450,6 +4703,21 @@ document.addEventListener('click', (ev) => {
       break;
     }
     case 'goals-mode': ui.goalsMode = t.dataset.mode; $('g-msg').textContent = ''; renderGoalsCalc(); break;
+    case 'goal-kind': ui.goalKind = t.dataset.kind === savedGoalKind() ? null : t.dataset.kind; ui.goalEdit = null; $('g-msg').textContent = ''; $('wg-msg').textContent = ''; renderSettings(); break;
+    case 'stab': ui.stab = t.dataset.tab; prefSet('stab', ui.stab); renderSettings(); scrollTop(); break;
+    case 'goal-edit': ui.goalEdit = t.dataset.date; ui.goalKind = null; $('g-msg').textContent = ''; renderSettings(); $('goals-form').scrollIntoView({ block: 'start', behavior: 'smooth' }); break;
+    case 'goal-cancel': ui.goalEdit = null; ui.goalKind = null; $('g-msg').textContent = ''; renderSettings(); break;
+    case 'goal-del': if (armed(t)) { const g = (state.goalLog || []).find(x => x.date === t.dataset.date && !x.deleted); if (g) { g.deleted = true; g.updatedAt = Date.now(); } if (ui.goalEdit === t.dataset.date) ui.goalEdit = null; syncCurrentGoal(); commit(); flash('Usunięto cel. Te dni mają teraz cel obowiązujący wcześniej.'); } break;
+    case 'wg-mode': ui.wgDraft = readWGoal(t.dataset.mode); renderWGoal(true); break;
+    case 'wg-save': case 'wg-run': {
+      const wg = readWGoal(), msg = $('wg-msg');
+      if (a === 'wg-save') { state.settings.wgoal = wg; ui.wgDraft = null; ui.goalKind = null; touchSettings(); }
+      const r = state.settings.wgoal.on ? runAutoGoal(true) : null;
+      commit();
+      msg.className = 'msg ' + (r && r.err ? 'err' : 'ok');
+      msg.textContent = !state.settings.wgoal.on ? 'Najpierw zapisz cel wagowy.' : r && r.err ? 'Zapisano cel wagowy, ale nie da się jeszcze wyliczyć kalorii (szczegóły niżej).' : 'Nowy cel od dziś: ' + fmt(r.kcal) + ' kcal.';
+      break;
+    }
     case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
     case 'sync-connect': Sync.connect(); break;
     case 'sync-now': Sync.run('manual', true); break;
@@ -4652,11 +4920,14 @@ $('wipe-text').addEventListener('input', () => { $('wipe-go').disabled = !/^usu[
 $('goals-form').addEventListener('input', () => { $('g-msg').textContent = ''; renderGoalsCalc(); });
 $('goals-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
-  const r = goalsFromForm();
+  const ed = ui.goalEdit && liveGoals(state).find(x => x.date === ui.goalEdit);
+  const none = (ui.goalKind || (ed ? (ed.none ? 'none' : 'kcal') : savedGoalKind())) === 'none', r = none ? { g: { none: true } } : goalsFromForm();
   if (r.err) { $('g-msg').className = 'msg err'; $('g-msg').textContent = r.err; return; }
-  const g = r.g;
-  state.settings.goals = g; touchSettings(); commit();
-  $('g-msg').className = 'msg ok'; $('g-msg').textContent = 'Zapisano cele.';
+  const date = /^\d{4}-\d{2}-\d{2}$/.test($('g-from').value) ? $('g-from').value : todayKey();
+  if (!ui.goalEdit && state.settings.wgoal.on) { state.settings.wgoal = { ...state.settings.wgoal, on: false }; touchSettings(); }   // a new manual goal ends the weight goal
+  saveGoalRec(date, r.g, 'manual', ui.goalEdit);
+  const was = ui.goalEdit; ui.goalEdit = null; ui.goalKind = null; commit();
+  $('g-msg').className = 'msg ok'; $('g-msg').textContent = (none ? 'Zapisano: tylko zliczanie' : 'Zapisano cele') + (date === GOAL_START ? ' od początku.' : date === todayKey() && !was ? ' od dziś.' : ' od ' + dmy(date) + '.');
 });
 $('client-id').addEventListener('change', () => { const v = extractClientId($('client-id').value); $('client-id').value = v; state.settings.driveClientId = v; saveState(); Sync.client = null; renderSettings(); });
 $('imp-file').addEventListener('change', (ev) => {
@@ -4693,6 +4964,7 @@ async function boot() {
       showStorageBanner('Nie udało się odczytać zapisanych danych (' + e.message + '). Ta sesja działa tylko w pamięci, aby niczego nie nadpisać. Odśwież stronę; zmiany z tej sesji zachowaj eksportem.');
     } else showStorageBanner('Zapisane dane są nieczytelne (' + e.message + '). Zaczynam od pustego dziennika.');
   }
+  { const r = runAutoGoal(false); if (r && !r.err) { saveState(); Sync.schedule(); if (r.changed) setTimeout(() => flash('Nowy cel kalorii na ten tydzień: ' + fmt(r.kcal) + ' kcal (' + WHY_L[r.meta.why] + ').'), 600); } }
   render();
   Rest.load();
   await dbP;
@@ -4704,7 +4976,7 @@ async function boot() {
   let lastMeal = nowMeal();
   setInterval(() => {   // keep "today" and the current-meal clock fresh while the app stays open
     const t = todayKey(), nm = nowMeal();
-    if (t !== lastToday) { if (ui.date === lastToday) ui.date = t; lastToday = t; lastMeal = nm; render(); }
+    if (t !== lastToday) { if (ui.date === lastToday) ui.date = t; lastToday = t; lastMeal = nm; const r = runAutoGoal(false); if (r && !r.err) { syncCurrentGoal(); saveState(); Sync.schedule(); } render(); }
     else if (nm !== lastMeal) { lastMeal = nm; if (ui.view === 'diary' || ui.view === 'settings') render(); }
   }, 60000);
 }
