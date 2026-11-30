@@ -172,7 +172,7 @@ h2.section {
 .day-bar .db { display: grid; gap: 2px; min-width: 0; }
 .day-bar .db-bal { padding-left: 8px; border-left: 1px solid var(--hair); }
 .day-bar .db-bal .db-s { font-size: 10.5px; line-height: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.day-bar .db-bal.minus b { color: var(--under); } .day-bar .db-bal.plus b { color: var(--over); }
+.day-bar .db-bal.minus b { color: var(--under); } .day-bar .db-bal.plus b { color: var(--over); } .day-bar .db-bal.unk b { color: var(--muted); }
 .day-bar .db-h + .db-t { margin-top: -3px; }
 .day-bar .db-h { font-size: 8.5px; line-height: 1.1; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .day-bar .db-h .ls { display: none; }
@@ -473,7 +473,8 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .grams-row { display: grid; grid-template-columns: 110px auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
 .grams-input { font-family: var(--font-display); font-weight: 800; font-size: 24px !important; font-variant-numeric: tabular-nums; min-height: 44px !important; padding: 0 8px; border: 2px solid var(--ink) !important; width: 100%; }
 .unit { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
-.unit-sel { width: auto !important; min-height: 44px !important; max-width: 150px; padding: 0 6px !important; font-weight: 700; border: 2px solid var(--ink) !important; }
+.unit-sel { width: auto !important; min-height: 48px !important; min-width: 64px; max-width: 170px; padding: 0 30px 0 14px !important; font-weight: 700; font-size: 16px; border: 2px solid var(--ink) !important; border-radius: 4px; }
+.unit-sel:disabled { opacity: 1; border-color: var(--hair) !important; color: var(--muted); background-image: none; -webkit-appearance: none; appearance: none; padding: 0 14px !important; }
 .dentry .dn small.pq, .pq { color: var(--accent); font-size: 11.5px; font-weight: 600; }
 .quick { display: flex; flex-wrap: wrap; gap: 5px; }
 .quick button { min-height: 32px; padding: 0 9px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 3px; cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
@@ -544,6 +545,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-legend .ok::before { background: var(--ok); } .chart-legend .under::before { background: var(--under); } .chart-legend .over::before { background: var(--over); }
 .chart-wrap .goal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
 .chart-wrap .needs-line { fill: none; stroke: var(--needs); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart-wrap .needs-line.unc { stroke-dasharray: 2 5; stroke-width: 2; opacity: .85; }
 .chart-legend .lg-goal::before { width: 14px; height: 0; border-top: 2px dashed var(--ink); vertical-align: 3px; }
 .chart-legend .lg-needs::before { width: 14px; height: 3px; background: var(--needs); border-radius: 2px; vertical-align: 2px; }
 .macro-chart { display: grid; gap: 6px; }
@@ -571,6 +573,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wline { fill: none; stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; opacity: .6; }
 .wdot { fill: var(--card); stroke: var(--muted); stroke-width: 1.5; }
 .chart-wrap .grid line.wsep { stroke: var(--hair); stroke-dasharray: 2 3; }
+.wband { fill: var(--under); opacity: .12; } .wband-l { stroke: var(--under); stroke-width: 1; stroke-dasharray: 4 4; opacity: .6; }
+.wband-t { fill: var(--under); font-size: 10px; font-weight: 600; }
 .wavg { stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; }
 .chart-wrap .wavg-l { fill: var(--accent); font: 700 10.5px var(--font-body); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 .trend { font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; margin-top: -4px; }
@@ -581,6 +585,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wlegend span::before { content: ""; display: inline-block; vertical-align: middle; margin-right: 5px; }
 .wlegend .lg-dot::before { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); }
 .wlegend .lg-avg::before { width: 16px; height: 3.5px; background: var(--accent); border-radius: 2px; }
+.wlegend .lg-band::before { width: 14px; height: 10px; background: color-mix(in srgb, var(--under) 18%, transparent); border-top: 1px dashed var(--under); border-bottom: 1px dashed var(--under); }
+.wlegend { flex-wrap: wrap; }
 .wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
 .wrow b { font-size: 16px; }
 .wrow .d { font-size: 12.5px; text-align: right; color: var(--muted); }
@@ -662,7 +668,21 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .rd-top { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; align-items: end; }
 .rcp-ed .im-head { margin-top: 4px; }
 .rcp-ed .de-actions { margin-top: 4px; }
-.rcp-ed .dm-row .nm { font-weight: 600; }
+.rcp-ed .in-meal { border: 0; background: none; padding: 0; }
+.rcp-ed .in-meal .im-head { border-bottom-width: 2px; }
+.rd-item { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.rd-item:last-child { border-bottom: 0; }
+.rd-n { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.rd-n .nm { font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; line-height: 1.25; padding-top: 4px; }
+.rd-x { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 40px; min-height: 36px; border-radius: 4px; font-size: 16px; flex: none; }
+.rd-x:hover { background: var(--soft); color: var(--over); }
+.rd-q { display: flex; align-items: center; gap: 8px; }
+.rd-q input { width: 84px !important; min-height: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border-color: transparent; background: var(--soft); }
+.rd-q .unit-sel { min-height: 44px !important; border: 0 !important; background-color: var(--soft); }
+.rd-q .unit-sel:disabled { background: none; padding: 0 4px !important; }
+.rd-q .k { margin-left: auto; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.rd-item .src { font-size: 11.5px; color: var(--muted); }
+.rcp-ed .rd-top input { border-color: transparent; background: var(--soft); }
 .scan-body { display: grid; gap: 12px; }
 #dm-scan-pane[hidden] { display: none; }
 #dm-scan-pane .scan-view { max-height: 42vh; width: 100%; }
@@ -936,7 +956,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 
     <section id="view-recipes" class="view" aria-labelledby="h-recipes" hidden>
       <div class="list-head" id="recipes-head"><h2 id="h-recipes" class="section" style="margin:0">Przepisy</h2><button type="button" class="btn primary" data-action="recipe-new">+ Nowy przepis</button></div>
-      <div id="recipe-editor" class="panel rcp-ed" hidden></div>
+      <div id="recipe-editor" class="rcp-ed" hidden></div>
       <div id="recipes-content" class="results"></div>
       <div id="custom-section">
         <div class="list-head"><h3 class="eyebrow" style="margin:0">Moje produkty (własne)</h3><button type="button" class="btn ghost" id="custom-new" data-action="custom-new">Nowy własny produkt</button></div>
@@ -1636,6 +1656,7 @@ function dateKey(d) {
 }
 function parseKey(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); }
 function addDays(k, n) { const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d); }
+function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
 function entryNutrition(e) {
   const k = num(e.grams, 0) / 100, p = e.per100 || {};
   return { kcal: num(p.kcal, 0) * k, p: num(p.p, 0) * k, f: num(p.f, 0) * k, c: num(p.c, 0) * k };
@@ -2124,18 +2145,22 @@ const mondayOf = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
 // the average of the 14 days before that, i.e. two windows 14 days apart; with no weigh-ins in the earlier window, a trend
 // through the weigh-ins of the last 4 weeks. Needs at least one weigh-in in the last 14 days. The same estimate drives the
 // weight goal, the Diary and the History chart. days: [{ k, kcal, n }], weights: [{ date, kg }] sorted.
-function needsFor(days, weights, k) {
+// since (optional): ignore intake and weigh-ins before that day (used after a change of intake, see needsSmart); the weight
+// change is then a trend through the weigh-ins from `since`, spanning at least 7 days.
+function needsFor(days, weights, k, since) {
   const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
-  const logged = days.filter(d => d.k >= addDays(k, -14) && d.k <= addDays(k, -1) && d.n > 0);
+  if (since) weights = weights.filter(w => w.date >= since);
+  const logged = days.filter(d => d.k >= addDays(k, -14) && d.k <= addDays(k, -1) && d.n > 0 && (!since || d.k >= since));
   if (!logged.length) return { err: 'Brak dodanych posiłków z ostatnich 14 dni, więc nie da się ocenić zapotrzebowania.' };
   const intake = avg(logged.map(d => d.kcal));
   const wNow = weights.filter(w => w.date > addDays(k, -14) && w.date <= k).map(w => w.kg);
   const wPrev = weights.filter(w => w.date > addDays(k, -28) && w.date <= addDays(k, -14)).map(w => w.kg);
   if (!wNow.length) return { err: 'Potrzebny jest co najmniej jeden pomiar wagi z ostatnich 14 dni.' };
   let dKg, method;
-  if (wPrev.length) { dKg = (avg(wNow) - avg(wPrev)) / 2; method = 'avg14'; }   // windows 14 days apart -> per week
+  if (wPrev.length && !(since && since > addDays(k, -27))) { dKg = (avg(wNow) - avg(wPrev)) / 2; method = 'avg14'; }   // windows 14 days apart -> per week
   else {
     const pts = weights.filter(w => w.date > addDays(k, -28) && w.date <= k);
+    if (since && (pts.length < 2 || daysBetween(pts[0].date, pts[pts.length - 1].date) < 7)) return { err: 'Za mało ważeń od zmiany spożycia.' };
     if (pts.length < 2) return { err: 'Potrzeba co najmniej dwóch pomiarów wagi z ostatnich 4 tygodni, żeby ocenić, jak zmienia się waga.' };
     dKg = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg }))).slope * 7; method = 'trend';
   }
@@ -2149,6 +2174,58 @@ function needsFor(days, weights, k) {
   if (raw !== dKg) low.push('zmiana wagi ' + (raw > 0 ? '+' : '') + Math.round(raw * 10) / 10 + ' kg/tydz. ograniczona do ±1,5');
   return { tdee: intake - dKg * 7700 / 7, intake, dKg, method, low };
 }
+// Start of the current stretch of tracking: the first day with entries after at least 14 days without any (null when
+// `days` shows no such gap, i.e. tracking started long enough ago).
+function trackingStart(days, k) {
+  const logged = days.filter(d => d.k <= k && (d.n > 0 || d.e > 0)).map(d => d.k);   // e: entries of a day not finished yet
+  if (!logged.length) return null;
+  const first = days.length ? days[0].k : k;
+  for (let i = logged.length - 1; i >= 0; i--) {
+    const prev = i ? logged[i - 1] : null;
+    if (prev ? daysBetween(prev, logged[i]) > 14 : daysBetween(first, logged[i]) >= 14) return logged[i];
+  }
+  return null;
+}
+// A sustained change of intake within the last 35 days: the (first) day s whose next days (up to 7, at least 5 logged)
+// have a median 15% or more below or above the 14 days before s (at least 7 logged). null when none.
+const NEEDS_SHIFT = 0.15;
+function intakeShift(days, k) {
+  const by = new Map(days.map(d => [d.k, d]));
+  // median, not mean: one odd day (a half-logged day, a party) must not look like a new diet
+  // (the mean then only picks the exact day within a run of qualifying days)
+  const avgR = (a, b) => { const v = []; for (let d = a; d <= b; d = addDays(d, 1)) { const x = by.get(d); if (x && x.n > 0) v.push(x.kcal); } v.sort((x, y) => x - y); const h = v.length >> 1;
+    return v.length ? { v: v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2, mean: v.reduce((t, x) => t + x, 0) / v.length, n: v.length } : null; };
+  let best = null, bestR = 0;
+  for (let s = addDays(k, -34); s <= addDays(k, -5); s = addDays(s, 1)) {
+    const before = avgR(addDays(s, -14), addDays(s, -1)), after = avgR(s, addDays(s, 6) < k ? addDays(s, 6) : addDays(k, -1));
+    const ch = before && after && before.n >= 7 && after.n >= 5 ? Math.abs(after.v - before.v) / before.v : 0;
+    if (ch >= NEEDS_SHIFT) { const m = Math.abs(after.mean - before.mean) / before.mean; if (m > bestR) { best = s; bestR = m; } }
+    else if (best) break;   // the first run of such days: its day with the biggest change is where the change starts
+  }
+  return best;
+}
+// needsFor with two corrections, used everywhere in the app:
+// - after a clear change of intake (start of a cut or a bulk) the weight first moves with water, glycogen and gut content,
+//   which 7700 kcal/kg would read as fat: for 14 days the needs from just before the change are held, then the weight
+//   change is a trend through the weigh-ins from 7 days after the change (until the normal windows are past it);
+// - the same trend from 7 days after the start of tracking (or a restart after a 14-day break), from day 14 to day 35;
+// - in the first 14 days of tracking (or after a 14-day break) the estimate is marked uncertain.
+// days must reach about 63 days back from k.
+function needsSmart(days, weights, k) {
+  const ts = trackingStart(days, k), uncertain = !!ts && k < addDays(ts, 14);
+  const base = d => {   // needsFor, but from day 14 to 35 after the start of tracking only from the weigh-ins of its 2nd week on
+    if (ts && d >= addDays(ts, 14) && d < addDays(ts, 35)) { const n = needsFor(days, weights, d, addDays(ts, 7)); if (!n.err) return { ...n, shift: ts }; }
+    return needsFor(days, weights, d);
+  };
+  const s = intakeShift(days, k);
+  let r = null;
+  if (s && !(ts && s < addDays(ts, 14))) {
+    if (k >= addDays(s, 14)) { const n = needsFor(days, weights, k, addDays(s, 7)); if (!n.err) r = { ...n, shift: s }; }
+    if (!r) { const held = base(s); if (!held.err) r = { ...held, held: s, shift: s }; }
+  }
+  if (!r) r = base(k);
+  return uncertain ? { ...r, uncertain: ts } : r;
+}
 function autoGoal(wg, days, weights, today) {
   if (!wg.on) return { err: 'off' };
   if (!(wg.min > 0) || !(wg.max >= wg.min)) return { err: 'Podaj przedział wagi (od–do).' };
@@ -2157,8 +2234,9 @@ function autoGoal(wg, days, weights, today) {
   const mon = mondayOf(today), now = weights.filter(w => w.date >= mon && w.date <= today);
   if (!now.length) return { err: 'Zważ się w tym tygodniu: cel kalorii na ten tydzień policzę po pierwszym pomiarze od poniedziałku.', needWeight: true };
   const kg = now[now.length - 1].kg;   // the latest weigh-in of this week decides whether to cut, keep or gain
-  const n = needsFor(days, weights, today);
+  const n = needsSmart(days, weights, today);
   if (n.err) return { err: n.err };
+  if (n.uncertain) n.low = [...n.low, 'początek śledzenia (pierwsze 14 dni)'];
   const why = kg > wg.max ? 'cut' : kg < wg.min ? 'bulk' : 'keep';
   let kcal = n.tdee + (why === 'cut' ? -1 : why === 'bulk' ? 1 : 0) * wg.rate * 7700 / 7;
   kcal = Math.max(1200, Math.round(kcal / 10) * 10);
@@ -2180,7 +2258,7 @@ const DOW = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'pią
 const MON = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 function plWpis(n) { if (n === 1) return 'wpis'; const d = n % 10, h = n % 100; return d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'wpisy' : 'wpisów'; }
 function longDate(k) { const d = parseKey(k); return DOW[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
-function dayTitle(k) { const t = todayKey(); if (k === t) return 'Dziś'; if (k === addDays(t, -1)) return 'Wczoraj'; if (k === addDays(t, 1)) return 'Jutro'; const d = parseKey(k); return d.getDate() + ' ' + MON[d.getMonth()]; }
+function dayTitle(k) { const t = todayKey(); if (k === t) return 'Dziś'; if (k === addDays(t, -1)) return 'Wczoraj'; if (k === addDays(t, 1)) return 'Jutro'; const d = parseKey(k); return d.getDate() + ' ' + MON[d.getMonth()] + (d.getFullYear() !== parseKey(t).getFullYear() ? ' ' + d.getFullYear() : ''); }
 
 /* ---------- Storage (IndexedDB -> localStorage -> memory) ---------- */
 const Store = {
@@ -2316,6 +2394,15 @@ function lastPortionOf(p) {
   }
   return best ? best.portion : null;
 }
+// Units an amount of this product can be entered in: grams, its own units, a serving, and a unit it was logged with.
+function unitsFor(product, portion) {
+  const out = [{ one: 'g', few: 'g', many: 'g', g: 1 }], addU = u => { if (u && u.g > 0 && !out.some(o => o.one === u.one)) out.push({ one: u.one, few: u.few || u.one, many: u.many || u.few || u.one, g: u.g }); };
+  (product.units || []).forEach(addU);
+  if (product.serv) addU({ one: 'porcja', few: 'porcje', many: 'porcji', g: product.serv });
+  if (portion) addU(unitOfPortion(portion));
+  return out;
+}
+const unitOptions = (units, sel) => units.map((o, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(o.one) + (i ? ' (' + fmt(o.g, o.g % 1 ? 1 : 0) + ' g)' : '') + '</option>').join('');
 function entryProduct(e) {
   const b = e.code && BASIC_BY_CODE.get(e.code);
   return { code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, basic: !!b, units: b ? b.units : e.portion ? [unitOfPortion(e.portion)] : null,
@@ -2416,6 +2503,8 @@ function render() {
 const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v / 10) * 10));
 function balanceRow(k, r, eaten) {
   if (!r) return '';
+  if (r.uncertain || !(r.tdee > 0)) return '<div class="db db-bal unk" title="Pierwsze 14 dni śledzenia (od ' + esc(dayTitle(r.uncertain).toLowerCase()) + '): za mało danych, żeby ocenić spalanie, więc bilans jest nieznany.">' +
+    '<span class="db-h">Bilans</span><span class="db-t"><b>?</b></span><span class="db-s">nieznany</span></div>';
   const burn = Math.round(r.tdee / 10) * 10, bal = eaten - burn;
   return '<div class="db db-bal ' + (bal > 0 ? 'plus' : 'minus') + '" title="' + (k === todayKey() ? 'Na razie: z' : 'Z') + 'jedzone ' + fmt(eaten) + ' kcal minus szacowane spalanie ok. ' + fmt(burn) + ' kcal (z ostatnich 14 dni)' + (r.low && r.low.length ? ', mało danych' : '') + '. Minus = deficyt, plus = nadwyżka.">' +
     '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b></span>' +
@@ -2599,11 +2688,15 @@ function renderRecipeEditor() {
     '<div class="rd-top"><label class="f" for="rd-name">Nazwa przepisu<input type="text" id="rd-name" maxlength="120" autocomplete="off" placeholder="np. Owsianka z borówkami" value="' + esc(d.name) + '"></label>' +
     '<label class="f" for="rd-portions">Porcje<input type="number" id="rd-portions" inputmode="numeric" min="1" max="50" step="1" value="' + (d.portions || 1) + '"></label></div>' +
     '<div class="in-meal"><div class="im-head"><b>Pozycje</b><span class="muted small num" id="rd-sum">' + rdSumText(d) + '</span></div>' +
-    (d.items.length ? d.items.map((e, i) => '<div class="dm-row"><span class="nm">' + esc(e.name) + (e.brand ? ' <span class="muted small">' + esc(e.brand) + '</span>' : '') + '</span>' +
-      '<span class="g"><input type="text" inputmode="decimal" data-rd-g="' + i + '" value="' + fmt(e.grams) + '" aria-label="Gramy: ' + esc(e.name) + '">g</span>' +
-      (blind() ? '<span class="k"></span>' : '<span class="k" id="rd-k' + i + '">' + fmt(entryNutrition(e).kcal) + ' kcal</span>') +
-      '<button type="button" class="btn ghost sm x" data-action="rd-del" data-i="' + i + '" aria-label="Usuń ' + esc(e.name) + '">✕</button>' +
-      '<span class="src">' + (blind() ? '&nbsp;' : 'B ' + fmt(entryNutrition(e).p, 1) + ' · T ' + fmt(entryNutrition(e).f, 1) + ' · W ' + fmt(entryNutrition(e).c, 1)) + '</span></div>').join('')
+    (d.items.length ? d.items.map((e, i) => {
+      const units = rdUnits(e), sel = e.portion ? Math.max(0, units.findIndex(o => o.one === e.portion.one)) : 0;
+      return '<div class="rd-item"><div class="rd-n"><span class="nm">' + esc(e.name) + (e.brand ? ' <span class="muted small">' + esc(e.brand) + '</span>' : '') + '</span>' +
+        '<button type="button" class="rd-x" data-action="rd-del" data-i="' + i + '" aria-label="Usuń ' + esc(e.name) + '">✕</button></div>' +
+        '<div class="rd-q"><input type="text" inputmode="decimal" data-rd-q="' + i + '" value="' + (e.portion ? String(e.portion.n).replace('.', ',') : fmt(e.grams)) + '" aria-label="Ilość: ' + esc(e.name) + '">' +
+        '<select class="unit-sel" data-rd-u="' + i + '" aria-label="Jednostka: ' + esc(e.name) + '"' + (units.length < 2 ? ' disabled' : '') + '>' + unitOptions(units, sel) + '</select>' +
+        (blind() ? '' : '<span class="k" id="rd-k' + i + '">' + rdKcalText(e) + '</span>') + '</div>' +
+        '<span class="src" id="rd-m' + i + '">' + rdMacroText(e) + '</span></div>';
+    }).join('')
       : '<div class="im-empty">Brak pozycji. Dodaj je przyciskiem poniżej.</div>') + '</div>' +
     '<div class="row"><button type="button" class="btn" data-action="rd-add">+ Dodaj pozycje</button></div>' +
     '<div id="rd-msg" class="msg err" aria-live="polite"></div>' +
@@ -2612,6 +2705,18 @@ function renderRecipeEditor() {
   if (focused === 'rd-name') $('rd-name').focus();
 }
 function rdSumText(d) { const s = sumEntries(d.items), por = d.portions || 1; return d.items.length + ' poz. · ' + fmt(d.items.reduce((a, i) => a + i.grams, 0)) + ' g' + (blind() ? '' : ' · ' + fmt(s.kcal) + ' kcal' + (por > 1 ? ' (1 porcja ≈ ' + fmt(s.kcal / por) + ')' : '')); }
+// Units for a recipe item: the product's own (basic products), a serving (OFF), the item's portion or the last one used.
+function rdUnits(e) {
+  const b = e.code && BASIC_BY_CODE.get(e.code), serv = e.code && DB.ready && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null : null;
+  return unitsFor({ units: b ? b.units : null, serv }, e.portion || lastPortionOf(e));
+}
+const rdKcalText = e => (e.portion ? '= ' + fmt(e.grams) + ' g · ' : '') + fmt(entryNutrition(e).kcal) + ' kcal';
+const rdMacroText = e => blind() ? '&nbsp;' : 'B ' + fmt(entryNutrition(e).p, 1) + ' · T ' + fmt(entryNutrition(e).f, 1) + ' · W ' + fmt(entryNutrition(e).c, 1);
+function rdRefreshRow(d, i) {
+  const e = d.items[i], k = $('rd-k' + i), m = $('rd-m' + i);
+  if (k) k.textContent = rdKcalText(e); if (m) m.innerHTML = rdMacroText(e);
+  $('rd-sum').textContent = rdSumText(d);
+}
 function saveRecipeDraft() {
   const d = ui.recipeDraft; if (!d) return;
   d.name = $('rd-name').value.trim();
@@ -2630,7 +2735,7 @@ function saveRecipeDraft() {
 function openRecipeDialog(recipe, meal) {
   const items = recipe ? recipe.items : mealItems(ui.date, meal);
   if (!items.length) return;
-  ui.recipeEdit = { id: recipe ? recipe.id : null, items: items.map(e => ({ code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams, per100: { ...e.per100 } })) };
+  ui.recipeEdit = { id: recipe ? recipe.id : null, items: items.map(e => ({ code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams, per100: { ...e.per100 }, ...(e.portion ? { portion: { ...e.portion } } : {}) })) };
   $('dr-title').textContent = recipe ? 'Przepis' : 'Zapisz jako przepis';
   $('dr-eyebrow').textContent = recipe ? 'Edycja' : 'Z: ' + MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase();
   $('dr-name').value = recipe ? recipe.name : ''; $('dr-portions').value = recipe ? recipe.portions || 1 : 1;
@@ -2693,14 +2798,14 @@ function goalLineSVG(g, n, padL, bw, y) {
   return '<path class="goal" d="' + d + '"/><g class="goal-tag"><rect x="' + (lx - tw + 2).toFixed(1) + '" y="' + (ty - 10).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="13" rx="3"/>' +
     '<text x="' + (lx - 2).toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="end">' + txt + '</text></g>';
 }
-function barChart(days, key, g, unit, W, H, aria, needs) {
+function barChart(days, key, g, unit, W, H, aria, needs, needsUnc) {
   const padL = 40, padR = 8, padT = 14, padB = 26, end = todayKey();
   const gMax = Math.max(0, ...days.map((d, i) => goalOf(g, i)), ...(needs || []).map(v => v || 0));
   const maxV = Math.max(gMax * 1.15, ...days.map(d => d.t[key]), unit === 'kcal' ? 500 : 20);
   const step = niceStep(maxV), top = Math.ceil(maxV / step) * step;
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   const bw = (W - padL - padR) / days.length;
-  const tips = days.map((d, i) => { const gi = goalOf(g, i); return [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t[key]) + ' ' + unit + (gi > 0 ? ' · ' + fmt(d.t[key] / gi * 100) + '% celu ' + fmt(gi) : ' · bez celu') + (needs && needs[i] ? ' · spalanie ≈' + fmt(needs[i]) : ''), goalStatus(d.t[key], gi), d.k]; });
+  const tips = days.map((d, i) => { const gi = goalOf(g, i); return [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t[key]) + ' ' + unit + (gi > 0 ? ' · ' + fmt(d.t[key] / gi * 100) + '% celu ' + fmt(gi) : ' · bez celu') + (needs && needs[i] ? ' · spalanie ≈' + fmt(needs[i]) + (needsUnc && needsUnc[i] ? ' (niepewne)' : '') : ''), goalStatus(d.t[key], gi), d.k]; });
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-sync="hist" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
   for (let v = 0; v <= top; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
   svg += '</g><g class="axis">';
@@ -2715,10 +2820,18 @@ function barChart(days, key, g, unit, W, H, aria, needs) {
     svg += '<rect class="' + cls + '" x="' + (padL + bw * i + 2).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + Math.max(1, bw - 4).toFixed(1) + '" height="' + Math.max(1, y(0) - y(v)).toFixed(1) + '"><title>' + d.k + ': ' + fmt(v) + ' ' + unit + '</title></rect>';
   });
   svg += goalLineSVG(g, days.length, padL, bw, y);
-  if (needs) {   // energy needs: a solid line through the middle of each day (gaps where there is no estimate)
-    let d = '', on = false;
-    needs.forEach((v, i) => { if (!(v > 0)) { on = false; return; } const x = (padL + bw * i + bw / 2).toFixed(1); d += (on ? 'L' : 'M') + x + ' ' + y(v).toFixed(1); on = true; });
-    if (d) svg += '<path class="needs-line" d="' + d + '"/>';
+  if (needs) {   // energy needs: a line through the middle of each day (gaps where there is no estimate), dashed where uncertain
+    const p = { s: '', u: '' }; let last = null, cls = null;
+    needs.forEach((v, i) => {
+      if (!(v > 0)) { last = null; return; }
+      const pt = (padL + bw * i + bw / 2).toFixed(1) + ' ' + y(v).toFixed(1), c = needsUnc && needsUnc[i] ? 'u' : 's';
+      if (last && c === cls) p[c] += 'L' + pt;
+      else if (last) p[c] += 'M' + last + 'L' + pt;
+      else p[c] += 'M' + pt;
+      last = pt; cls = c;
+    });
+    if (p.s) svg += '<path class="needs-line" d="' + p.s + '"/>';
+    if (p.u) svg += '<path class="needs-line unc" d="' + p.u + '"/>';
   }
   return svg + '</svg>';
 }
@@ -2762,11 +2875,12 @@ function intakeByDay() {
   }
   return m;
 }
+// null without an estimate, { uncertain } in the first 14 days of tracking even without one.
 function needsAt(k, im, ws) {
   const days = [];
-  for (let d = addDays(k, -14); d < k; d = addDays(d, 1)) { const x = im.get(d); days.push({ k: d, kcal: x ? x.kcal : 0, n: x && dayDone(d) ? x.n : 0 }); }
-  const r = needsFor(days, ws.filter(w => w.date <= k), k);
-  return r.err ? null : r;
+  for (let d = addDays(k, -63); d <= k; d = addDays(d, 1)) { const x = im.get(d); days.push({ k: d, kcal: x ? x.kcal : 0, n: x && dayDone(d) ? x.n : 0, e: x ? x.n : 0 }); }
+  const r = needsSmart(days, ws.filter(w => w.date <= k), k);
+  return r.err ? (r.uncertain ? { uncertain: r.uncertain } : null) : r;
 }
 const liveWeights = () => (state.weights || []).filter(w => !w.deleted && w.kg > 0).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 const fmtKg = x => fmt(x, 1);
@@ -2815,7 +2929,8 @@ function renderMeasure() {
     const DAY = 864e5, t0 = parseKey(start).getTime(), span = (parseKey(end).getTime() - t0) / DAY;
     const xd = k => padL + (W - padL - padR) * ((parseKey(k).getTime() - t0) / DAY) / span;   // left edge of a day
     const xc = k => xd(k) + (W - padL - padR) / span / 2;                                       // centre of a day
-    let lo = Math.min(...pts.map(w => w.kg)), hi = Math.max(...pts.map(w => w.kg));
+    const band = wg && wg.on && wg.min > 0 && wg.max >= wg.min ? wg : null;   // the weight-goal range stays in view
+    let lo = Math.min(...pts.map(w => w.kg), ...(band ? [band.min] : [])), hi = Math.max(...pts.map(w => w.kg), ...(band ? [band.max] : []));
     const step = niceStep(Math.max(2, hi - lo) * 1.2); lo = Math.floor((lo - step * 0.3) / step) * step; hi = Math.ceil((hi + step * 0.3) / step) * step;
     const y = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
     const ww = (W - padL - padR) / weeks.length;
@@ -2829,6 +2944,12 @@ function renderMeasure() {
     const every = ww >= 38 ? 1 : ww >= 19 ? 2 : 4;
     weeks.forEach((wk, i) => { if ((weeks.length - 1 - i) % every || xd(wk.m) + 2 > W - padR - 30) return; const d = parseKey(wk.m); svg += '<text x="' + (xd(wk.m) + 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="start">' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '</text>'; });
     svg += '</g>';
+    if (band) {
+      const y1 = y(band.max), y2 = y(band.min);
+      svg += '<rect class="wband" x="' + padL + '" y="' + y1.toFixed(1) + '" width="' + (W - padL - padR) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '"><title>Cel wagowy ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg</title></rect>' +
+        [y1, y2].map(v => '<line class="wband-l" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + v.toFixed(1) + '" y2="' + v.toFixed(1) + '"/>').join('') +
+        '<text class="wband-t" x="' + (W - padR - 4) + '" y="' + (y2 - 4).toFixed(1) + '" text-anchor="end">cel</text>';
+    }
     if (pts.length > 1) svg += '<polyline class="wline" points="' + pts.map(w => xc(w.date).toFixed(1) + ',' + y(w.kg).toFixed(1)).join(' ') + '"/>';
     svg += pts.map(w => '<circle class="wdot" r="2.8" cx="' + xc(w.date).toFixed(1) + '" cy="' + y(w.kg).toFixed(1) + '"><title>' + w.date + ': ' + fmtKg(w.kg) + ' kg</title></circle>').join('');
     for (const wk of weeks) {
@@ -2838,7 +2959,7 @@ function renderMeasure() {
       if (ww >= 30) svg += '<text class="wavg-l" x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (yy - 6).toFixed(1) + '" text-anchor="middle">' + fmtKg(wk.avg) + '</text>';
     }
     const fitW = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg })));
-    h += '<div class="chart-wrap">' + svg + '<div class="wlegend"><span class="lg-dot">pomiary</span><span class="lg-avg">średnia tygodnia (pn–nd)</span></div></div>' +
+    h += '<div class="chart-wrap">' + svg + '<div class="wlegend"><span class="lg-dot">pomiary</span><span class="lg-avg">średnia tygodnia (pn–nd)</span>' + (band ? '<span class="lg-band">cel ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg</span>' : '') + '</div></div>' +
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + (fitW.slope < 0 ? 'down' : 'up') + '">' + fmtDiff(fitW.slope * 7) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
@@ -2945,17 +3066,16 @@ function renderRange(el, key, defDays) {
     '<div class="seg range-presets" role="group" aria-label="Szybki wybór okresu">' + RANGE_PRESETS.map(([d, l]) => '<button type="button" data-action="range-preset" data-range="' + key + '" data-days="' + d + '" aria-pressed="' + (r.days === d) + '">' + l + '</button>').join('') + '</div>';
   return r;
 }
-function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
 // Today counts towards averages and balances only once its last visible meal has something eaten (a half-eaten day would
 // pull the averages down). Past days always count.
 const lastMeal = () => { const c = mealCfg(); return MEALS.filter(m => c[m].on).pop() || 'kolacja'; };
 function dayDone(k) { return k !== todayKey() || eatenEntries(state, k).some(e => e.meal === lastMeal()); }
 function needsCaption(days, res) {
-  const pts = days.map((d, i) => res[i] ? { k: d.k, v: Math.round(res[i].tdee / 10) * 10, r: res[i] } : null).filter(Boolean);
+  const pts = days.map((d, i) => res[i] && res[i].tdee > 0 ? { k: d.k, v: Math.round(res[i].tdee / 10) * 10, r: res[i] } : null).filter(Boolean);
   if (!pts.length) return '<div class="trend muted">Linia zapotrzebowania pojawi się przy dodanych posiłkach i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z ostatnich 14 dni).</div>';
-  const last = pts[pts.length - 1], first = pts[0];
-  return '<div class="trend">Zapotrzebowanie teraz ≈ <b>' + fmt(last.v) + ' kcal/dzień</b>' + (pts.length > 1 && last.k !== first.k ? ' · w okresie ' + (last.v - first.v >= 0 ? '+' : '−') + fmt(Math.abs(last.v - first.v)) + ' kcal' : '') +
-    ' <span class="muted">(ostatnie 14 dni: śr. spożycie ' + fmt(last.r.intake) + ' kcal, waga ' + fmtDiff(last.r.dKg) + ' kg/tydz.' + (last.r.low && last.r.low.length ? '; mało danych' : '') + '). Na każdy dzień: średnio zjedzone kcal z 14 dni minus energia zmiany wagi (średnia z 14 dni wobec 14 dni wcześniej, 7700 kcal/kg).</span></div>';
+  const last = pts[pts.length - 1], r = last.r, note = r.uncertain ? 'niepewne, początek śledzenia' : r.held ? 'wstrzymane od ' + dayTitle(r.held).toLowerCase() + ' (zmiana diety)' : r.low && r.low.length ? 'mało danych' : '';
+  return '<div class="trend" title="Średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg). Po zmianie diety i na początku śledzenia pomijany jest pierwszy spadek wagi (woda, glikogen).">Zapotrzebowanie ≈ <b>' + fmt(last.v) + ' kcal/dzień</b>' +
+    ' <span class="muted">' + [r.held ? '' : 'jesz ' + fmt(r.intake) + ' kcal, waga ' + fmtDiff(r.dKg) + ' kg/tydz.', note].filter(Boolean).map(x => '· ' + x).join(' ') + '</span></div>';
 }
 function renderHistory() {
   const gl = liveGoals(state);
@@ -2972,8 +3092,8 @@ function renderHistory() {
     return vals.length > 1 ? 'cel zmienny, teraz ' + (last ? fmt(last[key]) + u : 'brak') : last ? 'cel ' + fmt(last[key]) + u : 'bez celu'; };
   const W = Math.max(300, Math.min(640, $('history-content').clientWidth || 600));
   const im = intakeByDay(), ws = liveWeights(), needsRes = days.map(d => d.k <= todayKey() ? needsAt(d.k, im, ws) : null);
-  const needsArr = needsRes.map(r => r ? Math.round(r.tdee / 10) * 10 : null);
-  const svg = barChart(days, 'kcal', g, 'kcal', W, 220, 'Kalorie zjedzone, cel i szacowane zapotrzebowanie', needsArr);
+  const needsArr = needsRes.map(r => r && r.tdee > 0 ? Math.round(r.tdee / 10) * 10 : null);
+  const svg = barChart(days, 'kcal', g, 'kcal', W, 220, 'Kalorie zjedzone, cel i szacowane zapotrzebowanie', needsArr, needsRes.map(r => !!(r && r.uncertain)));
   const loggedM = days.filter(counted);
   const avgOf = k => loggedM.length ? loggedM.reduce((s, d) => s + d.t[k], 0) / loggedM.length : 0;
   const macroCharts = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']].map(([k, nm]) =>
@@ -2991,9 +3111,6 @@ function renderHistory() {
       '<span class="pct ' + st + '">' + (gk > 0 ? fmt(v.ratio * 100) + '%' : 'bez celu') + '</span></button>';
   }
   list += days.some(d => d.n) ? '</div>' : '<div class="empty">Brak wpisów w wybranym okresie.</div></div>';
-  const fitK = linFit(logged.map(d => ({ x: parseKey(d.k).getTime() / 864e5, y: d.t.kcal })));
-  const kcalTrend = fitK && fitK.n >= 3 ? '<div class="trend">Trend tygodniowy: <b>' + (fitK.slope * 7 > 0 ? '+' : fitK.slope * 7 < 0 ? '−' : '±') + fmt(Math.abs(fitK.slope * 7)) + ' kcal/dzień na tydzień</b> · wariancja: <b>' + fmt(fitK.variance) + ' kcal²</b> <span class="muted">(odch. std. ' + fmt(fitK.sd) + ' kcal, ' + fitK.n + ' dni)</span></div>'
-    : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 dniach z wpisami.</div>';
   // Weekly balance (Mon–Sun) vs the daily goal, newest first
   const wb = weekBalance(days.map(d => ({ k: d.k, kcal: d.t.kcal, n: counted(d) ? d.n : 0, g: d.goal ? d.goal.kcal : 0 })), 0).filter(w => w.logged).reverse();
   const dm = k => { const x = parseKey(k); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
@@ -3012,7 +3129,7 @@ function renderHistory() {
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span><span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
-    '<div class="chart-wrap">' + svg + '</div>' + kcalTrend + needsCaption(days, needsRes) + weekList + mealChart + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
+    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + weekList + mealChart + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
 }
@@ -3087,14 +3204,11 @@ function openEntryDialog(product, entry, opts) {
   $('de-per100').innerHTML = showN ? [['kcal', fmt(product.kcal)], ['B', fmt(product.p, 1)], ['T', fmt(product.f, 1)], ['W', fmt(product.c, 1)]].map(([l, v]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('') + '<div class="cap">/100 g</div>' : '';
   const recent = recentGrams(product);
   const units = product.units || [];
-  // Units to enter the amount in: grams, the product's own units, a serving, and any unit this product was logged with.
-  const uopts = [{ one: 'g', g: 1 }], addU = u => { if (u && u.g > 0 && !uopts.some(o => o.one === u.one)) uopts.push({ one: u.one, few: u.few || u.one, many: u.many || u.few || u.one, g: u.g }); };
-  units.forEach(addU);
-  if (product.serv) addU({ one: 'porcja', few: 'porcje', many: 'porcji', g: product.serv });
   const lastP = entry ? entry.portion : lastPortionOf(product);
-  if (lastP) addU(unitOfPortion(lastP));
+  const uopts = unitsFor(product, lastP);
   ui.entryUnits = uopts;
-  $('entry-unit').innerHTML = uopts.map((o, i) => '<option value="' + i + '">' + esc(o.one) + (i ? ' (' + fmt(o.g, o.g % 1 ? 1 : 0) + ' g)' : '') + '</option>').join('');
+  $('entry-unit').innerHTML = unitOptions(uopts);
+  $('entry-unit').disabled = uopts.length < 2;   // grams only: nothing to choose
   let ui0 = 0, val;
   if (entry) { if (entry.portion) { ui0 = uopts.findIndex(o => o.one === entry.portion.one); val = entry.portion.n; } else val = entry.grams; }
   else if (lastP) { ui0 = uopts.findIndex(o => o.one === lastP.one); val = lastP.n; }
@@ -4825,13 +4939,13 @@ function renderGoalHist() {
     (list.length > 1 ? '<button type="button" class="danger" data-action="goal-del" data-date="' + g.date + '" data-arm-label="Usunąć?">Usuń</button>' : '') + '</span></div>').join('');
 }
 // Days with intake for the algorithm: 4 weeks before this week's Monday up to yesterday.
-function intakeDays(from, to) { const out = []; for (let k = from; k <= to; k = addDays(k, 1)) { const l = eatenEntries(state, k); out.push({ k, kcal: sumEntries(l).kcal, n: dayDone(k) ? l.length : 0 }); } return out; }
+function intakeDays(from, to) { const out = []; for (let k = from; k <= to; k = addDays(k, 1)) { const l = eatenEntries(state, k); out.push({ k, kcal: sumEntries(l).kcal, n: dayDone(k) ? l.length : 0, e: l.length }); } return out; }
 // Once a week (first open on or after Monday), or now when forced: set the goal from the weight goal, from today on.
 function runAutoGoal(force) {
   const wg = state.settings.wgoal; if (!wg || !wg.on) return null;
   const today = todayKey(), mon = mondayOf(today);
   if (!force && liveGoals(state).some(g => g.source === 'auto' && g.date >= mon)) return null;
-  const r = autoGoal(wg, intakeDays(addDays(today, -14), addDays(today, -1)), liveWeights(), today);
+  const r = autoGoal(wg, intakeDays(addDays(today, -63), today), liveWeights(), today);
   ui.autoErr = r.err || null; ui.autoNeedWeight = !!r.needWeight;
   if (r.err) return r;
   const prev = goalAt(state, today);
@@ -5197,11 +5311,24 @@ $('recipe-editor').addEventListener('input', ev => {
   const d = ui.recipeDraft; if (!d) return;
   if (ev.target.id === 'rd-name') { d.name = ev.target.value; return; }
   if (ev.target.id === 'rd-portions') { d.portions = Math.max(1, Math.min(50, Math.round(num(ev.target.value, 1)))); $('rd-sum').textContent = rdSumText(d); return; }
-  const i = ev.target.dataset.rdG; if (i == null || !d.items[+i]) return;
-  const g = num(ev.target.value, 0);
-  if (g > 0 && g <= 10000) { d.items[+i].grams = g; delete d.items[+i].portion; const k = $('rd-k' + i); if (k) k.textContent = fmt(entryNutrition(d.items[+i]).kcal) + ' kcal'; $('rd-sum').textContent = rdSumText(d); }
+  const i = ev.target.dataset.rdQ; if (i == null || !d.items[+i]) return;
+  const e = d.items[+i], q = num(String(ev.target.value).replace(',', '.'), 0);
+  if (!(q > 0)) return;
+  if (e.portion) { const g = Math.round(q * e.portion.g * 10) / 10; if (g <= 10000) { e.portion = { ...e.portion, n: q }; e.grams = g; } }
+  else if (q <= 10000) e.grams = q;
+  rdRefreshRow(d, +i);
 });
-$('recipe-editor').addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.rdG != null) setTimeout(() => { try { ev.target.select(); } catch (e) { } }, 0); });
+$('recipe-editor').addEventListener('change', ev => {   // unit of a recipe item: keep the amount, convert it
+  const d = ui.recipeDraft, i = ev.target.dataset && ev.target.dataset.rdU; if (!d || i == null || !d.items[+i]) return;
+  const e = d.items[+i], u = rdUnits(e)[+ev.target.value];
+  if (!u || u.g === 1) delete e.portion;
+  else e.portion = normPortion({ n: Math.max(0.25, Math.round(e.grams / u.g * 4) / 4), one: u.one, few: u.few, many: u.many, g: u.g });
+  if (e.portion) e.grams = Math.round(e.portion.n * e.portion.g * 10) / 10;
+  const inp = document.querySelector('[data-rd-q="' + i + '"]');
+  if (inp) inp.value = e.portion ? String(e.portion.n).replace('.', ',') : fmt(e.grams);
+  rdRefreshRow(d, +i);
+});
+$('recipe-editor').addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.rdQ != null) setTimeout(() => { try { ev.target.select(); } catch (e) { } }, 0); });
 $('dm-search').addEventListener('input', () => {
   const v = $('dm-search').value, sh = /[#&]share=([A-Za-z0-9_-]+)/.exec(v);   // a pasted share link opens the import dialog
   const dl = /[#&]drive=([^&\s]+)/.exec(v); if (dl) { $('dm-search').value = ''; applyDriveLink(dl[1]); return; }   // a pasted Drive setup link

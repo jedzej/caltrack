@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, parseDuration, durText, cardioPace, cardioProfile, distText };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, parseDuration, durText, cardioPace, cardioProfile, distText };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
-const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
+const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -366,5 +366,29 @@ test('cardio: durations, distances and pace in each activity\'s units', () => {
   assert.equal(cardioPace(1200, 1, swim), '2:00 /100 m');
   assert.equal(cardioPace(1800, null, run), '');
   assert.equal(distText(2, row), (2000).toLocaleString('pl-PL') + ' m'); assert.equal(distText(5.25, run), '5,25 km');
+});
+test('needsSmart: start of tracking is uncertain, a cut holds the needs from before it for 14 days', () => {
+  const K = '2026-11-30', span = (from, to, kcal) => { const o = []; for (let k = from; k <= to; k = addDays(k, 1)) o.push({ k, kcal, n: 3, e: 3 }); return o; };
+  const empty = (from, to) => span(from, to, 0).map(d => ({ ...d, n: 0, e: 0 }));
+  // steady 2800 kcal for long, then 2100 kcal from 11-20; weight flat before, then 2.5 kg of water in the first week
+  const days = [...span(addDays(K, -63), '2026-11-19', 2800), ...span('2026-11-20', addDays(K, -1), 2100), { k: K, kcal: 0, n: 0, e: 0 }];
+  const weights = [];
+  for (let k = addDays(K, -63); k <= K; k = addDays(k, 1)) weights.push({ date: k, kg: k < '2026-11-20' ? 85 : 85 - Math.min(2.5, daysBetweenT('2026-11-20', k) * 0.4) });
+  function daysBetweenT(a, b) { return Math.round((new Date(b) - new Date(a)) / 864e5); }
+  assert.equal(intakeShift(days, K), '2026-11-20');
+  assert.ok(needsFor(days, weights, K).tdee > 2900);   // the plain estimate reads the water as fat (true needs: 2800)
+  const r = needsSmart(days, weights, K);
+  assert.equal(r.held, '2026-11-20'); assert.equal(Math.round(r.tdee), 2800); assert.ok(!r.uncertain);
+  // 21 days later the weight change counts from a week after the cut: flat weight at 2100 kcal -> needs 2100
+  const K2 = addDays(K, 7), days2 = [...days.slice(0, -1), ...span(K, addDays(K2, -1), 2100)];
+  const r2 = needsSmart(days2, weights.concat(span(addDays(K, 1), K2, 0).map(d => ({ date: d.k, kg: 82.5 }))), K2);
+  assert.ok(!r2.held && r2.shift === '2026-11-20'); assert.equal(Math.round(r2.tdee), 2100);
+  // tracking started 5 days ago after a long break: uncertain, even without an estimate
+  const fresh = [...empty(addDays(K, -63), addDays(K, -6)), ...span(addDays(K, -5), addDays(K, -1), 2000), { k: K, kcal: 500, n: 0, e: 1 }];
+  assert.equal(trackingStart(fresh, K), addDays(K, -5));
+  assert.equal(needsSmart(fresh, weights, K).uncertain, addDays(K, -5));
+  assert.equal(trackingStart(days, K), null);
+  // today is the very first day: uncertain already (its entries count though the day is not finished)
+  assert.equal(needsSmart([...empty(addDays(K, -63), addDays(K, -1)), { k: K, kcal: 500, n: 0, e: 1 }], weights, K).uncertain, K);
 });
 console.log(`\n${passed} tests passed`);
