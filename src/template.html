@@ -200,6 +200,8 @@ h2.section {
 .day-bar .under b { color: var(--under); } .day-bar .under i s { background: var(--under); }
 .day-bar .over b { color: var(--over); } .day-bar .over i s { background: var(--over); }
 .day-bar .db-t small { font-size: inherit; }
+.day-bar .db-d { font-size: 11px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 1px; }
+.day-bar .ok .db-d { color: var(--ok); } .day-bar .under .db-d { color: var(--under); } .day-bar .over .db-d { color: var(--over); }
 @media (max-width: 380px) { .day-bar { gap: 6px; grid-template-columns: 1.15fr 1fr 1fr 1fr; } .day-bar.has-bal { gap: 5px; grid-template-columns: 1.55fr .8fr .8fr .8fr 1fr; } .day-bar .db-t { font-size: 10.5px; gap: 2px; } .day-bar .db-t b { font-size: 14px; } .day-bar .db-k .db-t b { font-size: 16px; } .day-bar .db-t .u { display: none; } }
 @media (pointer: coarse) { html.kb .add-bar { display: none; } }
 html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76px) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
@@ -2582,14 +2584,13 @@ function renderDiary() {
         '<span class="db-h">' + (short ? '<span class="lf">' + label + '</span><span class="ls">' + short + '</span>' : label) + '</span>' +
         '<span class="db-t"><b>' + fmt(v) + '</b>' + (goal > 0 ? '<small>/' + fmt(goal) + '</small>' : '') + (cls !== 'db-k' && !(goal > 0) ? '<small class="u">' + unit + '</small>' : '') + '</span>' +
         (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') +
-        '</div>';
+        (goal > 0 ? (lf => '<span class="db-d" title="' + (lf >= 0 ? 'Zostało do celu' : 'Ponad cel') + '">' + (lf < 0 ? '−' : '+') + fmt(Math.abs(lf)) + '</span>')(Math.round(goal) - Math.round(v)) : '') + '</div>';
     };
     const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
     const bal = balanceRow(k, r, t.kcal);
     $('day-bar').classList.toggle('has-bal', !!bal);
-    const left = kcalLeftHTML(k, null);
-    $('day-bar').innerHTML = meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal + (left ? '<div class="kleft">' + left + '</div>' : '');
+    $('day-bar').innerHTML = meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
   }
   requestAnimationFrame(updateDiaryHead);
   let mh = '';
@@ -3318,7 +3319,8 @@ function kcalLeft(k, excludeId) {
   const g = goalAt(state, k); if (!g || !(g.kcal > 0)) return null;
   const fut = k > todayKey(), list = liveEntries(state, k).filter(e => e.id !== excludeId).map(e => fut && e.planned ? { ...e, planned: false } : e);
   const t = sumEntries(list);
-  return { goal: g, eaten: t, left: { kcal: g.kcal - t.kcal, p: g.p - t.p, f: g.f - t.f, c: g.c - t.c } };
+  const L = q => Math.round(g[q]) - Math.round(t[q]);   // rounded like the Diary tiles
+  return { goal: g, eaten: t, left: { kcal: L('kcal'), p: L('p'), f: L('f'), c: L('c') } };
 }
 // One line: "Zostało dziś: 650 kcal · B 40 · T 20 · W 80 g" (in the Diary under the goals and under the meal picker of the
 // add / edit dialogs). add: { kcal, p, f, c } being added (the line then shows what will be left after it), or null.
