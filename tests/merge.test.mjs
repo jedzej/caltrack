@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, weekNeeds, parseDuration, durText, cardioPace, cardioProfile, distText };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, parseDuration, durText, cardioPace, cardioProfile, distText };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
-const { goalAt, autoGoal, normWGoal, GOAL_START, weekNeeds, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
+const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -303,37 +303,42 @@ test('weekBalance: per-day goals, days without a goal add nothing', () => {
   const w = weekBalance(days, 0)[0];
   assert.equal(w.logged, 3); assert.equal(w.balance, 0); assert.equal(w.goalDays, 2); assert.equal(w.goalSum, 4000);
 });
-test('autoGoal: last week intake and weight change -> needs; cut / keep / bulk; macros from the chosen nutrient', () => {
-  const today = '2026-11-30';   // Monday: previous week 23–29.11, the week before 16–22.11
-  const days = []; for (let k = '2026-11-02'; k < today; k = addDays(k, 1)) days.push({ k, kcal: 2500, n: 1 });
-  const weights = [['2026-11-17', 82.6], ['2026-11-20', 82.4], ['2026-11-24', 82.1], ['2026-11-28', 81.9], ['2026-11-30', 81.8]].map(([date, kg]) => ({ date, kg }));
-  // week averages 82.5 -> 82.0: -0.5 kg/week = -550 kcal/day, so needs = 2500 + 550 = 3050
+test('needsFor: 14-day intake, 14-day weight averages two windows apart, a new value every day', () => {
+  const days = []; for (let k = '2026-10-01'; k < '2026-12-01'; k = addDays(k, 1)) days.push({ k, kcal: 2500, n: 1 });
+  // weight falls 0.05 kg a day (0.35 kg/week): averages 14 days apart differ by 0.7 kg -> 0.35 kg/week -> 2500 + 0.35 * 1100
+  const weights = []; let i = 0; for (let k = '2026-10-15'; k <= '2026-11-30'; k = addDays(k, 1), i++) weights.push({ date: k, kg: 90 - 0.05 * i });
+  const r = needsFor(days, weights, '2026-11-30');
+  assert.equal(r.method, 'avg14'); assert.ok(Math.abs(r.dKg + 0.35) < 1e-9); assert.equal(Math.round(r.tdee), 2885); assert.deepEqual(r.low, []);
+  assert.equal(Math.round(needsFor(days, weights, '2026-11-29').tdee), 2885);   // every day has its own value
+  // the intake window is the 14 days before k: a change 3 days ago moves the estimate a little, not a whole week at once
+  const days2 = days.map(d => d.k >= '2026-11-27' ? { ...d, kcal: 1800 } : d);
+  assert.equal(Math.round(needsFor(days2, weights, '2026-11-30').tdee), Math.round(2500 - 3 * 700 / 14 + 385));
+  // no weigh-ins in the earlier window: trend through the last 4 weeks (two points are enough), flagged as low data
+  const few = needsFor(days, [{ date: '2026-11-23', kg: 82.4 }, { date: '2026-11-30', kg: 82.0 }], '2026-11-30');
+  assert.equal(few.method, 'trend'); assert.ok(Math.abs(few.dKg + 0.4) < 1e-9); assert.equal(Math.round(few.tdee), 2940); assert.ok(few.low.length >= 2);
+  assert.ok(needsFor(days, [{ date: '2026-11-10', kg: 83 }], '2026-11-30').err);   // nothing in the last 14 days
+  assert.ok(needsFor(days, [{ date: '2026-11-30', kg: 83 }], '2026-11-30').err);   // one point, no earlier window
+  assert.ok(needsFor(days.map(d => ({ ...d, n: 0 })), weights, '2026-11-30').err);   // no meals
+  const swing = needsFor(days, [{ date: '2026-11-29', kg: 85 }, { date: '2026-11-30', kg: 82 }], '2026-11-30');
+  assert.equal(swing.dKg, -1.5); assert.ok(swing.low.some(x => x.includes('ograniczona')));
+});
+test('autoGoal: this week\'s weigh-in decides cut / keep / bulk; macros from the chosen nutrient', () => {
+  const today = '2026-11-30';
+  const days = []; for (let k = '2026-11-01'; k < today; k = addDays(k, 1)) days.push({ k, kcal: 2500, n: 1 });
+  const weights = []; let i = 0; for (let k = '2026-10-15'; k <= today; k = addDays(k, 1), i++) weights.push({ date: k, kg: Math.round((90 - 0.05 * i) * 100) / 100 });
+  const kgNow = weights[weights.length - 1].kg;   // 87.7
   const wg = normWGoal({ on: true, min: 78, max: 80, rate: 0.5, mode: 'c', p: 160, f: 70 });
-  const r = autoGoal(wg, days, weights, today);
-  assert.equal(r.meta.tdee, 3050); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.method, 'week'); assert.equal(r.meta.kg, 81.8);   // this week's weigh-in
-  assert.equal(r.kcal, 2500); assert.equal(r.p, 160); assert.equal(r.f, 70); assert.equal(r.c, Math.round((2500 - 640 - 630) / 4));
-  const noWeighIn = autoGoal(wg, days, weights.slice(0, 4), today);
+  const r = autoGoal(wg, days, weights, today), tdee = Math.round(needsFor(days, weights, today).tdee);
+  assert.equal(r.meta.tdee, tdee); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.kg, kgNow);
+  assert.equal(r.kcal, Math.round((tdee - 550) / 10) * 10); assert.equal(r.p, 160); assert.equal(r.f, 70); assert.equal(r.c, Math.round((r.kcal - 640 - 630) / 4));
+  const noWeighIn = autoGoal(wg, days, weights.filter(w => w.date < '2026-11-30'), today);
   assert.ok(noWeighIn.err); assert.equal(noWeighIn.needWeight, true);
-  assert.equal(autoGoal(wg, days, weights, '2026-12-02').meta.kg, 81.8);   // later in the week the Monday weigh-in still counts
   assert.equal(normWGoal({ rate: 0.33 }).rate, 0.3); assert.equal(normWGoal({ rate: '0,7' }).rate, 0.7); assert.equal(normWGoal({ rate: 3 }).rate, 1.5); assert.equal(normWGoal({}).rate, 0.5);
-  const keep = autoGoal({ ...wg, min: 81, max: 83 }, days, weights, today);
-  assert.equal(keep.meta.why, 'keep'); assert.equal(keep.kcal, 3050);
-  const bulk = autoGoal({ ...wg, min: 85, max: 86, mode: 'f', c: 300 }, days, weights, today);
-  assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.f, Math.round((3600 - 640 - 1200) / 9));
+  const keep = autoGoal({ ...wg, min: 87, max: 89 }, days, weights, today);
+  assert.equal(keep.meta.why, 'keep'); assert.equal(keep.kcal, Math.round(tdee / 10) * 10);
+  const bulk = autoGoal({ ...wg, min: 90, max: 92, mode: 'f', c: 300 }, days, weights, today);
+  assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.f, Math.round((bulk.kcal - 640 - 1200) / 9));
   assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
-  assert.ok(autoGoal(wg, days.slice(0, 3), [weights[4]], today).err);
-  assert.equal(r.meta.low, undefined);   // enough data: no warning
-  assert.equal(Math.round(weekNeeds(days, weights, today).tdee), r.meta.tdee);   // one estimate for the goal, Diary and History
-  assert.equal(Math.round(weekNeeds(days, weights, '2026-12-03').tdee), r.meta.tdee);   // constant through the week
-  // one weigh-in last week + this week's, 2 logged days: trend through both points, flagged as low data
-  const few = autoGoal(wg, days.filter(d => d.k >= '2026-11-27'), [{ date: '2026-11-23', kg: 82.4 }, { date: '2026-11-30', kg: 82.0 }], today);
-  assert.equal(few.meta.method, 'trend'); assert.equal(few.meta.dKg, -0.4); assert.equal(few.meta.tdee, Math.round(2500 + 0.4 * 1100));
-  assert.ok(few.meta.low.length >= 2);
-  // no weigh-in last week: not enough to judge the change
-  assert.ok(autoGoal(wg, days, [{ date: '2026-11-16', kg: 83 }, { date: '2026-11-30', kg: 82 }], today).err);
-  // a big swing between two weigh-ins is capped at 1.5 kg/week
-  const swing = autoGoal(wg, days, [{ date: '2026-11-29', kg: 85 }, { date: '2026-11-30', kg: 82 }], today);
-  assert.equal(swing.meta.dKg, -1.5); assert.ok(swing.meta.low.some(x => x.includes('ograniczona')));
   const low = autoGoal({ ...wg, rate: 1 }, days.map(d => ({ ...d, kcal: 1000 })), weights, today);
   assert.ok(low.kcal >= 1200 - 5);   // floor
 });
