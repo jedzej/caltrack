@@ -130,6 +130,12 @@ a { color: var(--accent); }
 /* Banners */
 .banner { margin-top: 12px; padding: 10px 12px; border-left: 4px solid var(--warn); background: var(--card); font-size: 14px; }
 .banner.err { border-left-color: var(--over); }
+/* notices float above everything (in the page flow the sticky diary head would cover them) */
+.banner-stack { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 12px; right: 12px; max-width: 616px; margin: 0 auto; display: grid; gap: 8px; pointer-events: none; }
+.banner-stack .banner { margin: 0; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: var(--shadow); border: 1px solid var(--hair); border-left: 4px solid var(--warn); }
+.banner-stack .banner.err { border-left-color: var(--over); }
+.banner-stack .banner[hidden] { display: none; }
+.banner .bx { flex: none; width: 36px; height: 36px; margin: -6px -4px -6px 0; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
 
 main {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
@@ -937,9 +943,11 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 
 <main class="gutter">
   <div class="wrap">
-    <div id="banner-storage" class="banner" hidden></div>
-    <div id="banner-db" class="banner err" hidden></div>
-    <div id="banner-update" class="banner" hidden>Jest nowa wersja aplikacji. <button type="button" class="btn sm" id="update-reload">Odśwież</button></div>
+    <div class="banner-stack" role="status">
+      <div id="banner-storage" class="banner" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
+      <div id="banner-db" class="banner err" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
+      <div id="banner-update" class="banner" hidden><span class="bt">Jest nowa wersja aplikacji.</span><button type="button" class="btn sm" id="update-reload">Odśwież</button></div>
+    </div>
 
     <section id="view-diary" class="view" aria-labelledby="h-diary">
       <h2 id="h-diary" class="section" hidden>Dziennik</h2>
@@ -964,10 +972,10 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
           <div class="eyebrow">Własny produkt · wartości w 100 g</div>
           <label class="f" for="cp-name">Nazwa<input type="text" id="cp-name" required maxlength="120"></label>
           <div class="grid4">
-            <label class="f" for="cp-kcal">kcal<input type="number" id="cp-kcal" inputmode="decimal" min="0" step="any" required></label>
-            <label class="f" for="cp-p">Białko g<input type="number" id="cp-p" inputmode="decimal" min="0" step="any"></label>
-            <label class="f" for="cp-f">Tłuszcz g<input type="number" id="cp-f" inputmode="decimal" min="0" step="any"></label>
-            <label class="f" for="cp-c">Węglowodany g<input type="number" id="cp-c" inputmode="decimal" min="0" step="any"></label>
+            <label class="f" for="cp-kcal">kcal<input type="text" id="cp-kcal" inputmode="decimal" autocomplete="off" required></label>
+            <label class="f" for="cp-p">Białko g<input type="text" id="cp-p" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="cp-f">Tłuszcz g<input type="text" id="cp-f" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="cp-c">Węglowodany g<input type="text" id="cp-c" inputmode="decimal" autocomplete="off"></label>
           </div>
           <div id="cp-msg" class="msg err" aria-live="polite"></div>
           <div class="row"><button type="submit" class="btn primary" id="cp-save">Zapisz produkt</button><button type="button" class="btn ghost" id="cp-cancel" data-action="custom-cancel">Anuluj</button><button type="button" class="btn danger" id="cp-delete" data-action="custom-delete" hidden>Usuń produkt</button></div>
@@ -1054,9 +1062,9 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         </div>
         <div id="goals-g" class="goals-pane">
           <div class="grid3">
-            <label class="f" for="g-p">Białko (g)<input type="number" id="g-p" inputmode="decimal" min="0" step="any"></label>
-            <label class="f" for="g-f">Tłuszcz (g)<input type="number" id="g-f" inputmode="decimal" min="0" step="any"></label>
-            <label class="f" for="g-c">Węglow. (g)<input type="number" id="g-c" inputmode="decimal" min="0" step="any"></label>
+            <label class="f" for="g-p">Białko (g)<input type="text" id="g-p" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="g-f">Tłuszcz (g)<input type="text" id="g-f" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="g-c">Węglow. (g)<input type="text" id="g-c" inputmode="decimal" autocomplete="off"></label>
           </div>
           <div class="goal-calc" id="g-calc-g" aria-live="polite"></div>
         </div>
@@ -1081,7 +1089,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
           <div class="grid3">
             <label class="f" for="wg-min">Waga od (kg)<input type="text" id="wg-min" inputmode="decimal" autocomplete="off" placeholder="np. 78"></label>
             <label class="f" for="wg-max">do (kg)<input type="text" id="wg-max" inputmode="decimal" autocomplete="off" placeholder="np. 80"></label>
-            <label class="f" for="wg-rate">Tempo (kg/tydz.)<input type="number" id="wg-rate" inputmode="decimal" min="0.1" max="1.5" step="0.1" placeholder="0,5"></label>
+            <label class="f" for="wg-rate">Tempo (kg/tydz.)<input type="text" id="wg-rate" inputmode="decimal" autocomplete="off" placeholder="0,5"></label>
           </div>
           <div class="f">Kalorie reguluje
             <div class="seg" role="group" aria-label="Kalorie reguluje" id="wg-mode">
@@ -1269,7 +1277,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     </div>
     <div class="grams-row">
       <label class="sr-only" for="entry-grams">Ilość (g / ml)</label>
-      <input type="number" id="entry-grams" class="grams-input" inputmode="decimal" min="1" step="any">
+      <input type="text" id="entry-grams" class="grams-input" inputmode="decimal" autocomplete="off">
       <select id="entry-unit" class="unit-sel" aria-label="Jednostka"></select>
       <div class="preview nutri" id="de-preview" aria-live="polite"></div>
     </div>
@@ -1626,6 +1634,8 @@ function foodStem(w, shrink = 0) {
   let b = w.length <= 3 ? w : w.length === 4 ? w.replace(/[aeiouy]$/, '') : w.slice(0, Math.max(4, w.length - (w.length >= 8 ? 3 : 2)));
   return b.slice(0, Math.max(3, b.length - shrink));
 }
+// A number for a form field: at most 2 decimals, a decimal comma, no thousands separator ('' for none).
+const numIn = x => x == null || x === '' || !Number.isFinite(+x) ? '' : String(Math.round(+x * 100) / 100).replace('.', ',');
 function num(x, def) { const n = typeof x === 'number' ? x : parseFloat(String(x).replace(',', '.')); return Number.isFinite(n) ? n : def; }
 const DEFAULT_MEAL_TIMES = { sniadanie: '07:00', drugie: '10:00', obiad: '13:00', podwieczorek: '16:00', kolacja: '20:00' };
 function defaultMealCfg() { const o = {}; for (const m of MEALS) o[m] = { time: DEFAULT_MEAL_TIMES[m], on: true }; return o; }
@@ -2332,7 +2342,7 @@ function saveLocal() { return Store.set('local', local); }
 function commit() { saveState(); render(); Sync.schedule(); }
 function touchSettings() { state.settings.updatedAt = Date.now(); }
 
-function showStorageBanner(msg) { const b = $('banner-storage'); b.textContent = msg; b.hidden = false; }
+function showStorageBanner(msg) { const b = $('banner-storage'); b.querySelector('.bt').textContent = msg; b.hidden = false; }
 
 /* ---------- Product DB ---------- */
 async function loadDB() {
@@ -2359,7 +2369,7 @@ async function loadDB() {
     Object.assign(DB, { ready: true, rows, I, normName, normFull, generated: json.generated || '', sample: !!json.sample, ms: Math.round(performance.now() - t0) });
   } catch (e) {
     DB.error = e && e.message || String(e);
-    const b = $('banner-db'); b.textContent = 'Nie udało się wczytać bazy produktów: ' + DB.error + ' Możesz nadal dodawać własne produkty.'; b.hidden = false;
+    const b = $('banner-db'); b.querySelector('.bt').textContent = 'Nie udało się wczytać bazy produktów: ' + DB.error + ' Możesz nadal dodawać własne produkty.'; b.hidden = false;
     console.error(e);
   }
 }
@@ -2692,7 +2702,7 @@ function renderRecipeEditor() {
       const units = rdUnits(e), sel = e.portion ? Math.max(0, units.findIndex(o => o.one === e.portion.one)) : 0;
       return '<div class="rd-item"><div class="rd-n"><span class="nm">' + esc(e.name) + (e.brand ? ' <span class="muted small">' + esc(e.brand) + '</span>' : '') + '</span>' +
         '<button type="button" class="rd-x" data-action="rd-del" data-i="' + i + '" aria-label="Usuń ' + esc(e.name) + '">✕</button></div>' +
-        '<div class="rd-q"><input type="text" inputmode="decimal" data-rd-q="' + i + '" value="' + (e.portion ? String(e.portion.n).replace('.', ',') : fmt(e.grams)) + '" aria-label="Ilość: ' + esc(e.name) + '">' +
+        '<div class="rd-q"><input type="text" inputmode="decimal" data-rd-q="' + i + '" value="' + numIn(e.portion ? e.portion.n : e.grams) + '" aria-label="Ilość: ' + esc(e.name) + '">' +
         '<select class="unit-sel" data-rd-u="' + i + '" aria-label="Jednostka: ' + esc(e.name) + '"' + (units.length < 2 ? ' disabled' : '') + '>' + unitOptions(units, sel) + '</select>' +
         (blind() ? '' : '<span class="k" id="rd-k' + i + '">' + rdKcalText(e) + '</span>') + '</div>' +
         '<span class="src" id="rd-m' + i + '">' + rdMacroText(e) + '</span></div>';
@@ -3150,7 +3160,7 @@ function renderSettings() {
   const g = ed && !ed.none ? ed : curGoal || state.settings.goals;
   if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
     $('g-from').value = ed ? ed.date : todayKey();
-    for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) $(id).value = g[k];
+    for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) $(id).value = numIn(g[k]);
     const kc = g.kcal > 0 ? g.kcal : 4 * g.p + 9 * g.f + 4 * g.c || 1;
     const pp = Math.round(4 * g.p / kc * 100), fp = Math.round(9 * g.f / kc * 100);
     $('g-pp').value = pp; $('g-fp').value = fp; $('g-cp').value = Math.max(0, 100 - pp - fp);
@@ -3241,7 +3251,7 @@ function openEntryDialog(product, entry, opts) {
   setTimeout(() => { const g = $('entry-grams'); g.focus(); g.select(); }, 30);
 }
 function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('de-fav'); b.innerHTML = STAR(on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'; }
-function setEntryUnit(i, val) { ui.entryUnit = i; $('entry-unit').value = String(i); $('entry-grams').value = String(val).replace('.', ','); }
+function setEntryUnit(i, val) { ui.entryUnit = i; $('entry-unit').value = String(i); $('entry-grams').value = numIn(val); }
 const entryUnitObj = () => (ui.entryUnits || [])[ui.entryUnit || 0] || { one: 'g', g: 1 };
 function entryGrams() { const v = num(String($('entry-grams').value).replace(',', '.'), NaN), u = entryUnitObj(); return v * u.g; }
 function recentGrams(p) {   // last 3 distinct amounts used for this product
@@ -3684,7 +3694,7 @@ function renderMultiList() {
     rows.map((r, i) => '<div class="dm-row">' + (r.cands.length > 1
         ? '<button type="button" class="nm alt-btn" data-action="multi-alt" data-i="' + i + '" aria-haspopup="dialog">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + ' <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt, ' + r.cands.length + ' pasujących)</span></button>'
         : '<span class="nm">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + '</span>') +
-      '<span class="g"><input type="text" inputmode="decimal" data-multi-g="' + i + '" value="' + fmt(r.grams) + '" aria-label="Gramy: ' + esc(r.p.name) + '">g</span>' +
+      '<span class="g"><input type="text" inputmode="decimal" data-multi-g="' + i + '" value="' + numIn(r.grams) + '" aria-label="Gramy: ' + esc(r.p.name) + '">g</span>' +
       (blind() ? '<span class="k"></span>' : '<span class="k" id="dm-k' + i + '">' + fmt(num(r.p.kcal, 0) * r.grams / 100) + ' kcal</span>') +
       '<button type="button" class="btn ghost sm x" data-action="multi-del" data-i="' + i + '" aria-label="Usuń ' + esc(r.p.name) + '">✕</button>' +
       '<span class="src">„' + esc(r.raw) + '”' + (r.portion ? ' <span class="pq" id="dm-pq' + i + '">= ' + esc(portionText(r.portion)) + '</span>' : '') + '</span>' +
@@ -4562,7 +4572,7 @@ function renderPlanEditor() {
       '<button type="button" data-action="pe-del" data-i="' + ii + '" data-arm-label="Usunąć?" aria-label="Usuń">✕</button></span></div>' +
       '<label>Serie<input type="text" inputmode="numeric" data-pd="sets" data-i="' + ii + '" value="' + esc(it.sets) + '" autocomplete="off"></label>' +
       (noReps ? '<span></span>' : '<label>Powt.<input type="text" data-pd="reps" data-i="' + ii + '" value="' + esc(it.reps) + '" placeholder="8–12" autocomplete="off"></label>') +
-      (noKg ? '<span></span>' : '<label>' + (ex.type === 'r' ? '+kg' : 'kg') + '<input type="text" inputmode="decimal" data-pd="kg" data-i="' + ii + '" value="' + esc(it.kg) + '" placeholder="—" autocomplete="off"></label>') +
+      (noKg ? '<span></span>' : '<label>' + (ex.type === 'r' ? '+kg' : 'kg') + '<input type="text" inputmode="decimal" data-pd="kg" data-i="' + ii + '" value="' + esc(typeof it.kg === 'number' ? numIn(it.kg) : it.kg) + '" placeholder="—" autocomplete="off"></label>') +
       '<label>Przerwa<select data-pd="rest" data-i="' + ii + '"><option value="">domyślna</option>' + REST_OPTS.map(o => '<option value="' + o + '"' + (it.rest === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('') + '</select></label>' +
       '<label class="opt"><input type="checkbox" data-pd="optional" data-i="' + ii + '"' + (it.optional ? ' checked' : '') + '> opcjonalne</label></div>';
   });
@@ -4635,7 +4645,7 @@ function renderPlanImport() {
     const ex = it.def || exById(it.ex), kgOk = ex.type === 'wr' || ex.type === 'r';
     return '<div class="pi-row"><div class="nm"><span>' + esc(ex.name) + (it.optional ? ' <span class="tag opt-tag">opc.</span>' : '') + '</span><small>' + (repsText(it.rmin, it.rmax) ? repsText(it.rmin, it.rmax) + ' powt.' : exMeta(ex)) + '</small></div>' +
       (ex.type === 'c' ? '<span></span>' : '<label>Serie<input type="text" inputmode="numeric" data-pi="sets" data-i="' + i + '" value="' + it.sets + '" autocomplete="off"></label>') +
-      (kgOk ? '<label>' + (ex.type === 'r' ? '+kg' : 'kg') + '<input type="text" inputmode="decimal" data-pi="kg" data-i="' + i + '" value="' + (it.kg != null ? String(it.kg).replace('.', ',') : '') + '" placeholder="—" autocomplete="off"></label>' : '<span></span>') + '</div>';
+      (kgOk ? '<label>' + (ex.type === 'r' ? '+kg' : 'kg') + '<input type="text" inputmode="decimal" data-pi="kg" data-i="' + i + '" value="' + numIn(it.kg) + '" placeholder="—" autocomplete="off"></label>' : '<span></span>') + '</div>';
   }).join('');
 }
 function savePlanImport(ev) {
@@ -4959,9 +4969,9 @@ function renderWGoal(force) {
     const cur = goalAt(state, todayKey()) || state.settings.goals;
     ui.wgMode = wg.mode;
     $('wg-min').value = wg.min != null ? String(wg.min).replace('.', ',') : ''; $('wg-max').value = wg.max != null ? String(wg.max).replace('.', ',') : '';
-    $('wg-rate').value = String(wg.rate);
+    $('wg-rate').value = numIn(wg.rate);
     const fixed = ui.wgMode === 'c' ? [['p', 'Białko (g)'], ['f', 'Tłuszcz (g)']] : [['p', 'Białko (g)'], ['c', 'Węglow. (g)']];
-    $('wg-fixed').innerHTML = fixed.map(([k, l]) => '<label class="f">' + l + '<input type="text" inputmode="decimal" id="wg-' + k + '" autocomplete="off" value="' + (wg[k] != null ? wg[k] : cur[k] || '') + '"></label>').join('') +
+    $('wg-fixed').innerHTML = fixed.map(([k, l]) => '<label class="f">' + l + '<input type="text" inputmode="decimal" id="wg-' + k + '" autocomplete="off" value="' + numIn(wg[k] != null ? wg[k] : cur[k] || '') + '"></label>').join('') +
       '<div class="muted small" style="align-self:end;padding-bottom:10px">' + (ui.wgMode === 'c' ? 'węglowodany' : 'tłuszcz') + ': reszta kalorii</div>';
   }
   for (const b of $('wg-mode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === ui.wgMode));
@@ -5079,9 +5089,11 @@ document.addEventListener('click', (ev) => {
       commit(); flash('Odhaczono ' + list.length + ' poz. jako zjedzone.');
       break;
     }
+    case 'banner-close': t.closest('.banner').hidden = true; break;
     case 'entry-eaten': {
       const e = ui.editing && state.entries.find(x => x.id === ui.editing.id); if (!e) break;
-      const g = num($('entry-grams').value, NaN); if (g > 0 && g <= 10000) e.grams = g;
+      const g = Math.round(entryGrams() * 10) / 10, u = entryUnitObj();
+      if (g > 0 && g <= 10000) { e.grams = g; if (u.g === 1) delete e.portion; else e.portion = normPortion({ n: num($('entry-grams').value, 0), one: u.one, few: u.few, many: u.many, g: u.g }); }
       delete e.planned; e.updatedAt = Date.now(); ui.editing = null; closeDialog($('dlg-entry')); commit();
       break;
     }
@@ -5199,7 +5211,7 @@ function showExport() { $('exp-text').value = exportJSON(); $('exp-box').hidden 
 function openCustomForm(cp, presetName) {
   ui.customEditing = cp ? cp.id : null;
   $('cp-name').value = cp ? cp.name : (presetName || '');
-  $('cp-kcal').value = cp ? cp.kcal : ''; $('cp-p').value = cp ? cp.p : ''; $('cp-f').value = cp ? cp.f : ''; $('cp-c').value = cp ? cp.c : '';
+  for (const k of ['kcal', 'p', 'f', 'c']) $('cp-' + k).value = cp ? numIn(cp[k]) : '';
   $('cp-delete').hidden = !cp; disarm($('cp-delete'));
   $('cp-msg').textContent = '';
   $('custom-form').hidden = false;
@@ -5325,7 +5337,7 @@ $('recipe-editor').addEventListener('change', ev => {   // unit of a recipe item
   else e.portion = normPortion({ n: Math.max(0.25, Math.round(e.grams / u.g * 4) / 4), one: u.one, few: u.few, many: u.many, g: u.g });
   if (e.portion) e.grams = Math.round(e.portion.n * e.portion.g * 10) / 10;
   const inp = document.querySelector('[data-rd-q="' + i + '"]');
-  if (inp) inp.value = e.portion ? String(e.portion.n).replace('.', ',') : fmt(e.grams);
+  if (inp) inp.value = numIn(e.portion ? e.portion.n : e.grams);
   rdRefreshRow(d, +i);
 });
 $('recipe-editor').addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.rdQ != null) setTimeout(() => { try { ev.target.select(); } catch (e) { } }, 0); });
