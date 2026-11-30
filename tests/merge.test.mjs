@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, parseDuration, durText, cardioPace, cardioProfile, distText };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, parseDuration, durText, cardioPace, cardioProfile, distText };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
-const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
+const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -366,6 +366,19 @@ test('cardio: durations, distances and pace in each activity\'s units', () => {
   assert.equal(cardioPace(1200, 1, swim), '2:00 /100 m');
   assert.equal(cardioPace(1800, null, run), '');
   assert.equal(distText(2, row), (2000).toLocaleString('pl-PL') + ' m'); assert.equal(distText(5.25, run), '5,25 km');
+  const step = cardioProfile('e:stepper');   // floors, kept in set.fl
+  assert.equal(step.dist, 'fl'); assert.equal(cardioPace(600, 30, step), '3,0 piętra/min');
+  assert.equal(distText(1, step), '1 piętro'); assert.equal(distText(22, step), '22 piętra'); assert.equal(distText(25, step), '25 pięter'); assert.equal(distText(12, step), '12 pięter');
+  assert.equal(cardioProfile('x:own', 'fl').dist, 'fl'); assert.equal(cardioProfile('e:stepper', 'km').pace, 'minkm');   // a custom exercise's own unit wins
+  assert.equal(EX_BUILTIN.find(x => x.id === 'e:stepper').unit, 'fl');
+  // floors: stats, best set, records and CSV
+  const fx = id => id === 'e:stepper' ? 'c' : 'wr';
+  const w1 = normalizeState({ schema: 1, entries: [], workouts: [{ id: 'a', date: '2026-11-01', name: 'S', endedAt: 1, items: [{ ex: 'e:stepper', sets: [{ sec: 600, fl: 30, done: true }] }] },
+    { id: 'b', date: '2026-11-02', name: 'S', endedAt: 1, items: [{ ex: 'e:stepper', sets: [{ sec: 600, fl: 40, done: true }] }] }] });
+  assert.equal(workoutStats(w1.workouts[1], fx).fl, 40); assert.equal(workoutStats(w1.workouts[1], fx).km, 0);
+  assert.deepEqual(workoutRecords(w1, w1.workouts[1], fx), [{ ex: 'e:stepper', kind: 'fl', value: 40 }]);
+  assert.ok(workoutsCSV(w1, () => 'Stepper').includes(';600;;40'));
+  assert.ok(!('fl' in normalizeState({ schema: 1, entries: [], workouts: [{ id: 'c', date: '2026-11-03', items: [{ ex: 'e:bieg', sets: [{ sec: 1, km: 1 }] }] }] }).workouts[0].items[0].sets[0]));
 });
 test('needsSmart: start of tracking is uncertain, a cut holds the needs from before it for 14 days', () => {
   const K = '2026-11-30', span = (from, to, kcal) => { const o = []; for (let k = from; k <= to; k = addDays(k, 1)) o.push({ k, kcal, n: 3, e: 3 }); return o; };
@@ -390,5 +403,29 @@ test('needsSmart: start of tracking is uncertain, a cut holds the needs from bef
   assert.equal(trackingStart(days, K), null);
   // today is the very first day: uncertain already (its entries count though the day is not finished)
   assert.equal(needsSmart([...empty(addDays(K, -63), addDays(K, -1)), { k: K, kcal: 500, n: 0, e: 1 }], weights, K).uncertain, K);
+});
+test('wipe: records removed, old data does not come back from a merge, an import after it does', () => {
+  const S = (entries, extra = {}) => normalizeState({ ...st(entries), ...extra });
+  const wiped = S([entry('new', 300)], { settings: { goals: { kcal: 2000, p: 1, f: 1, c: 1 }, wipedAt: 200, updatedAt: 200 } });
+  assert.equal(wiped.settings.wipedAt, 200);   // kept by normalizeState
+  const drive = S([entry('a', 5), entry('b', 150, { deleted: true }), entry('c', 250)]);   // the Drive file / another device
+  const m = mergeStates(wiped, drive);
+  assert.deepEqual(m.entries.map(e => e.id).sort(), ['c', 'new']);   // a, b (older than the wipe) are gone, tombstones too
+  assert.equal(m.settings.wipedAt, 200);
+  assert.equal(mergeStates(drive, wiped).settings.wipedAt, 200);   // whichever settings win, the wipe survives
+  // importing a backup after the wipe: its records are new to this device
+  const file = S([entry('a', 5), entry('b', 5)]);
+  importForWipe(wiped, file, 1000);
+  assert.deepEqual(mergeStates(wiped, file).entries.filter(e => !e.deleted).map(e => e.id).sort(), ['a', 'b', 'new']);
+  // no wipe: nothing filtered, a newer local deletion still wins
+  const noWipe = S([entry('a', 100, { deleted: true })]), f2 = S([entry('a', 5)]);
+  importForWipe(noWipe, f2, 1000);
+  assert.equal(mergeStates(noWipe, f2).entries[0].deleted, true);
+});
+test('weights: one per day, the newest change wins (app and Fitatu ids for the same day)', () => {
+  const w = (id, date, kg, u, del = false) => ({ id, date, kg, createdAt: 1, updatedAt: u, deleted: del });
+  const ws = [w('fitatu-w-2026-11-20', '2026-11-20', 80, 10), w('w:2026-11-20', '2026-11-20', 79.5, 20), w('w:2026-11-19', '2026-11-19', 80.2, 5),
+    w('fitatu-w-2026-11-18', '2026-11-18', 81, 10), w('w:2026-11-18', '2026-11-18', 70, 30, true)];
+  assert.deepEqual(dayWeights(ws).map(x => [x.date, x.kg]), [['2026-11-18', 81], ['2026-11-19', 80.2], ['2026-11-20', 79.5]]);
 });
 console.log(`\n${passed} tests passed`);
