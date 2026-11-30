@@ -680,6 +680,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .fsel button { min-width: 0; min-height: 34px; padding: 2px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 12.5px; line-height: 1.1; overflow-wrap: anywhere; }
 .fsel button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .fsel button:disabled { opacity: .3; cursor: default; }
+.fsel.eqsel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fsel.eqsel button { display: grid; justify-items: center; align-content: start; gap: 3px; min-height: 58px; padding: 7px 2px 5px; font-size: 12px; }
+.fsel.eqsel svg { height: 24px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fsel.grpsel button { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 62px; padding: 5px 2px 5px; }
+.fsel.grpsel svg { height: 32px; }
 .fsel + .fsel { border-top: 1.5px solid var(--hair); padding-top: 8px; margin-top: 3px; }   /* muscle group | equipment */
 @media (max-width: 360px) { .fsel button { font-size: 11.5px; } }
 .xr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; width: 100%; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; cursor: pointer; }
@@ -1686,7 +1691,7 @@ function toCSV(state) {
 // Muscle groups and equipment used by the exercise picker filters.
 const EX_GROUPS = [['klatka', 'Klatka'], ['plecy', 'Plecy'], ['barki', 'Barki'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['przedramiona', 'Przedramiona'],
   ['uda-przod', 'Uda przód'], ['uda-tyl', 'Uda tył'], ['posladki', 'Pośladki'], ['lydki', 'Łydki'], ['brzuch', 'Brzuch'], ['kardio', 'Kardio']];
-const EX_EQUIP = [['maszyna', 'Maszyny'], ['sztanga', 'Sztanga'], ['hantle', 'Hantle'], ['masa', 'Masa własna']];
+const EX_EQUIP = [['maszyna', 'Maszyny'], ['sztanga', 'Sztanga'], ['hantle', 'Hantle'], ['kettle', 'Kettle'], ['masa', 'Masa własna']];
 // Tracking types: wr = kg × reps, r = reps (+ optional added kg), t = time (s), c = cardio (min + km).
 const EX_TYPES = [['wr', 'Ciężar × powtórzenia'], ['r', 'Powtórzenia (masa ciała, opcjonalnie + kg)'], ['t', 'Czas (np. deska)'], ['c', 'Kardio: czas i dystans']];
 const SET_TYPES = ['n', 'w', 'd', 'f'];   // normal, warm-up (rozgrzewka), drop set, to failure (do upadku)
@@ -1803,6 +1808,25 @@ const EX_RAW = [
   ['sklony-bok-hantel', 'Skłony boczne z hantlem', 'brzuch', 'hantle', 'wr'],
   ['russian-twist-hantel', 'Russian twist z hantlem', 'brzuch', 'hantle', 'wr'],
   ['landmine-skrety', 'Skręty z gryfem w landmine', 'brzuch', 'sztanga', 'wr'],
+  ['kb-swing', 'Swing kettlebell', 'posladki', 'kettle', 'wr'],
+  ['kb-deadlift', 'Martwy ciąg z kettlebell', 'uda-tyl', 'kettle', 'wr'],
+  ['kb-sl-rdl', 'Martwy ciąg jednonóż z kettlebell', 'uda-tyl', 'kettle', 'wr'],
+  ['kb-goblet', 'Przysiad goblet z kettlebell', 'uda-przod', 'kettle', 'wr'],
+  ['kb-lunge', 'Wykroki z kettlebell', 'uda-przod', 'kettle', 'wr'],
+  ['kb-thruster', 'Thruster z kettlebell', 'uda-przod', 'kettle', 'wr'],
+  ['kb-press', 'Wyciskanie kettlebell nad głowę', 'barki', 'kettle', 'wr'],
+  ['kb-clean-press', 'Zarzut i wyciskanie kettlebell', 'barki', 'kettle', 'wr'],
+  ['kb-snatch', 'Rwanie kettlebell (snatch)', 'barki', 'kettle', 'wr'],
+  ['kb-high-pull', 'Podciąganie kettlebell do brody (high pull)', 'barki', 'kettle', 'wr'],
+  ['kb-halo', 'Halo z kettlebell', 'barki', 'kettle', 'wr'],
+  ['kb-row', 'Wiosłowanie kettlebell', 'plecy', 'kettle', 'wr'],
+  ['kb-floor-press', 'Wyciskanie kettlebell leżąc na podłodze', 'klatka', 'kettle', 'wr'],
+  ['kb-curl', 'Uginanie ramion z kettlebell', 'biceps', 'kettle', 'wr'],
+  ['kb-overhead-ext', 'Wyciskanie francuskie z kettlebell', 'triceps', 'kettle', 'wr'],
+  ['kb-farmer', 'Spacer farmera z kettlebell', 'przedramiona', 'kettle', 'wr'],
+  ['kb-tgu', 'Turkish get-up', 'brzuch', 'kettle', 'wr'],
+  ['kb-windmill', 'Wiatrak z kettlebell (windmill)', 'brzuch', 'kettle', 'wr'],
+  ['kb-russian-twist', 'Russian twist z kettlebell', 'brzuch', 'kettle', 'wr'],
   ['bieznia', 'Bieżnia', 'kardio', 'maszyna', 'c'],
   ['rower-stac', 'Rower stacjonarny', 'kardio', 'maszyna', 'c'],
   ['orbitrek', 'Orbitrek', 'kardio', 'maszyna', 'c'],
@@ -3764,6 +3788,13 @@ const FIT_VIEWS = ['workout', 'plans', 'exercises', 'wlog'];
 const EAT_VIEWS = ['diary', 'recipes', 'history', 'measure'];
 const REST_OPTS = [0, 5, 10, 15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
 const GROUP_L = Object.fromEntries(EX_GROUPS), EQUIP_L = Object.fromEntries(EX_EQUIP);
+const EQUIP_ICON = {
+  maszyna: '<path d="M4 21V3M20 21V3M4 4h16M12 4v5"/><rect x="8" y="9" width="8" height="10" rx="1"/><path d="M8 12.5h8M8 15.5h8"/>',
+  sztanga: ['0 0 36 24', '<path d="M1 12h34"/><rect x="5" y="5" width="3" height="14" rx=".7"/><rect x="9" y="7.5" width="2.4" height="9" rx=".6"/><rect x="28" y="5" width="3" height="14" rx=".7"/><rect x="24.6" y="7.5" width="2.4" height="9" rx=".6"/>'],
+  hantle: '<g transform="rotate(-35 12 12)"><path d="M8 12h8"/><rect x="3" y="8" width="5" height="8" rx="1.2"/><rect x="16" y="8" width="5" height="8" rx="1.2"/></g>',
+  kettle: '<path d="M8.6 10 7.9 6.4A2 2 0 0 1 9.9 4h4.2a2 2 0 0 1 2 2.4L15.4 10"/><circle cx="12" cy="15" r="6"/><path d="M9.5 19.5h5"/>',
+  masa: '<circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v6.5M6.5 10.5 12 9l5.5 1.5M12 14l-3.2 6.5M12 14l3.2 6.5"/>'
+};
 const EX_BUILTIN_MAP = new Map(EX_BUILTIN.map(x => [x.id, x]));
 const SET_TYPE_L = { n: 'Robocza', w: 'Rozgrzewka', d: 'Drop set', f: 'Do upadku' };
 function fitPref(k) {
@@ -3926,13 +3957,39 @@ const Rest = {
   }
 };
 
+const iconSVG = (ic, h) => { const [vb, body] = Array.isArray(ic) ? ic : ['0 0 24 24', ic]; const [, , w, hh] = vb.split(' ').map(Number); return '<svg viewBox="' + vb + '" width="' + Math.round(h * w / hh) + '" height="' + h + '" aria-hidden="true">' + body + '</svg>'; };
+/* Muscle-group icons: a small body seen from the front or back, the trained part filled in the group's colour
+   (the rest takes the button's text colour, faded, so it works in both themes and when selected). Cardio: a heart. */
+const BODY = {
+  head: '<circle cx="12" cy="3.6" r="2.4"/>',
+  sh: '<ellipse cx="7.2" cy="8.9" rx="2" ry="1.7"/><ellipse cx="16.8" cy="8.9" rx="2" ry="1.7"/>',
+  chest: '<rect x="8.4" y="7.9" width="3.4" height="4.5" rx="1.3"/><rect x="12.2" y="7.9" width="3.4" height="4.5" rx="1.3"/>',
+  abs: '<rect x="9.3" y="12.8" width="5.4" height="5.6" rx="1.1"/>',
+  back: '<path d="M8.4 7.9h7.2l-.7 10.5H9.1z"/>',
+  uarm: '<rect x="4.6" y="10.6" width="2.5" height="5.4" rx="1.2"/><rect x="16.9" y="10.6" width="2.5" height="5.4" rx="1.2"/>',
+  farm: '<rect x="4" y="16.4" width="2.3" height="5" rx="1.1"/><rect x="17.7" y="16.4" width="2.3" height="5" rx="1.1"/>',
+  hips: '<rect x="8.7" y="18.7" width="6.6" height="3.3" rx="1.3"/>',
+  thigh: '<rect x="8.7" y="22.3" width="3.1" height="5.1" rx="1.3"/><rect x="12.2" y="22.3" width="3.1" height="5.1" rx="1.3"/>',
+  calf: '<rect x="9" y="27.8" width="2.6" height="4" rx="1.2"/><rect x="12.4" y="27.8" width="2.6" height="4" rx="1.2"/>'
+};
+const GROUP_ICON = {   // [view, highlighted part, colour]
+  klatka: ['f', 'chest', '#e5533d'], plecy: ['b', 'back', '#2f7bd8'], barki: ['f', 'sh', '#f29d38'], biceps: ['f', 'uarm', '#9b59d0'],
+  triceps: ['b', 'uarm', '#c94fa0'], przedramiona: ['f', 'farm', '#b07c3c'], 'uda-przod': ['f', 'thigh', '#18a37a'], 'uda-tyl': ['b', 'thigh', '#0f9aa0'],
+  posladki: ['b', 'hips', '#e06aa0'], lydki: ['b', 'calf', '#7c9a2e'], brzuch: ['f', 'abs', '#e0b12a']
+};
+function groupIcon(k) {
+  if (k === 'kardio') return '<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path fill="#e23b4e" d="M12 26.5S3.5 21 3.5 14.6A4.6 4.6 0 0 1 12 12a4.6 4.6 0 0 1 8.5 2.6C20.5 21 12 26.5 12 26.5z"/><path d="M5 18.5h4l1.5-3 2.5 6 1.6-3H19" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const [view, part, color] = GROUP_ICON[k];
+  const parts = view === 'f' ? ['head', 'sh', 'chest', 'abs', 'uarm', 'farm', 'hips', 'thigh', 'calf'] : ['head', 'sh', 'back', 'uarm', 'farm', 'hips', 'thigh', 'calf'];
+  return '<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><g fill="currentColor" fill-opacity=".3">' + parts.filter(p => p !== part).map(p => BODY[p]).join('') + '</g><g fill="' + color + '">' + BODY[part] + '</g></svg>';
+}
 /* Filters + exercise lists (picker and library share them) */
 function filterHTML(f, action) {
   const all = exList(), inGroup = f.group ? all.filter(x => x.group === f.group) : all;
-  const g = '<div class="fsel" role="group" aria-label="Partia mięśni lub kardio (kliknij ponownie, aby pokazać wszystkie)">' +
-    EX_GROUPS.map(([k, l]) => '<button type="button" data-action="' + action + '" data-k="group" data-v="' + k + '" aria-pressed="' + (f.group === k) + '">' + l + '</button>').join('') + '</div>';
-  const e = '<div class="fsel" role="group" aria-label="Sprzęt (kliknij ponownie, aby pokazać każdy)">' +
-    EX_EQUIP.map(([k, l]) => { const n = inGroup.filter(x => x.equip === k).length; return '<button type="button" data-action="' + action + '" data-k="equip" data-v="' + k + '" aria-pressed="' + (f.equip === k) + '"' + (n || f.equip === k ? '' : ' disabled') + '>' + l + '</button>'; }).join('') + '</div>';
+  const g = '<div class="fsel grpsel" role="group" aria-label="Partia mięśni lub kardio (kliknij ponownie, aby pokazać wszystkie)">' +
+    EX_GROUPS.map(([k, l]) => '<button type="button" data-action="' + action + '" data-k="group" data-v="' + k + '" aria-pressed="' + (f.group === k) + '">' + groupIcon(k) + '<span>' + l + '</span></button>').join('') + '</div>';
+  const e = '<div class="fsel eqsel" role="group" aria-label="Sprzęt (kliknij ponownie, aby pokazać każdy)">' +
+    EX_EQUIP.map(([k, l]) => { const n = inGroup.filter(x => x.equip === k).length; return '<button type="button" data-action="' + action + '" data-k="equip" data-v="' + k + '" aria-pressed="' + (f.equip === k) + '"' + (n || f.equip === k ? '' : ' disabled') + '>' + iconSVG(EQUIP_ICON[k], 24) + '<span>' + l + '</span></button>'; }).join('') + '</div>';
   return g + e;
 }
 function filterExercises(f) {
