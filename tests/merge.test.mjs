@@ -306,18 +306,22 @@ test('weekBalance: per-day goals, days without a goal add nothing', () => {
 test('autoGoal: last week intake and weight change -> needs; cut / keep / bulk; macros from the chosen nutrient', () => {
   const today = '2026-11-30';   // Monday: previous week 23–29.11, the week before 16–22.11
   const days = []; for (let k = '2026-11-02'; k < today; k = addDays(k, 1)) days.push({ k, kcal: 2500, n: 1 });
-  const weights = [['2026-11-17', 82.6], ['2026-11-20', 82.4], ['2026-11-24', 82.1], ['2026-11-28', 81.9]].map(([date, kg]) => ({ date, kg }));
+  const weights = [['2026-11-17', 82.6], ['2026-11-20', 82.4], ['2026-11-24', 82.1], ['2026-11-28', 81.9], ['2026-11-30', 81.8]].map(([date, kg]) => ({ date, kg }));
   // week averages 82.5 -> 82.0: -0.5 kg/week = -550 kcal/day, so needs = 2500 + 550 = 3050
   const wg = normWGoal({ on: true, min: 78, max: 80, rate: 0.5, mode: 'c', p: 160, f: 70 });
   const r = autoGoal(wg, days, weights, today);
-  assert.equal(r.meta.tdee, 3050); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.method, 'week');
+  assert.equal(r.meta.tdee, 3050); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.method, 'week'); assert.equal(r.meta.kg, 81.8);   // this week's weigh-in
   assert.equal(r.kcal, 2500); assert.equal(r.p, 160); assert.equal(r.f, 70); assert.equal(r.c, Math.round((2500 - 640 - 630) / 4));
+  const noWeighIn = autoGoal(wg, days, weights.slice(0, 4), today);
+  assert.ok(noWeighIn.err); assert.equal(noWeighIn.needWeight, true);
+  assert.equal(autoGoal(wg, days, weights, '2026-12-02').meta.kg, 81.8);   // later in the week the Monday weigh-in still counts
+  assert.equal(normWGoal({ rate: 0.33 }).rate, 0.3); assert.equal(normWGoal({ rate: '0,7' }).rate, 0.7); assert.equal(normWGoal({ rate: 3 }).rate, 1.5); assert.equal(normWGoal({}).rate, 0.5);
   const keep = autoGoal({ ...wg, min: 81, max: 83 }, days, weights, today);
   assert.equal(keep.meta.why, 'keep'); assert.equal(keep.kcal, 3050);
   const bulk = autoGoal({ ...wg, min: 85, max: 86, mode: 'f', c: 300 }, days, weights, today);
   assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.f, Math.round((3600 - 640 - 1200) / 9));
   assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
-  assert.ok(autoGoal(wg, days.slice(0, 3), weights.slice(0, 1), today).err);
+  assert.ok(autoGoal(wg, days.slice(0, 3), [weights[4]], today).err);
   const low = autoGoal({ ...wg, rate: 1 }, days.map(d => ({ ...d, kcal: 1000 })), weights, today);
   assert.ok(low.kcal >= 1200 - 5);   // floor
 });
