@@ -185,6 +185,7 @@
   ["krem-brokulowy", "Krem z brokułów (ze śmietanką)", "zupa brokulowa", 60, 2, 4, 4.5, [["talerz", "talerze", "talerzy", 300]]],
   ["parmezan", "Parmezan", "ser parmigiano grana padano", 400, 33, 29, 3, [["łyżka", "łyżki", "łyżek", 5]]],
   ["halloumi", "Ser halloumi", "", 320, 21, 25, 2.5, [["plaster", "plastry", "plastrów", 25]]],
+  ["ser-kozi", "Ser kozi tłusty", "kozi chevre", 271, 16.5, 22, 0.7, [["plaster", "plastry", "plastrów", 20]]],
   ["ser-topiony", "Ser topiony", "serek topiony", 260, 12, 21, 5, [["plaster", "plastry", "plastrów", 20]]],
   ["tofu", "Tofu naturalne", "", 125, 13, 7.5, 2, [["kostka", "kostki", "kostek", 180]]],
   ["krewetki", "Krewetki", "krewetka owoce morza", 85, 20, 0.5, 0.2, []],

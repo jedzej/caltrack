@@ -1327,7 +1327,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     <div class="seg dm-mode" role="group" aria-label="Sposób dodawania">
       <button type="button" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-pressed="true">Dodaj wiele</button>
       <button type="button" data-action="dm-mode" data-mode="search" id="dmm-search" aria-pressed="false">Wyszukaj produkt</button>
-      <button type="button" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-pressed="false">Skanuj etykietę</button>
+      <button type="button" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-pressed="false">Skanuj kod</button>
     </div>
     <div id="dm-scan-pane" hidden></div>
     <div id="dm-search-pane" hidden>
@@ -1368,7 +1368,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     </div>
     <div class="muted small" id="qr-sum"></div>
     <div class="qr-box" id="qr-box"></div>
-    <div class="qr-help">Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj etykietę</b>; zwykły aparat w telefonie też otworzy link.</div>
+    <div class="qr-help">Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>; zwykły aparat w telefonie też otworzy link.</div>
     <div class="qr-actions">
       <button type="button" class="btn" data-action="qr-share-data">Udostępnij dane</button>
       <button type="button" class="btn primary" data-action="qr-share-link">Udostępnij link</button>
@@ -3629,7 +3629,7 @@ const Scanner = {
     this.hit(c); return true;
   },
   isOpen() { return !!($('dlg-multi').open && ui.multi && ui.multi.mode === 'scan'); },
-  async open() {   // runs inside the add popup ("Skanuj etykietę")
+  async open() {   // runs inside the add popup ("Skanuj kod")
     this.stop();
     $('dm-scan-pane').appendChild($('scan-body'));
     this.found = false; this.msg('');
@@ -3796,7 +3796,7 @@ function openMulti(date, meal, mode, target) {
   openDialog($('dlg-multi'));
   setMultiMode(mode || (prefGet('addMode') === 'search' ? 'search' : 'multi'));
 }
-// Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj etykietę" (barcode scanner).
+// Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj kod" (barcode scanner).
 function setMultiMode(mode) {
   const m = ui.multi; if (!m) return;
   const was = m.mode;
@@ -4051,7 +4051,7 @@ async function decodeShare(str) {
   if (!items.length) throw new Error('empty');
   return { meal: MEALS.includes(o.m) ? o.m : null, items };
 }
-// Sharing a meal: a full-screen QR code of the meal's link (shown to someone next to you, read by "Skanuj etykietę" or a phone
+// Sharing a meal: a full-screen QR code of the meal's link (shown to someone next to you, read by "Skanuj kod" or a phone
 // camera), plus "Udostępnij dane" (the items as plain text) and "Udostępnij link" (system share sheet, else clipboard).
 async function shareMeal(meal) {
   const items = mealItems(ui.date, meal); if (!items.length) return;
