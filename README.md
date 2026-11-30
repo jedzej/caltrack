@@ -14,6 +14,7 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 - **Jak wczoraj**: pusty posiłek w Dzienniku podpowiada ten sam posiłek z ostatniego z 7 poprzednich dni; kliknięcie kopiuje wszystkie pozycje (z „Cofnij”).
 - **Plan**: wpisy dodane na przyszły dzień są zaplanowane (oznaczone „plan”, nie wliczają się do sum, w dolnym pasku „plan +X”). Odhaczasz je przyciskiem „✓ Zjedzone” przy posiłku albo w oknie wpisu. „Zaplanuj jutro jak dziś” kopiuje cały dzień jako plan na następny dzień.
 - **Okno dodawania** (przycisk „Dodaj” przypięty w Dzienniku nad dolnym menu albo „+ Dodaj” przy posiłku; osobnego ekranu Dodaj nie ma): od góry: dzień, posiłek i sposób dodawania: „Dodaj wiele” (lista/dyktowanie) | „Wyszukaj produkt” (wyszukiwarka z przepisami i ostatnio używanymi) | „Skanuj etykietę” (kamera w tym samym oknie; nieznany kod przełącza na wyszukiwanie, „Skanuj dalej” wraca do tego samego dnia i posiłku). Ostatnio używany tryb (lista lub wyszukiwanie) jest zapamiętywany.
+- **Porcje w oryginalnych jednostkach**: wpis pamięta, jak go wpisano („3 łyżki”, „2 kromki”, „½ szklanki”, „1 opakowanie”), obok gramów, z których liczone są kalorie. W oknie wpisu jednostkę wybierasz z listy (g, jednostki produktu, porcja, jednostka użyta ostatnio); zmiana jednostki przelicza ilość, a następnym razem ten produkt otwiera się w ostatnio użytej jednostce. „Dodaj wiele” zapisuje porcję z tekstu (ilości w g/ml zostają w gramach). Dziennik pokazuje porcję przy nazwie, kopiowanie, przepisy i linki udostępniania ją zachowują, eksport CSV ma kolumnę „ilość”. Ręczna zmiana gramów usuwa porcję.
 - **Wyszukiwanie**: produkty podstawowe (np. jabłko, chleb pszenno-żytni, pierś z kurczaka) na początku wyników, z podpowiedziami ilości w sztukach (1 szt., 2 kromki, 1 łyżka…); wyszukiwanie bez polskich znaków (np. `zolty ser` znajdzie „Ser żółty”), po kilku słowach, marce albo kodzie kreskowym; ostatnio używane produkty. Własne produkty („Moje produkty”) tworzy się i edytuje w zakładce Przepisy albo przyciskiem „Dodaj … jako własny produkt”, gdy wyszukiwanie nic nie znajdzie.
 - **Cele**: kcal oraz gramy białka, tłuszczu i węglowodanów, z przelicznikiem z procentów kalorii. Cel obowiązuje od wybranego dnia („Obowiązuje od”) do następnej zmiany, więc zmiana celu nie zmienia ocen dni wcześniejszych: dziennik, kalendarz, historia (schodkowa linia celu), bilans tygodniowy i „Sprawdź cel” biorą cel z danego dnia. Pierwsza zmiana zapisuje dotychczasowy cel jako obowiązujący „od początku”. Historia celów w Ustawieniach: edycja (wartości i data) i usuwanie (dni przechodzą wtedy na cel obowiązujący wcześniej). Ustawienia → Cele mają trzy tryby: „Tylko zliczanie” (od wybranego dnia tylko sumy, bez porównań z celem), „Cel kcal” (stały cel ustawiany ręcznie) i „Cel wagowy” (niżej). Ustawienia są podzielone na zakładki: Cele, Posiłki, Trening, Wygląd, Synchronizacja, Dane.
 - **Cel wagowy** (Ustawienia → Cele → „Cel wagowy”): przedział wagi od–do, tempo (0,1–1,5 kg/tydz., co 0,1) i co reguluje kalorie: węglowodany (białko i tłuszcz stałe) albo tłuszcz (białko i węglowodany stałe). Po pierwszym ważeniu w nowym tygodniu (od poniedziałku; bez niego cel się nie zmienia, a Pomiar przypomina o ważeniu) aplikacja bierze zapotrzebowanie z tego dnia (patrz „Zapotrzebowanie”). Przy małej liczbie danych cel jest liczony, ale oznaczony jako orientacyjny („Mało danych: …”). Waga z tego ważenia powyżej przedziału: cel = zapotrzebowanie − deficyt dla tempa; poniżej: + nadwyżka; w przedziale: utrzymanie. Nowy cel (min. 1200 kcal) trafia do historii celów jako „auto”, z opisem wyliczenia; „Przelicz teraz” liczy od razu. Stan celu wagowego widać też w zakładce Pomiar.
@@ -35,6 +36,8 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 | Ścieżka | Co to jest |
 |---|---|
 | `scripts/fetch_off.py` | pobiera i filtruje dane z Open Food Facts → `data/products_pl.json` |
+| `scripts/fitatu_export.py` | pobiera dziennik i wagę prosto z Fitatu (biblioteka `fitatu-api`, bez Premium) → plik do importu w CalTracku |
+| `scripts/fitatu_to_caltrack.py` | to samo z plików CSV wyeksportowanych z Fitatu (+ opcjonalnie JSON z wagami) |
 | `data/products_pl.json` | baza produktów (format opisany niżej) |
 | `data/basic_pl.json` | ~140 produktów podstawowych (pieczywo, warzywa, owoce, mięso, mąki, nabiał…) z wagą sztuki / kromki / łyżki; w wyszukiwarce zawsze na górze |
 | `data/sample.json` | ~30 przykładowych produktów, używane gdy brak prawdziwej bazy |
@@ -64,6 +67,19 @@ Format bazy (`data/products_pl.json`, wartości na 100 g/ml):
  "fields":["code","name","brand","qty","kcal","p","f","c","serv"],
  "rows":[["5900512300108","Masło ekstra","Mlekovita","200 g",748,0.7,82.5,0.7,null]]}
 ```
+
+## Import z Fitatu
+
+```bash
+pip install fitatu-api        # nieoficjalna biblioteka Fitatu (Python 3.11+)
+fitatu-api login              # e-mail i hasło -> ~/.fitatu/session.json (konta Apple/Facebook: fitatu-api import-session)
+python3 -I scripts/fitatu_export.py -o fitatu.json          # cała historia; zakres: --from 2026-10-01 --to 2026-11-30
+```
+
+Plik importujesz w aplikacji: Ustawienia → Dane → Importuj z pliku. Dziennik jest czytany dzień po dniu (bez Fitatu Premium),
+waga z historii pomiarów. Bez `--from`/`--to` eksportuje całą historię: od założenia konta (albo najstarszego ważenia) do dziś, przy czym dni z wpisami wyszukuje z dziennego podsumowania kalorii i pobiera tylko je. Posiłki nazywa tak jak eksport CSV z Fitatu (obecne nazwy posiłków, także dla starych dni); `--only-eaten` pomija pozycje nieodhaczone jako zjedzone,
+`--no-weights` pomija wagę. Ilości wpisane w Fitatu w jednostkach („2,5 sztuki”, „3 łyżki”, „1 opakowanie”) trafiają do CalTracka jako porcje, nie same gramy (tak samo z CSV, z kolumny „Miara użyteczna”). Identyfikatory wpisów są takie same jak przy imporcie z CSV (`fitatu_to_caltrack.py`), więc
+ponowny lub nakładający się import scala dane zamiast je dublować; ponowny import dopisuje porcje do wcześniej zaimportowanych wpisów, nie nadpisując zmian zrobionych w CalTracku.
 
 ## Uruchomienie lokalnie
 

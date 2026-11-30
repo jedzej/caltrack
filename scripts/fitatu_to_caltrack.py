@@ -8,7 +8,9 @@ WEIGHTS.json is a list of {"date": "YYYY-MM-DD", "value": kg} as returned by
 
 Fitatu CSV (from the app's export or `fitatu-api export --format csv`) has one row per
 product with the eaten grams and totals for that amount; CalTrack stores grams plus
-per-100 g values, so totals are scaled back to per-100 g.
+per-100 g values, so totals are scaled back to per-100 g. The amount as entered in Fitatu
+("Miara użyteczna", e.g. "2.5x sztuka", "3x łyżka") is kept as the entry's portion, so
+CalTrack shows "2,5 sztuki" / "3 łyżki"; amounts in g or ml have no portion.
 
 Entry ids are derived from the row content (date, meal, name, grams, occurrence), so
 importing the same period again - or overlapping exports - merges instead of duplicating.
@@ -16,6 +18,7 @@ importing the same period again - or overlapping exports - merges instead of dup
 import csv
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 
@@ -40,6 +43,64 @@ def num(v):
 
 def r(x, dec=3):
     return round(x, dec)
+
+
+def meal_key(meal_raw):
+    """Fitatu meal name (as in the CSV export / the app) -> CalTrack meal key, or None when unknown."""
+    return MEAL_MAP.get((meal_raw or '').strip().lower())
+
+
+GRAM_UNITS = {'g', 'gram', 'gramy', 'gramów', 'ml', 'mililitr', 'mililitry', 'mililitrów'}
+
+
+def portion_of(unit, qty, grams):
+    """Fitatu measure (unit name + quantity) -> CalTrack portion {n, one, g}; None for grams/ml.
+    CalTrack fills in the Polish plural forms of the unit itself."""
+    unit = (unit or '').strip()
+    qty = num(qty)
+    if not unit or unit.lower() in GRAM_UNITS or qty <= 0 or grams <= 0:
+        return None
+    return {'n': r(qty, 3), 'one': unit, 'g': r(grams / qty, 2)}
+
+
+def parse_measure(text):
+    """CSV "Miara użyteczna": "2.5x sztuka" -> ("sztuka", 2.5); anything else -> (None, 0)."""
+    m = re.match(r'^\s*([\d.,]+)\s*x\s*(.+?)\s*$', text or '')
+    return (m.group(2), num(m.group(1))) if m else (None, 0)
+
+
+def make_entry(date, meal_raw, name, grams, kcal, p, fat, c, occ, ts, brand='', meal=None, portion=None):
+    """One CalTrack diary entry from a Fitatu row (totals for `grams`, scaled back to per 100 g).
+
+    The id hashes date, Fitatu meal name, product name, grams and the occurrence of that same row
+    within the day, so the CSV export and the API export of the same day give the same ids and
+    importing both merges instead of duplicating."""
+    f = 100.0 / grams
+    eid = 'fitatu-' + hashlib.sha1(f'{date}|{meal_raw}|{name}|{grams}|{occ}'.encode()).hexdigest()[:20]
+    extra = {'portion': portion} if portion else {}
+    return {
+        'id': eid, 'date': date, 'meal': meal or meal_key(meal_raw) or FALLBACK_MEAL, 'code': None, 'customId': None,
+        'name': name, 'brand': brand or '', 'grams': r(grams, 1),
+        'per100': {'kcal': r(kcal * f, 1), 'p': r(p * f), 'f': r(fat * f), 'c': r(c * f)},
+        # +1 with a portion: re-importing over an earlier import (same ids, no portion yet) adds it, while any
+        # later edit made in CalTrack (a real, later timestamp) still wins the merge.
+        'createdAt': ts, 'updatedAt': ts + (1 if portion else 0), 'deleted': False, **extra,
+    }
+
+
+def empty_state(entries, weights=()):
+    return {
+        'schema': 1, 'deviceId': '',
+        # updatedAt 0 so the importing device's own settings always win the merge
+        'settings': {'goals': {'kcal': 2000, 'p': 100, 'f': 67, 'c': 250}, 'blindMode': False, 'driveClientId': '', 'updatedAt': 0},
+        'entries': list(entries), 'customProducts': [], 'weights': list(weights),
+    }
+
+
+def weight_records(by_date):
+    """{date: kg} -> CalTrack weights (same id per day, so re-importing updates instead of duplicating)."""
+    return [{'id': 'fitatu-w-' + d, 'date': d, 'kg': r(kg, 2), 'createdAt': day_ms(d), 'updatedAt': day_ms(d), 'deleted': False}
+            for d, kg in sorted(by_date.items()) if kg > 0]
 
 
 def convert(paths):
@@ -68,31 +129,13 @@ def convert(paths):
                 if grams <= 0:
                     skipped += 1
                     continue
-                meal = MEAL_MAP.get(meal_raw.lower())
-                if meal is None:
+                if meal_key(meal_raw) is None:
                     unknown_meals[meal_raw] = unknown_meals.get(meal_raw, 0) + 1
-                    meal = FALLBACK_MEAL
-                f = 100.0 / grams
-                eid = 'fitatu-' + hashlib.sha1(f'{d}|{meal_raw}|{name}|{grams}|{occ}'.encode()).hexdigest()[:20]
-                ts = day_base + seq
-                entries.append({
-                    'id': eid, 'date': d, 'meal': meal, 'code': None, 'customId': None,
-                    'name': name, 'brand': '', 'grams': r(grams, 1),
-                    'per100': {
-                        'kcal': r(num(row.get('kalorie (kcal)')) * f, 1),
-                        'p': r(num(row.get('Białka (g)')) * f),
-                        'f': r(num(row.get('Tłuszcze (g)')) * f),
-                        'c': r(num(row.get('Węglowodany (g)')) * f),
-                    },
-                    'createdAt': ts, 'updatedAt': ts, 'deleted': False,
-                })
-    state = {
-        'schema': 1, 'deviceId': '',
-        # updatedAt 0 so the importing device's own settings always win the merge
-        'settings': {'goals': {'kcal': 2000, 'p': 100, 'f': 67, 'c': 250}, 'blindMode': False, 'driveClientId': '', 'updatedAt': 0},
-        'entries': entries, 'customProducts': [], 'weights': [],
-    }
-    return state, unknown_meals, skipped
+                unit, qty = parse_measure(row.get('Miara użyteczna'))
+                entries.append(make_entry(d, meal_raw, name, grams, num(row.get('kalorie (kcal)')), num(row.get('Białka (g)')),
+                                          num(row.get('Tłuszcze (g)')), num(row.get('Węglowodany (g)')), occ, day_base + seq,
+                                          portion=portion_of(unit, qty, grams)))
+    return empty_state(entries), unknown_meals, skipped
 
 
 def day_ms(date):
@@ -108,9 +151,7 @@ def convert_weights(path):
     for w in data:
         if w.get('date') and num(w.get('value')) > 0:
             by_date[w['date']] = num(w['value'])   # CalTrack keeps one weight per day
-    # Same id as one weighing per day, so re-importing updates instead of duplicating.
-    return [{'id': 'fitatu-w-' + d, 'date': d, 'kg': r(kg, 2), 'createdAt': day_ms(d), 'updatedAt': day_ms(d), 'deleted': False}
-            for d, kg in sorted(by_date.items())]
+    return weight_records(by_date)
 
 
 def main():

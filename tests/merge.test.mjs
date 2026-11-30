@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, parseDuration, durText, cardioPace, cardioProfile, distText };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, parseDuration, durText, cardioPace, cardioProfile, distText };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -141,7 +141,20 @@ test('CSV: BOM, semicolons, decimal comma, deleted skipped', () => {
   assert.ok(csv.startsWith('﻿'));
   const lines = csv.trim().split('\r\n');
   assert.equal(lines.length, 2);
-  assert.equal(lines[1], '2026-11-28;Obiad;"Ser; ""gouda""";;33;33;0,3;0,3;0,3');
+  assert.equal(lines[1], '2026-11-28;Obiad;"Ser; ""gouda""";;33;33;0,3;0,3;0,3;');
+  const s2 = st([entry('c', 1, { grams: 45, portion: { n: 3, one: 'łyżka', g: 15 } })]);
+  assert.equal(toCSV(s2).trim().split('\r\n')[1].split(';').pop(), '3 łyżki');
+});
+test('portions: kept by normalize (forms from the unit name), plural forms, unknown units, scaling', () => {
+  const s = normalizeState(st([entry('a', 1, { grams: 45, portion: { n: 3, one: 'łyżka', g: 15 } }), entry('b', 1, { portion: { n: 0, one: 'x', g: 1 } }), entry('c', 1)]));
+  assert.deepEqual(s.entries[0].portion, { n: 3, one: 'łyżka', few: 'łyżki', many: 'łyżek', g: 15 });
+  assert.equal(s.entries[1].portion, undefined); assert.equal(s.entries[2].portion, undefined);
+  const { normPortion, portionText, scalePortion } = lib;
+  const t = (n, one, few) => portionText(normPortion({ n, one, g: 10, ...(few ? { few, many: few } : {}) }));
+  assert.equal(t(1, 'łyżka'), '1 łyżka'); assert.equal(t(3, 'łyżka'), '3 łyżki'); assert.equal(t(5, 'łyżeczka'), '5 łyżeczek'); assert.equal(t(0.5, 'szklanka'), '½ szklanki');
+  assert.equal(t(2.5, 'sztuka'), '2,5 sztuki'); assert.equal(t(12, 'plasterek'), '12 plastrów'); assert.equal(t(22, 'kromka'), '22 kromki');
+  assert.equal(t(2, 'mała sztuka'), '2 × mała sztuka'); assert.equal(t(1, 'mała sztuka'), '1 mała sztuka'); assert.equal(t(3, 'szt.', 'szt.'), '3 szt.');
+  assert.equal(scalePortion(normPortion({ n: 2, one: 'łyżka', g: 15 }), 0.5).n, 1);
 });
 test('CSV: formula-like names are neutralised for Excel', () => {
   const csv = toCSV(st([entry('a', 1, { name: '=HYPERLINK("x")', brand: '+48' })]));
