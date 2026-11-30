@@ -74,6 +74,9 @@ body {
   font: 400 15px/1.45 var(--font-body);
   position: fixed; inset: 0; height: auto; overflow: hidden; overscroll-behavior: none;
 }
+/* iOS home-screen app with a viewport one status-bar height too short (see fixAppHeight): stretch to the screen */
+html.ios-short-vp body { bottom: auto; height: var(--app-h); }
+html.ios-short-vp .dlg-full { height: var(--app-h); max-height: var(--app-h); }
 body {
   display: flex; flex-direction: column;
 }
@@ -204,7 +207,7 @@ h2.section {
 .day-bar .ok .db-d { color: var(--ok); } .day-bar .under .db-d { color: var(--under); } .day-bar .over .db-d { color: var(--over); }
 @media (max-width: 380px) { .day-bar { gap: 6px; grid-template-columns: 1.15fr 1fr 1fr 1fr; } .day-bar.has-bal { gap: 5px; grid-template-columns: 1.55fr .8fr .8fr .8fr 1fr; } .day-bar .db-t { font-size: 10.5px; gap: 2px; } .day-bar .db-t b { font-size: 14px; } .day-bar .db-k .db-t b { font-size: 16px; } .day-bar .db-t .u { display: none; } }
 @media (pointer: coarse) { html.kb .add-bar { display: none; } }
-html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76px) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
+html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76px) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px)) - var(--vp-extra, 0px)); }
 .add-big { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .add-big .add-txt { display: grid; line-height: 1.05; text-align: left; }
 .add-big .add-txt small { font-family: var(--font-body); font-weight: 600; font-stretch: normal; font-size: 12px; text-transform: none; letter-spacing: .01em; opacity: .8; }
@@ -650,7 +653,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .howto .btn { min-height: 38px; }
 
 /* Toast */
-.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); z-index: 26; pointer-events: none; }
+.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px)) - var(--vp-extra, 0px)); z-index: 26; pointer-events: none; }
 .toast-in { pointer-events: auto; max-width: 640px; margin: 0 auto; background: var(--ink); color: var(--paper); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; box-shadow: var(--shadow); font-size: 14px; }
 .toast-in > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .toast-btn { min-height: 36px; padding: 0 10px; border: 1.5px solid var(--paper); background: none; color: var(--paper); border-radius: 3px; cursor: pointer; font-weight: 600; }
@@ -867,7 +870,7 @@ button.cx-f:hover { border-color: var(--ink); }
 .rest-bar.over .btn { color: var(--accent-ink); border-color: var(--accent-ink); }
 .rest-bar.over .btn.primary { background: var(--accent-ink); color: var(--accent); }
 .rest-bar.over .rest-prog { display: none; }
-html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
+html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px)) - var(--vp-extra, 0px)); }
 /* Exercise analysis */
 .xi-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; border-top: 2px solid var(--ink); padding-top: 10px; }
 .xi-top { border: 2px solid var(--ink); background: var(--card); padding: 10px 12px; display: grid; gap: 2px; }
@@ -4123,6 +4126,29 @@ function applyTheme() {
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (paper) m.setAttribute('content', paper);
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { }
+/* iOS home-screen app with the opaque ("default") status bar on an iPhone mini: the page is drawn from the top of the screen
+   (env(safe-area-inset-top) reports the status bar, 50 px) but the viewport is one status-bar height too short (762 of 812),
+   which leaves an empty band under the bottom nav. Stretch the app shell to the screen height exactly then: viewport short by
+   the reported top inset. Phones that lay out correctly have a full-height viewport or no top inset, so they are left alone.
+   (The iOS version can't be used: Safari's user agent says 18.7 on newer iOS too.) */
+function safeInsets() {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe), r = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 }; probe.remove();
+  return r;
+}
+function fixAppHeight() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const portrait = innerHeight >= innerWidth, sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  const sat = safeInsets().top, gap = sh - innerHeight;
+  const short = standalone && sat > 0 && Math.abs(gap - sat) <= 2 && !isField(document.activeElement);   // not with the keyboard up
+  document.documentElement.classList.toggle('ios-short-vp', short);
+  document.documentElement.style.setProperty('--app-h', short ? sh + 'px' : '100%');
+  document.documentElement.style.setProperty('--vp-extra', short ? gap + 'px' : '0px');
+}
+window.addEventListener('resize', () => setTimeout(fixAppHeight, 50));
+window.addEventListener('orientationchange', () => setTimeout(fixAppHeight, 300));
 /* Layout diagnostics for the installed app (iOS keeps changing how home-screen web apps lay out). */
 function layoutInfo() {
   const probe = document.createElement('div');
@@ -4133,7 +4159,9 @@ function layoutInfo() {
   const ios = (/OS (\d+)_(\d+)/.exec(navigator.userAgent) || []).slice(1).join('.');
   const b = document.body.getBoundingClientRect();
   return (standalone ? 'aplikacja (PWA)' : 'przeglądarka') + (ios ? ' · iOS ' + ios : '') + ' · ekran ' + screen.width + '×' + screen.height +
-    ' · okno ' + innerWidth + '×' + innerHeight + ' · body ' + Math.round(b.top) + '–' + Math.round(b.bottom) + ' · safe-area ' + Math.round(top) + '/' + Math.round(bottom) + '';
+    ' · okno ' + innerWidth + '×' + innerHeight + ' · body ' + Math.round(b.top) + '–' + Math.round(b.bottom) + ' · safe-area ' + Math.round(top) + '/' + Math.round(bottom) +
+    ' · nagłówek ' + Math.round(document.querySelector('.top').getBoundingClientRect().height) + ' · menu ' + Math.round(document.querySelector('.nav').getBoundingClientRect().height) +
+    (document.documentElement.classList.contains('ios-short-vp') ? ' · rozciągnięte do ' + getComputedStyle(document.documentElement).getPropertyValue('--app-h').trim() : '');
 }
 
 /* ---------- Export / import ---------- */
@@ -5707,6 +5735,7 @@ window.addEventListener('offline', () => { if (local.connected) Sync.set('offlin
 /* ---------- Boot ---------- */
 async function boot() {
   applyTheme();
+  fixAppHeight();
   if (prefGet('mode') === 'fit') { ui.mode = 'fit'; const v = prefGet('view:fit'); ui.view = FIT_VIEWS.includes(v) ? v : 'workout'; }
   render();
   const storeP = Store.open();   // start IndexedDB before the CPU-heavy DB decode so its callbacks are not starved
