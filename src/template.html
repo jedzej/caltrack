@@ -177,6 +177,13 @@ h2.section {
 .day-bar.has-bal { grid-template-columns: 1.5fr .85fr .85fr .85fr 1fr; gap: 8px; }
 .day-bar .db { display: grid; gap: 2px; min-width: 0; }
 .day-bar .db-bal { padding-left: 8px; border-left: 1px solid var(--hair); }
+.day-bar .db:not(.db-bal) .db-s { font-size: 10.5px; line-height: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.day-bar .db:not(.db-bal) .db-s b { font-size: inherit; color: var(--ink); font-weight: 700; } .day-bar .db:not(.db-bal) .db-s.over b { color: var(--over); }
+.day-bar .db-s .ls { display: none; }
+@media (max-width: 430px) { .day-bar .db-s .lf { display: none; } .day-bar .db-s .ls { display: inline; } }
+@media (max-width: 380px) { .day-bar .db:not(.db-bal) .db-s { font-size: 9.5px; } }
+.kleft { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -2px; }
+.kleft b { color: var(--ink); } .kleft .over { color: var(--over); }
 .day-bar .db-bal .db-s { font-size: 10.5px; line-height: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .day-bar .db-bal.minus b { color: var(--under); } .day-bar .db-bal.plus b { color: var(--over); } .day-bar .db-bal.unk b { color: var(--muted); }
 .day-bar .db-h + .db-t { margin-top: -3px; }
@@ -496,6 +503,7 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .de { gap: 8px; padding: 10px 12px 12px; }
 .de-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 2px solid var(--ink); margin: 4px -12px 0; padding: 10px 12px 0; }
 .de-actions #de-delete { margin-right: auto; }
+#dlg-set .de-actions [data-action="dlg-close"] { margin-right: auto; }
 .de-actions .primary { min-width: 110px; }
 .de-head { min-width: 0; }
 .de-head .eyebrow { font-size: 10.5px; }
@@ -774,7 +782,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wx-head .ico:hover { background: var(--soft); color: var(--ink); }
 .wx-head .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .wx-head .ico.danger[data-armed="1"] { color: var(--over); width: auto; padding: 0 6px; font-size: 12.5px; font-weight: 700; }
-.ws { display: grid; grid-template-columns: 38px minmax(0, 1fr) 70px 58px 44px; gap: 0 6px; align-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.ws { display: grid; grid-template-columns: 38px minmax(0, 1fr) 70px 58px 44px 26px; gap: 0 6px; align-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; }
 .ws.hd { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 6px; padding-bottom: 2px; }
 .ws.hd span:nth-child(n+3) { text-align: center; }
 .ws.row { border-bottom: 1px solid var(--soft); min-height: 46px; }
@@ -790,8 +798,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .ws .vl:hover { border-color: var(--ink); }
 .ws .ck { width: 40px; height: 36px; border: 2px solid var(--hair); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 18px; font-weight: 900; color: var(--muted); justify-self: end; }
 .ws.row.done .ck { background: var(--ok); border-color: var(--ok); color: #fff; }
-.ws.cardio { grid-template-columns: 38px minmax(0, 1fr) 64px 64px 44px; }
-.ws.timeonly { grid-template-columns: 38px minmax(0, 1fr) 92px 44px; }
+.ws.cardio { grid-template-columns: 38px minmax(0, 1fr) 64px 64px 44px 26px; }
+.ws.timeonly { grid-template-columns: 38px minmax(0, 1fr) 92px 44px 26px; }
+.ws .sdel { all: unset; cursor: pointer; display: grid; place-items: center; width: 26px; height: 36px; color: var(--muted); border-radius: 4px; }
+.ws .sdel:hover { color: var(--over); background: var(--soft); }
+.ws .sdel svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .cx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; gap: 6px; align-items: stretch; padding: 8px 10px; }
 .cx + .cx { border-top: 1px solid var(--soft); }
 .cx.done { background: color-mix(in srgb, var(--ok) 13%, transparent); }
@@ -820,6 +831,13 @@ button.cx-f:hover { border-color: var(--ink); }
 .wk-actions .row .btn { flex: 1 1 140px; }
 /* Set dialog: big steppers */
 .ds-type { justify-self: start; }
+.st-list { display: grid; gap: 6px; }
+.st-list button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--hair); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 15px; color: var(--ink); text-align: left; }
+.st-list button:hover { border-color: var(--ink); }
+.st-list button[aria-pressed="true"] { border: 2px solid var(--ink); font-weight: 700; }
+.st-list b { width: 24px; text-align: center; font-weight: 800; }
+.st-list b.w { color: var(--warn); } .st-list b.d { color: var(--under); } .st-list b.f { color: var(--over); }
+.st-list small { color: var(--muted); font-size: 12.5px; margin-left: auto; }
 .ds-type button { min-height: 34px; padding: 0 10px; font-size: 13px; }
 .ds-fields { display: grid; gap: 10px; }
 .stp { display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; gap: 6px; align-items: stretch; }
@@ -1267,6 +1285,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   <form class="dlg de" id="entry-form" method="dialog" novalidate>
     <div class="pick pick-day" id="de-days" role="radiogroup" aria-label="Dzień"></div>
     <div class="pick pick-meal" id="de-meals" role="radiogroup" aria-label="Posiłek"></div>
+    <div class="kleft" id="de-left" aria-live="polite" hidden></div>
     <div class="de-top">
       <div class="de-head">
         <div class="eyebrow" id="de-eyebrow" hidden>Edycja</div>
@@ -1298,6 +1317,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     <h2 id="dm-title" class="sr-only">Dodaj do dziennika</h2>
     <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
     <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
+    <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
     <div class="seg dm-mode" role="group" aria-label="Sposób dodawania">
       <button type="button" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-pressed="true">Dodaj wiele</button>
       <button type="button" data-action="dm-mode" data-mode="search" id="dmm-search" aria-pressed="false">Wyszukaj produkt</button>
@@ -1382,6 +1402,17 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     <input type="search" id="xp-search" autocomplete="off" spellcheck="false" placeholder="Szukaj ćwiczenia" enterkeyhint="search">
     <div class="da-list" id="xp-list"></div>
     <div class="xp-foot"><button type="button" class="btn ghost sm" data-action="cex-new">+ Własne ćwiczenie</button><button type="button" class="btn primary" id="xp-ok" data-action="xp-ok" disabled>Dodaj</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-stype" class="dlg-top" aria-labelledby="st-title">
+  <div class="dlg de">
+    <div class="de-head"><div class="eyebrow" id="st-eyebrow">Seria 1</div><h2 id="st-title">Ćwiczenie</h2></div>
+    <div class="st-list" id="st-list" role="group" aria-label="Rodzaj serii"></div>
+    <div class="de-actions">
+      <button type="button" class="btn danger sm" data-action="st-delete">Usuń serię</button>
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+    </div>
   </div>
 </dialog>
 
@@ -2554,7 +2585,8 @@ function renderDiary() {
       return '<div class="db ' + cls + ' ' + st + '" title="' + label.replace(/ · .*/, '') + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
         '<span class="db-h">' + (short ? '<span class="lf">' + label + '</span><span class="ls">' + short + '</span>' : label) + '</span>' +
         '<span class="db-t"><b>' + fmt(v) + '</b>' + (goal > 0 ? '<small>/' + fmt(goal) + '</small>' : '') + (cls !== 'db-k' && !(goal > 0) ? '<small class="u">' + unit + '</small>' : '') + '</span>' +
-        (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') + '</div>';
+        (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') +
+        (goal > 0 ? (v <= goal ? '<span class="db-s">' + (cls === 'db-k' ? 'zostało' : '<span class="lf">zostało</span><span class="ls">zost.</span>') + ' <b>' + fmt(goal - v) + '</b></span>' : '<span class="db-s over">ponad ' + (cls === 'db-k' ? 'cel ' : '') + '<b>' + fmt(v - goal) + '</b></span>') : '') + '</div>';
     };
     const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
@@ -2771,7 +2803,7 @@ function openRecipeDialog(recipe, meal) {
   $('dr-list').innerHTML = '<div class="im-head"><b>Pozycje</b><span class="muted small num">' + items.length + ' poz.' + (blind() ? '' : ' · ' + fmt(sum.kcal) + ' kcal') + '</span></div>' +
     items.map(e => '<div class="entry"><span class="en">' + esc(e.name) + '</span><span class="eg">' + esc(qtyLabel(e)) + (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span><span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></div>').join('');
   openDialog($('dlg-recipe'));
-  setTimeout(() => $('dr-name').focus(), 50);
+  $('dr-name').focus();
 }
 function saveRecipe(ev) {
   ev.preventDefault();
@@ -3265,7 +3297,7 @@ function openEntryDialog(product, entry, opts) {
   $('dlg-entry').querySelector('.dlg').scrollTop = 0;
   updatePreview();
   openDialog($('dlg-entry'));
-  setTimeout(() => { const g = $('entry-grams'); g.focus(); g.select(); }, 30);
+  $('entry-grams').focus(); selectAll($('entry-grams'));   // synchronously, inside the tap: iOS opens the keyboard only then (selectAll picks the value)
 }
 function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('de-fav'); b.innerHTML = STAR(on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'; }
 function setEntryUnit(i, val) { ui.entryUnit = i; $('entry-unit').value = String(i); $('entry-grams').value = numIn(val); }
@@ -3280,8 +3312,38 @@ function recentGrams(p) {   // last 3 distinct amounts used for this product
 function renderEntryMeals() {
   $('de-days').innerHTML = dayPickHTML(ui.entryDate, 'entry-day');
   $('de-meals').innerHTML = mealPickHTML(ui.entryMeal, 'entry-meal', ui.entryDate);
+  renderEntryLeft();
+}
+// Calories left on day k to reach its goal: { goal, eaten, left }, or null (no goal, blind mode). A future day counts its plan.
+// excludeId: an entry being edited (its new amount is passed as `add` instead).
+function kcalLeft(k, excludeId) {
+  if (blind()) return null;
+  const g = goalAt(state, k); if (!g || !(g.kcal > 0)) return null;
+  const fut = k > todayKey(), list = liveEntries(state, k).filter(e => e.id !== excludeId).map(e => fut && e.planned ? { ...e, planned: false } : e);
+  const t = sumEntries(list);
+  return { goal: g, eaten: t, left: { kcal: g.kcal - t.kcal, p: g.p - t.p, f: g.f - t.f, c: g.c - t.c } };
+}
+// Under the meal picker of the add / edit dialogs: "Zostało dziś: 650 kcal · po dodaniu: 230 kcal" and a second line with the
+// macros left (after adding, when something is being added). add: { kcal, p, f, c } of what is being added, or null.
+function kcalLeftHTML(k, add, opts) {
+  const r = kcalLeft(k, opts && opts.excludeId); if (!r) return '';
+  const on = add && add.kcal > 0, after = key => r.left[key] - (on ? add[key] || 0 : 0);
+  const v = x => Math.round(x) >= 0 ? '<b>' + fmt(x) + ' kcal</b>' : '<b class="over">' + fmt(-x) + ' kcal ponad cel</b>';
+  const m = (key, l) => { if (!(r.goal[key] > 0)) return ''; const x = after(key); return l + ' <b' + (Math.round(x) < 0 ? ' class="over"' : '') + '>' + (Math.round(x) < 0 ? '−' + fmt(-x) : fmt(x)) + '</b>'; };
+  const macros = [m('p', 'B'), m('f', 'T'), m('c', 'W')].filter(Boolean).join(' · ');
+  return 'Zostało ' + (k === todayKey() ? 'dziś' : 'na ' + dayTitle(k).toLowerCase()) + ': ' + v(r.left.kcal) +
+    (on ? ' · ' + (opts && opts.excludeId ? 'po zmianie' : 'po dodaniu') + ': ' + v(after('kcal')) : '') +
+    (macros ? '<br><span class="kmac">' + (on ? (opts && opts.excludeId ? 'Po zmianie' : 'Po dodaniu') + ' zostanie: ' : 'Makro: ') + macros + ' g</span>' : '');
+}
+const per100Add = (p, g) => p && g > 0 ? { kcal: num(p.kcal, 0) * g / 100, p: num(p.p, 0) * g / 100, f: num(p.f, 0) * g / 100, c: num(p.c, 0) * g / 100 } : null;
+function renderEntryLeft() {
+  const el = $('de-left'); if (!el) return;
+  const add = per100Add(ui.product, entryGrams());
+  el.innerHTML = ui.entryRecipe ? '' : kcalLeftHTML(ui.entryDate, add, { excludeId: ui.editing && ui.editing.id });
+  el.hidden = !el.innerHTML;
 }
 function updatePreview() {
+  renderEntryLeft();
   if (blind() || !ui.product) { $('de-preview').innerHTML = ''; return; }
   const gv = entryGrams(), g = gv > 0 ? gv : 0, p = ui.product, k = g / 100, u = entryUnitObj();
   const u0 = p.units && p.units[0], n = u.g === 1 && u0 && g > 0 ? Math.round(g / u0.g * 10) / 10 : 0;
@@ -3507,7 +3569,7 @@ function quickAdd(p) {   // (unused since scans open the entry dialog; kept for 
 }
 let toastTimer = null;
 function showToast(e) {
-  ui.toastId = e.id;
+  ui.toastId = e.id; ui.undoFn = null;
   $('toast-text').textContent = 'Dodano: ' + e.name + ' · ' + qtyLabel(e) + (blind() ? '' : ' · ' + fmt(entryNutrition(e).kcal) + ' kcal') + ' → ' + MEAL_LABELS[e.meal].toLowerCase();
   $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 7000);
@@ -3605,6 +3667,7 @@ function setMultiMode(mode) {
   $('dm-multi-pane').hidden = mode !== 'multi';
   $('dm-scan-pane').hidden = mode !== 'scan';
   $('dm-ok').hidden = mode !== 'multi';
+  renderMultiLeft();
   if (mode === 'scan') { if (was !== 'scan') { hideToast(); Scanner.open(); } return; }
   if (was === 'scan') Scanner.stop();
   if (mode === 'search') renderMultiSearch();
@@ -3663,6 +3726,13 @@ function renderMultiSearch() {
 function renderMultiPickers() {
   $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day');
   $('dm-meals').innerHTML = mealPickHTML(ui.multi.meal, 'multi-meal', ui.multi.date);
+  renderMultiLeft();
+}
+function renderMultiLeft() {
+  const m = ui.multi, el = $('dm-left'); if (!m || !el) return;
+  const add = m.mode === 'multi' ? (m.rows || []).reduce((a, r) => { const x = per100Add(r.p, r.grams); for (const q in x) a[q] += x[q]; return a; }, { kcal: 0, p: 0, f: 0, c: 0 }) : null;
+  el.innerHTML = m.target === 'recipe' ? '' : kcalLeftHTML(m.date, add);
+  el.hidden = !el.innerHTML;
 }
 function parseMulti() {
   const history = recentProducts(null, 300);
@@ -3720,6 +3790,7 @@ function renderMultiList() {
   $('dm-skip').textContent = m.skipped.length ? 'Pominięto (nie znaleziono): ' + m.skipped.join(', ') : '';
   $('dm-ok').disabled = !rows.length;
   $('dm-ok').textContent = 'Dodaj' + (rows.length ? ' (' + rows.length + ')' : '');
+  renderMultiLeft();
 }
 function openAlt(i) {
   const r = ui.multi.rows[i]; if (!r) return;
@@ -3809,10 +3880,10 @@ function confirmCopy(ev) {
   flash((c.mode === 'import' ? 'Dodano ' : 'Skopiowano ') + items.length + ' poz. → ' + MEAL_LABELS[meal].toLowerCase() + ', ' + dayTitle(date).toLowerCase());
 }
 function flash(text, undoIds, undoAdd) {
-  ui.toastId = null; ui.undoIds = undoIds && undoIds.length ? undoIds : null; ui.undoAdd = !!undoAdd;
+  ui.toastId = null; ui.undoFn = typeof undoIds === 'function' ? undoIds : null; ui.undoIds = !ui.undoFn && undoIds && undoIds.length ? undoIds : null; ui.undoAdd = !!undoAdd;
   $('toast-text').textContent = text;
   for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = true;
-  if (ui.undoIds) $('toast-undo').hidden = false;
+  if (ui.undoIds || ui.undoFn) $('toast-undo').hidden = false;
   $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 4000);
 }
@@ -3879,7 +3950,7 @@ function updateDiaryHead() {
 }
 window.addEventListener('resize', () => { if (ui.view === 'diary') updateDiaryHead(); });
 function scrollTop() { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
-function hideToast() { $('toast').hidden = true; ui.toastId = null; ui.undoIds = null; for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = false; }
+function hideToast() { $('toast').hidden = true; ui.toastId = null; ui.undoIds = null; ui.undoFn = null; for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = false; }
 $('dlg-multi').addEventListener('close', () => Scanner.stop());
 $('scan-photo').addEventListener('change', (ev) => { const f = ev.target.files && ev.target.files[0]; Scanner.photo(f); ev.target.value = ''; });
 
@@ -4200,6 +4271,24 @@ function startPlan(planId) {
   if (!p || !p.items.length) return;
   startWorkout({ name: p.name, planId: p.id, items: p.items.map(i => newItem(i.ex, i, i.rest)) });
 }
+// Removes a set at once; "Cofnij" in the toast puts it back where it was.
+function deleteSet(itemId, si) {
+  const f = findItem(itemId); if (!f || !f.it.sets[si]) return;
+  const [gone] = f.it.sets.splice(si, 1); touchW(f.w); commit();
+  flash('Usunięto serię.', () => { const g = findItem(itemId); if (!g) return; g.it.sets.splice(Math.min(si, g.it.sets.length), 0, gone); touchW(g.w); commit(); });
+}
+// Set menu (tap on the set number): set type, or remove the set.
+function openSetMenu(itemId, si) {
+  const f = findItem(itemId); if (!f) return;
+  const s = f.it.sets[si]; if (!s) return;
+  ui.stMenu = { itemId, si };
+  let n = 0; for (let j = 0; j <= si; j++) if (f.it.sets[j].type !== 'w') n++;
+  $('st-eyebrow').textContent = s.type === 'w' ? 'Rozgrzewka' : 'Seria ' + n;
+  $('st-title').textContent = exById(f.it.ex).name;
+  const DESC = { n: 'liczy się do objętości i planu', w: 'nie liczy się do objętości ani planu', d: 'kolejna seria z mniejszym ciężarem', f: 'seria do upadku mięśniowego' };
+  $('st-list').innerHTML = SET_TYPES.map(t => '<button type="button" data-action="st-type" data-t="' + t + '" aria-pressed="' + (s.type === t) + '"><b class="' + t + '">' + (t === 'n' ? (s.type === 'w' ? '1' : n) : t === 'w' ? 'R' : t === 'd' ? 'D' : 'U') + '</b>' + SET_TYPE_L[t] + '<small>' + DESC[t] + '</small></button>').join('');
+  openDialog($('dlg-stype'));
+}
 function findItem(id) { const w = curWorkout(); const it = w && w.items.find(x => x.id === id); return it ? { w, it } : null; }
 const SET_FIELDS = { wr: ['kg', 'reps'], r: ['kg', 'reps'], t: ['sec'], c: ['sec', 'km', 'fl'] };
 function setComplete(s, type) { return type === 'wr' || type === 'r' ? s.reps > 0 : type === 't' ? s.sec > 0 : s.sec > 0 || s.km > 0 || s.fl > 0; }
@@ -4424,7 +4513,7 @@ function openSetDialog(itemId, si, focus) {
   $('ds-save').hidden = s.done;
   openDialog($('dlg-set'));
   const fi = $(focus || (ex.type === 'wr' || ex.type === 'r' ? 'ds-reps' : ex.type === 't' ? 'ds-sec' : 'ds-min'));
-  if (fi && matchMedia('(pointer: fine)').matches) fi.select();
+  if (fi) { fi.focus(); selectAll(fi); }   // inside the tap, so iOS shows the keyboard
 }
 function dsCardio() {   // the cardio fields of the set dialog -> { sec, km } or { sec, fl }
   const n = id => $(id) ? numOrNull($(id).value) : null, mi = n('ds-min'), se = n('ds-s'), d = n('ds-dist'), prof = ui.setEd && ui.setEd.prof;
@@ -4520,7 +4609,7 @@ function itemHTML(w, it, ix) {
     '<button type="button" class="ico danger" data-action="it-del" data-item="' + it.id + '" data-arm-label="Usunąć?" aria-label="Usuń ćwiczenie">' + ICONS.del + '</button></div>' +
     '<div class="wx-sub">' + (it.optional ? '<span class="tag opt-tag">opcjonalne</span>' : '') + (it.target ? '<span>plan ' + targetText(it.target) + (it.target.kg != null ? ' · ' + fmtW(it.target.kg) + ' kg' : '') + '</span>' : '') +
     (prev ? '<span>ostatnio ' + shortDate(prev.date) + '</span>' : '<span>pierwszy raz</span>') + '</div></div>' +
-    '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span></div>';
+    '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span><span></span></div>';
   let n = 0;
   const pvText = (ps, k) => esc(setText(ps, type, it.ex)) + (planN != null && k != null && k >= planN ? ' <i class="xtra" title="Ostatnio ponad plan">+</i>' : '');
   it.sets.forEach((s, i) => {
@@ -4529,15 +4618,16 @@ function itemHTML(w, it, ix) {
     const over = planN != null && s.type !== 'w' && n > planN;
     const cell = (k, f) => { const v = s[k] != null ? s[k] : null, hv = hint && hint[k] != null ? hint[k] : null; const show = v != null ? v : hv; return '<button type="button" class="vl' + (v == null ? ' ph' : '') + '" data-action="set-open" data-item="' + it.id + '" data-si="' + i + '" data-f="' + f + '">' + (show == null ? '–' : esc(k === 'sec' ? (type === 'c' ? fmt(show / 60, show % 60 ? 1 : 0) : fmtSec(show)) : k === 'kg' ? (type === 'r' && !show ? '–' : fmtW(show)) : k === 'km' ? fmt(show, show % 1 ? 2 : 0) : fmt(show))) + '</button>'; };
     const cells = type === 'wr' ? cell('kg', 'ds-kg') + cell('reps', 'ds-reps') : type === 'r' ? cell('kg', 'ds-kg') + cell('reps', 'ds-reps') : type === 't' ? cell('sec', 'ds-sec') : cell('sec', 'ds-min') + cell('km', 'ds-km');
-    h += '<div class="ws row' + cls + (s.done ? ' done' : '') + (over ? ' over' : '') + '"><button type="button" class="sn ' + s.type + '" data-action="set-type" data-item="' + it.id + '" data-si="' + i + '" title="' + SET_TYPE_L[s.type] + (over ? ', ponad plan' : '') + ' (zmień)" aria-label="Seria ' + (i + 1) + ': ' + SET_TYPE_L[s.type] + '. Zmień rodzaj">' + (s.type === 'w' ? 'R' : s.type === 'd' ? 'D' : s.type === 'f' ? 'U' : n) + '</button>' +
+    h += '<div class="ws row' + cls + (s.done ? ' done' : '') + (over ? ' over' : '') + '"><button type="button" class="sn ' + s.type + '" data-action="set-type" data-item="' + it.id + '" data-si="' + i + '" title="' + SET_TYPE_L[s.type] + (over ? ', ponad plan' : '') + ' (zmień albo usuń)" aria-label="Seria ' + (i + 1) + ': ' + SET_TYPE_L[s.type] + '. Zmień rodzaj albo usuń">' + (s.type === 'w' ? 'R' : s.type === 'd' ? 'D' : s.type === 'f' ? 'U' : n) + '</button>' +
       '<button type="button" class="pv" data-action="set-prev" data-item="' + it.id + '" data-si="' + i + '"' + (ps ? ' title="Wpisz jak ostatnio"' : ' tabindex="-1"') + '>' + (ps ? pvText(ps, m.k) : '—') + '</button>' + cells +
-      '<button type="button" class="ck" data-action="set-tick" data-item="' + it.id + '" data-si="' + i + '" aria-pressed="' + s.done + '" aria-label="Seria ' + (i + 1) + ' zrobiona">✓</button></div>';
+      '<button type="button" class="ck" data-action="set-tick" data-item="' + it.id + '" data-si="' + i + '" aria-pressed="' + s.done + '" aria-label="Seria ' + (i + 1) + ' zrobiona">✓</button>' +
+      '<button type="button" class="sdel" data-action="set-del" data-item="' + it.id + '" data-si="' + i + '" title="Usuń serię" aria-label="Usuń serię ' + (i + 1) + '">' + ICONS.del + '</button></div>';
   });
   // Working sets done last time beyond this list (from a plan: sets above the plan) as faint rows that can be added.
   if (prev) {
     const pw = workSets(prev.sets), have = it.sets.filter(s => s.type !== 'w').length;
     for (let k = have; k < pw.length; k++) h += '<div class="ws row ghost' + cls + '"><span class="sn"></span><span class="pv">' + pvText(pw[k], k) + '</span><span class="gh-l">' + (planN != null && k >= planN ? 'ostatnio ponad plan' : 'ostatnio') + '</span>' +
-      '<button type="button" class="ck add" data-action="set-add" data-item="' + it.id + '" aria-label="Dodaj serię">+</button></div>';
+      '<button type="button" class="ck add" data-action="set-add" data-item="' + it.id + '" aria-label="Dodaj serię">+</button><span></span></div>';
   }
   h += '<div class="wx-foot"><button type="button" class="lnk" data-action="set-add" data-item="' + it.id + '">+ Seria</button>' +
     '<label>Przerwa <select data-wk="rest" data-item="' + it.id + '">' + REST_OPTS.map(o => '<option value="' + o + '"' + (restFor(it) === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('') + '</select></label></div></div>';
@@ -4850,7 +4940,10 @@ function fitAction(a, t) {
     case 'cex-delete': if (armed(t)) { const x = state.exercises.find(e => e.id === ui.cex.id); if (x) { x.deleted = true; x.updatedAt = Date.now(); } closeDialog($('dlg-cex')); closeDialog($('dlg-exinfo')); commit(); flash('Usunięto ćwiczenie. Zapisane serie zostają w historii.'); } return true;
     case 'set-tick': tickSet(t.dataset.item, +t.dataset.si); return true;
     case 'set-open': openSetDialog(t.dataset.item, +t.dataset.si, t.dataset.f); return true;
-    case 'set-type': { const f = findItem(t.dataset.item); if (!f) return true; const s = f.it.sets[+t.dataset.si]; s.type = SET_TYPES[(SET_TYPES.indexOf(s.type) + 1) % SET_TYPES.length]; touchW(f.w); commit(); flash('Seria: ' + SET_TYPE_L[s.type].toLowerCase() + '.'); return true; }
+    case 'set-type': openSetMenu(t.dataset.item, +t.dataset.si); return true;
+    case 'st-type': { const m = ui.stMenu, f = m && findItem(m.itemId), st = f && f.it.sets[m.si]; if (st) { st.type = t.dataset.t; touchW(f.w); } closeDialog($('dlg-stype')); ui.stMenu = null; commit(); return true; }
+    case 'st-delete': { const m = ui.stMenu; closeDialog($('dlg-stype')); ui.stMenu = null; if (m) deleteSet(m.itemId, m.si); return true; }
+    case 'set-del': deleteSet(t.dataset.item, +t.dataset.si); return true;
     case 'set-prev': { const f = findItem(t.dataset.item); if (!f) return true; const p = prevSession(f.w, f.it.ex), si = +t.dataset.si, ps = p && p.sets[si]; if (!ps) return true; Object.assign(f.it.sets[si], { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km, fl: ps.fl }); touchW(f.w); commit(); return true; }
     case 'set-add': { const f = findItem(t.dataset.item); if (!f) return true; const l = f.it.sets[f.it.sets.length - 1]; f.it.sets.push(normSet({ type: l && l.type !== 'w' ? l.type : 'n' })); touchW(f.w); commit(); return true; }
     case 'set-delete': { const ed = ui.setEd, f = ed && findItem(ed.itemId); if (f) { f.it.sets.splice(ed.si, 1); touchW(f.w); } closeDialog($('dlg-set')); ui.setEd = null; commit(); return true; }
@@ -5048,6 +5141,7 @@ document.addEventListener('click', (ev) => {
     case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); scrollTop(); break;
     case 'scan-again': { const c = ui.lastScan; hideToast(); openMulti(c ? c.date : ui.date, c ? c.meal : nowMeal(), 'scan', c && c.target); break; }
     case 'toast-undo': {
+      if (ui.undoFn) { const fn = ui.undoFn; ui.undoFn = null; fn(); hideToast(); break; }
       if (ui.undoIds) { const now = Date.now(); for (const e of state.entries) if (ui.undoIds.includes(e.id)) { e.deleted = !!ui.undoAdd; e.updatedAt = now; } ui.undoIds = null; commit(); hideToast(); break; }
       const e = state.entries.find(x => x.id === ui.toastId); if (e) { e.deleted = true; e.updatedAt = Date.now(); commit(); } hideToast(); break;
     }
@@ -5363,7 +5457,6 @@ $('recipe-editor').addEventListener('change', ev => {   // unit of a recipe item
   if (inp) inp.value = numIn(e.portion ? e.portion.n : e.grams);
   rdRefreshRow(d, +i);
 });
-$('recipe-editor').addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.rdQ != null) setTimeout(() => { try { ev.target.select(); } catch (e) { } }, 0); });
 $('dm-search').addEventListener('input', () => {
   const v = $('dm-search').value, sh = /[#&]share=([A-Za-z0-9_-]+)/.exec(v);   // a pasted share link opens the import dialog
   const dl = /[#&]drive=([^&\s]+)/.exec(v); if (dl) { $('dm-search').value = ''; applyDriveLink(dl[1]); return; }   // a pasted Drive setup link
@@ -5371,14 +5464,22 @@ $('dm-search').addEventListener('input', () => {
   clearTimeout(multiTimer); multiTimer = setTimeout(() => { renderMultiSearch(); $('dm-results').scrollTop = 0; }, 120);
 });
 $('multi-text').addEventListener('input', () => { clearTimeout(multiTimer); multiTimer = setTimeout(parseMulti, 250); });
-$('dm-list').addEventListener('focusin', ev => {   // tapping a gram field selects its value, so typing replaces it
-  const el = ev.target; if (!el.dataset || el.dataset.multiG == null) return;
-  setTimeout(() => { try { el.setSelectionRange(0, el.value.length); } catch (e) { el.select(); } }, 0);
+// Any text field: getting focus selects its whole value, so typing replaces it. Done after the tap (Safari moves the caret on
+// mouseup/touchend), and only when focus arrives, so a second tap still places the caret.
+const SELECT_TYPES = new Set(['text', 'search', 'number', 'tel', 'email', 'url', 'password', '']);
+function selectAll(el) { try { el.setSelectionRange(0, el.value.length); } catch (e) { try { el.select(); } catch (e2) { } } }
+document.addEventListener('focusin', ev => {
+  const el = ev.target;
+  if (!(el instanceof HTMLInputElement) || !SELECT_TYPES.has(el.type) || el.readOnly || !el.value) return;
+  selectAll(el); setTimeout(() => { if (document.activeElement === el) selectAll(el); }, 0);
+  const up = e => { if (document.activeElement === el) { e.preventDefault(); selectAll(el); } };
+  el.addEventListener('mouseup', up, { once: true }); el.addEventListener('touchend', () => setTimeout(() => { if (document.activeElement === el) selectAll(el); }, 0), { once: true });
+  setTimeout(() => el.removeEventListener('mouseup', up), 500);
 });
 $('dm-list').addEventListener('input', ev => {
   const i = ev.target.dataset.multiG; if (i == null || !ui.multi) return;
   const g = num(ev.target.value, 0), r = ui.multi.rows[+i]; if (!r) return;
-  if (g > 0 && g <= 10000) { r.grams = g; r.portion = null; const pq = $('dm-pq' + i); if (pq) pq.hidden = true; const k = $('dm-k' + i); if (k) k.textContent = fmt(num(r.p.kcal, 0) * g / 100) + ' kcal'; }
+  if (g > 0 && g <= 10000) { r.grams = g; r.portion = null; const pq = $('dm-pq' + i); if (pq) pq.hidden = true; const k = $('dm-k' + i); if (k) k.textContent = fmt(num(r.p.kcal, 0) * g / 100) + ' kcal'; renderMultiLeft(); }
 });
 window.addEventListener('hashchange', handleShareHash);
 $('w-date').addEventListener('change', () => { $('w-kg').value = ''; renderMeasure(); });
