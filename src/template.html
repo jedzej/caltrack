@@ -558,6 +558,10 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .tdee { border: 2px solid var(--ink); background: var(--card); padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.4; }
 .tdee b.big { font-family: var(--font-display); font-weight: 900; font-size: 26px; font-stretch: 80%; font-variant-numeric: tabular-nums; }
 .chart-legend .ml::before { background: var(--mc); border-radius: 2px; }
+.hm-ctl { gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+.hm-seg button { min-height: 32px; padding: 0 9px; font-size: 13px; }
+.hm-seg .ls { display: none; }
+@media (max-width: 430px) { .hm-seg .lf { display: none; } .hm-seg .ls { display: inline; } .hm-seg button { padding: 0 7px; } }
 .chart-wrap .seg { fill: var(--mc); }
 .chart-tip .tr { display: flex; align-items: center; gap: 6px; font-weight: 400; }
 .chart-tip .tr i { width: 8px; height: 8px; border-radius: 2px; background: var(--mc); flex: none; }
@@ -3032,34 +3036,38 @@ function barChart(days, key, g, unit, W, H, aria, needs, needsUnc) {
   }
   return svg + '</svg>';
 }
-// Kcal per day stacked by meal (fixed meal order bottom-up, one categorical colour per meal, 2px surface gaps between segments).
-function mealStackChart(days, g, W, H, aria) {
-  const padL = 40, padR = 8, padT = 14, padB = 26;
-  const maxV = Math.max(Math.max(0, ...days.map((d, i) => goalOf(g, i))) * 1.25, ...days.map(d => d.t.kcal), 500);
-  const step = niceStep(maxV), top = Math.ceil(maxV / step) * step;
+// Per day stacked by meal (fixed meal order bottom-up, one categorical colour per meal, 2px surface gaps between segments).
+// key: 'kcal' | 'p' | 'f' | 'c'; pct: each day as 100% (the meals' shares), without the goal line.
+function mealStackChart(days, g, W, H, aria, key = 'kcal', pct = false) {
+  const padL = 40, padR = 8, padT = 14, padB = 26, unit = key === 'kcal' ? 'kcal' : 'g';
+  const val = (d, m) => (d.mm[m] && d.mm[m][key]) || 0, total = d => MEALS.reduce((a, m) => a + val(d, m), 0);
+  const maxV = pct ? 100 : Math.max(Math.max(0, ...days.map((d, i) => goalOf(g, i))) * 1.25, ...days.map(total), key === 'kcal' ? 500 : 20);
+  const step = pct ? 25 : niceStep(maxV), top = pct ? 100 : Math.ceil(maxV / step) * step;
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   const bw = (W - padL - padR) / days.length;
-  const tips = days.map((d, i) => [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t.kcal) + ' kcal', '', d.k,
-    MEALS.filter(m => d.m[m] > 0).reverse().map(m => [MEAL_LABELS[m], fmt(d.m[m]), m])]);
+  const tips = days.map((d, i) => { const t = total(d); return [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(t) + ' ' + unit, '', d.k,
+    MEALS.filter(m => val(d, m) > 0).reverse().map(m => [MEAL_LABELS[m], fmt(val(d, m)) + (key === 'kcal' ? '' : ' g') + (pct || key !== 'kcal' ? ' · ' + fmt(val(d, m) / t * 100) + '%' : ''), m])]; });
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-sync="hist" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
   for (let v = 0; v <= top; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
   svg += '</g><g class="axis">';
-  for (let v = 0; v <= top; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
+  for (let v = 0; v <= top; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + (pct ? '%' : '') + '</text>';
   const tick = days.length <= 45 ? 7 : Math.ceil(days.length / 6 / 7) * 7;
   days.forEach((d, i) => { if ((days.length - 1 - i) % tick === 0) { const dd = parseKey(d.k); svg += '<text x="' + (padL + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + dd.getDate() + '.' + String(dd.getMonth() + 1).padStart(2, '0') + '</text>'; } });
   svg += '</g>';
   const gap = bw >= 6 ? 2 : 1;
   days.forEach((d, i) => {
+    const t = total(d); if (!(t > 0)) return;
     let acc = 0;
     for (const m of MEALS) {
-      const v = d.m[m]; if (!(v > 0)) continue;
+      const raw = val(d, m); if (!(raw > 0)) continue;
+      const v = pct ? raw / t * 100 : raw, end = pct ? 100 : t;
       const y0 = y(acc), y1 = y(acc + v); acc += v;
-      const h = y0 - y1 - (acc < d.t.kcal ? gap : 0);   // surface gap above every segment except the top one
+      const h = y0 - y1 - (acc < end - 1e-9 ? gap : 0);   // surface gap above every segment except the top one
       if (h <= 0.3) continue;
       svg += '<rect class="seg" style="--mc:var(--meal-' + m + ')" x="' + (padL + bw * i + Math.min(2, bw * .15)).toFixed(1) + '" y="' + (y0 - h).toFixed(1) + '" width="' + Math.max(1, bw - 2 * Math.min(2, bw * .15)).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
     }
   });
-  svg += goalLineSVG(g, days.length, padL, bw, y);
+  if (!pct) svg += goalLineSVG(g, days.length, padL, bw, y);
   return svg + '</svg>';
 }
 /* ---------- Body weight ---------- */
@@ -3280,9 +3288,9 @@ function renderHistory() {
   const rg = renderRange($('hist-range'), 'histRange', 56);
   const days = [];
   for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) {
-    const list = eatenEntries(state, k), m = {};
-    for (const e of list) m[e.meal] = (m[e.meal] || 0) + entryNutrition(e).kcal;
-    days.push({ k, t: sumEntries(list), n: list.length, m, goal: goalAt(state, k, gl), partial: list.length > 0 && !dayDone(k) });
+    const list = eatenEntries(state, k), m = {}, mm = {};
+    for (const e of list) { const n = entryNutrition(e), x = mm[e.meal] || (mm[e.meal] = { kcal: 0, p: 0, f: 0, c: 0 }); for (const q in x) x[q] += n[q]; m[e.meal] = x.kcal; }
+    days.push({ k, t: sumEntries(list), n: list.length, m, mm, goal: goalAt(state, k, gl), partial: list.length > 0 && !dayDone(k) });
   }
   const counted = d => d.n > 0 && !d.partial, partial = days.find(d => d.partial);
   const gArr = key => days.map(d => d.goal ? d.goal[key] : 0), g = gArr('kcal');   // goal of each day
@@ -3320,9 +3328,17 @@ function renderHistory() {
         (w.goalDays ? '<b class="' + st + '">' + (w.balance > 0 ? '+' : w.balance < 0 ? '−' : '±') + fmt(Math.abs(w.balance)) + ' kcal</b>' : '<b class="muted">bez celu</b>') + '</div>';
     }).join('') + '</div>' : '<div class="muted small">Brak wpisów w wybranym okresie.</div>') + '</div>';
   const mc = mealCfg(), shownMeals = MEALS.filter(m => mc[m].on || days.some(d => d.m[m] > 0));
-  const mealChart = '<div class="macro-chart"><div class="mc-head"><b>Kalorie wg posiłków</b></div>' +
-    '<div class="chart-legend">' + shownMeals.map(m => '<span class="ml" style="--mc:var(--meal-' + m + ')">' + MEAL_LABELS[m] + '</span>').join('') + '</div>' +
-    '<div class="chart-wrap">' + mealStackChart(days, g, W, 200, 'Kalorie dziennie z podziałem na posiłki') + '</div></div>';
+  // By meal: calories or one macro, in kcal / grams or as each meal's share of the day (how the split between meals changed)
+  const mk = ['kcal', 'p', 'f', 'c'].includes(prefGet('histMealKey')) ? prefGet('histMealKey') : 'kcal', mpct = prefGet('histMealPct') === '1';
+  const MK = { kcal: ['Kalorie', 'Kalorie'], p: ['Białko', 'Białko'], f: ['Tłuszcz', 'Tłuszcz'], c: ['Węglowodany', 'Węglow.'] };
+  const shareAvg = m => { const ds = logged.filter(d => d.mm && MEALS.some(x => d.mm[x] && d.mm[x][mk] > 0)); if (!ds.length) return null;
+    return ds.reduce((a, d) => { const t = MEALS.reduce((s, x) => s + ((d.mm[x] && d.mm[x][mk]) || 0), 0); return a + ((d.mm[m] && d.mm[m][mk]) || 0) / t; }, 0) / ds.length * 100; };
+  const mealChart = '<div class="macro-chart"><div class="mc-head"><b>' + MK[mk][0] + ' wg posiłków</b><span class="muted small">' + (mpct ? 'udział posiłków w dniu' : mk === 'kcal' ? 'kcal dziennie' : 'gramy dziennie') + '</span></div>' +
+    '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Składnik">' + Object.entries(MK).map(([k, l]) => '<button type="button" data-action="hist-meal-key" data-k="' + k + '" aria-pressed="' + (k === mk) + '"><span class="lf">' + l[0] + '</span><span class="ls">' + l[1] + '</span></button>').join('') + '</div>' +
+    '<div class="seg hm-seg" role="group" aria-label="Jednostka"><button type="button" data-action="hist-meal-pct" data-v="0" aria-pressed="' + !mpct + '">' + (mk === 'kcal' ? 'kcal' : 'g') + '</button><button type="button" data-action="hist-meal-pct" data-v="1" aria-pressed="' + mpct + '">%</button></div></div>' +
+    '<div class="chart-legend">' + shownMeals.map(m => { const a = mpct ? shareAvg(m) : null; return '<span class="ml" style="--mc:var(--meal-' + m + ')">' + MEAL_LABELS[m] + (a != null ? ' ' + fmt(a) + '%' : '') + '</span>'; }).join('') + '</div>' +
+    '<div class="chart-wrap">' + mealStackChart(days, mpct ? [] : gArr(mk), W, 200, MK[mk][0] + (mpct ? ': udział posiłków w każdym dniu' : ' dziennie z podziałem na posiłki'), mk, mpct) + '</div>' +
+    (mpct ? '<div class="muted small">Przy posiłkach: średni udział w dniach z wpisami w wybranym okresie.</div>' : '') + '</div>';
   const hidden = blind() && !ui.historyReveal;
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
@@ -5351,6 +5367,8 @@ document.addEventListener('click', (ev) => {
     case 'copy-from': openCopy('from', t.dataset.meal); break;
     case 'copy-to': openCopy('to', t.dataset.meal); break;
     case 'share-meal': shareMeal(t.dataset.meal); break;
+    case 'hist-meal-key': prefSet('histMealKey', t.dataset.k); renderHistory(); break;
+    case 'hist-meal-pct': prefSet('histMealPct', t.dataset.v); renderHistory(); break;
     case 'qr-share-link': shareOut('link'); break;
     case 'qr-share-data': shareOut('data'); break;
     case 'recipe-save': openRecipeDialog(null, t.dataset.meal); break;
