@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, parseDuration, durText, cardioPace, cardioProfile, distText };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
-const { goalAt, autoGoal, normWGoal, GOAL_START } = lib;
+const { goalAt, autoGoal, normWGoal, GOAL_START, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -334,5 +334,17 @@ test('autoGoal: last week intake and weight change -> needs; cut / keep / bulk; 
   assert.equal(swing.meta.dKg, -1.5); assert.ok(swing.meta.low.some(x => x.includes('ograniczona')));
   const low = autoGoal({ ...wg, rate: 1 }, days.map(d => ({ ...d, kcal: 1000 })), weights, today);
   assert.ok(low.kcal >= 1200 - 5);   // floor
+});
+test('cardio: durations, distances and pace in each activity\'s units', () => {
+  assert.equal(parseDuration('30'), 1800); assert.equal(parseDuration('30:15'), 1815); assert.equal(parseDuration('1:05:00'), 3900);
+  assert.equal(parseDuration('7,5'), 450); assert.equal(parseDuration('abc'), null); assert.equal(parseDuration(''), null);
+  assert.equal(durText(1815), '30:15'); assert.equal(durText(3900), '1:05:00');
+  const run = cardioProfile('e:bieg'), bike = cardioProfile('e:rower'), row = cardioProfile('e:wioslarz'), swim = cardioProfile('e:plywanie');
+  assert.equal(cardioPace(1800, 6, run), '5:00 /km');
+  assert.equal(cardioPace(3600, 25, bike), '25,0 km/h');
+  assert.equal(cardioPace(480, 2, row), '2:00 /500 m');
+  assert.equal(cardioPace(1200, 1, swim), '2:00 /100 m');
+  assert.equal(cardioPace(1800, null, run), '');
+  assert.equal(distText(2, row), (2000).toLocaleString('pl-PL') + ' m'); assert.equal(distText(5.25, run), '5,25 km');
 });
 console.log(`\n${passed} tests passed`);
