@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, parseDuration, durText, cardioPace, cardioProfile, distText };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
-const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
+const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -427,5 +427,15 @@ test('weights: one per day, the newest change wins (app and Fitatu ids for the s
   const ws = [w('fitatu-w-2026-11-20', '2026-11-20', 80, 10), w('w:2026-11-20', '2026-11-20', 79.5, 20), w('w:2026-11-19', '2026-11-19', 80.2, 5),
     w('fitatu-w-2026-11-18', '2026-11-18', 81, 10), w('w:2026-11-18', '2026-11-18', 70, 30, true)];
   assert.deepEqual(dayWeights(ws).map(x => [x.date, x.kg]), [['2026-11-18', 81], ['2026-11-19', 80.2], ['2026-11-20', 79.5]]);
+});
+test('qrEncode: size per version, finder patterns, capacity limits', () => {
+  const q1 = qrEncode('HELLO');
+  assert.equal(q1.ver, 1); assert.equal(q1.size, 21);
+  for (const [x, y] of [[0, 0], [6, 0], [0, 6], [20, 0], [0, 20], [3, 3]]) assert.equal(q1.dark(x, y), true);   // finder corners and centres
+  assert.equal(q1.dark(1, 1), false); assert.equal(q1.dark(7, 7), false);   // finder ring, separator
+  assert.equal(qrDataCodewords(1, 'L'), 19); assert.equal(qrDataCodewords(40, 'L'), 2956); assert.equal(qrDataCodewords(40, 'M'), 2334);
+  const big = qrEncode('x'.repeat(2953)); assert.equal(big.ver, 40); assert.equal(big.size, 177);
+  assert.equal(qrEncode('x'.repeat(2954)), null);
+  const url = qrEncode('https://example.org/caltrack/#share=' + 'A'.repeat(600)); assert.ok(url.ver > 10 && url.ver < 25);
 });
 console.log(`\n${passed} tests passed`);
