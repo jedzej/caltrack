@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, parseDuration, durText, cardioPace, cardioProfile, distText };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, weekNeeds, parseDuration, durText, cardioPace, cardioProfile, distText };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
-const { goalAt, autoGoal, normWGoal, GOAL_START, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
+const { goalAt, autoGoal, normWGoal, GOAL_START, weekNeeds, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -323,6 +323,8 @@ test('autoGoal: last week intake and weight change -> needs; cut / keep / bulk; 
   assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
   assert.ok(autoGoal(wg, days.slice(0, 3), [weights[4]], today).err);
   assert.equal(r.meta.low, undefined);   // enough data: no warning
+  assert.equal(Math.round(weekNeeds(days, weights, today).tdee), r.meta.tdee);   // one estimate for the goal, Diary and History
+  assert.equal(Math.round(weekNeeds(days, weights, '2026-12-03').tdee), r.meta.tdee);   // constant through the week
   // one weigh-in last week + this week's, 2 logged days: trend through both points, flagged as low data
   const few = autoGoal(wg, days.filter(d => d.k >= '2026-11-27'), [{ date: '2026-11-23', kg: 82.4 }, { date: '2026-11-30', kg: 82.0 }], today);
   assert.equal(few.meta.method, 'trend'); assert.equal(few.meta.dKg, -0.4); assert.equal(few.meta.tdee, Math.round(2500 + 0.4 * 1100));
