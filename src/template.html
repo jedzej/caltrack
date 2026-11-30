@@ -381,6 +381,21 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .da-list .res[aria-selected="true"] { background: var(--accent-soft); }
 .da-list .res { padding-right: 12px; }
 .da.qr { gap: 10px; }
+#day-bar:not(:has(.blind-bar)) { cursor: pointer; }
+.dd-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; padding: 0 10px 8px 0; }
+.dd-sec { border-top: 2px solid var(--ink); padding-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.dd-sec h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.dd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid var(--soft); align-items: baseline; }
+.dd-row b { font-family: var(--font-display); font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.dd-row b small { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.dd-row .l { font-weight: 600; }
+.dd-row .h { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.dd-row b.under { color: var(--under); } .dd-row b.over { color: var(--over); } .dd-row b.ok { color: var(--ok); } .dd-row b.unk { color: var(--muted); }
+.dd-mac { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+.dd-mac th, .dd-mac td { padding: 6px 4px; border-bottom: 1px solid var(--soft); text-align: right; }
+.dd-mac th:first-child, .dd-mac td:first-child { text-align: left; }
+.dd-mac th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.dd-mac td.over { color: var(--over); font-weight: 700; }
 .qr-box { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
 .qr-box svg { display: block; width: min(100%, calc(100dvh - 250px)); height: auto; aspect-ratio: 1; border-radius: 6px; }
 .qr-box .msg { text-align: center; }
@@ -971,7 +986,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 <header class="top gutter">
   <div class="wrap">
     <h1 class="wordmark">Cal<span>Track</span></h1>
-    <div class="seg mode-seg" role="group" aria-label="Tryb aplikacji">
+    <div class="seg mode-seg" role="group" aria-label="Tryb aplikacji" data-action="mode">
       <button type="button" id="mode-eat" data-action="mode" data-mode="eat" aria-pressed="true">Jedz</button>
       <button type="button" id="mode-fit" data-action="mode" data-mode="fit" aria-pressed="false">Ćwicz</button>
     </div>
@@ -1276,7 +1291,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 </main>
 
 <div class="add-bar gutter" id="add-bar"><div class="wrap">
-  <div class="day-bar" id="day-bar" role="group" aria-label="Podsumowanie dnia"></div>
+  <div class="day-bar" id="day-bar" role="button" tabindex="0" data-action="day-info" aria-label="Podsumowanie dnia: szczegóły"></div>
   <button type="button" class="btn primary big add-big" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj<small id="add-to"></small></span></button>
 </div></div>
 
@@ -1373,6 +1388,16 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     </div>
     <input type="search" id="da-search" autocomplete="off" spellcheck="false" placeholder="Szukaj innego produktu" enterkeyhint="search">
     <div class="da-list" id="da-list" role="listbox" aria-labelledby="da-title"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-day" class="dlg-full" aria-labelledby="dd-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow" id="dd-eyebrow">Podsumowanie dnia</div><h2 id="dd-title"></h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div class="dd-body" id="dd-body"></div>
   </div>
 </dialog>
 
@@ -2722,6 +2747,50 @@ function balanceRow(k, r, eaten) {
     '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b></span>' +
     '<span class="db-s">' + (bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero') + (r.low && r.low.length ? '*' : '') + '</span></div>';
 }
+// Day details (tap on the Diary's goal tiles): eaten, planned, energy needs, goal, deficit and the rate of weight change
+// it implies (7700 kcal per kg), each with a line on what it means.
+function openDayInfo() {
+  if (blind()) return;
+  const k = ui.date, today = todayKey(), list = liveEntries(state, k), eaten = sumEntries(list), plan = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false })));
+  const g = goalAt(state, k), r = k <= today ? needsAt(k, intakeByDay(), liveWeights()) : needsAt(today, intakeByDay(), liveWeights());
+  const tdee = r && r.tdee > 0 ? Math.round(r.tdee / 10) * 10 : null, wg = state.settings.wgoal;
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v)));
+  const rate = kcalDay => kcalDay * 7 / 7700;   // kg per week if this daily balance went on
+  const rateTxt = kcalDay => { const x = rate(kcalDay); return (x > 0 ? '+' : x < 0 ? '−' : '±') + fmt(Math.abs(x), 2) + '<small>kg/tydz.</small>'; };
+  const row = (label, val, unit, hint, cls) => '<div class="dd-row"><span class="l">' + label + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b>' + (hint ? '<span class="h">' + hint + '</span>' : '') + '</div>';
+  const done = k < today || dayDone(k), withPlan = eaten.kcal + plan.kcal;
+  let h = '<div class="dd-sec"><h3>Kalorie</h3>' +
+    row('Zjedzone', fmt(eaten.kcal), 'kcal', 'Suma pozycji odhaczonych jako zjedzone' + (k === today && !done ? '; dzień jeszcze trwa.' : '.')) +
+    row('Zaplanowane', fmt(plan.kcal), 'kcal', plan.kcal > 0 ? 'Pozycje z oznaczeniem „plan”, jeszcze nie zjedzone. Razem z nimi: ' + fmt(withPlan) + ' kcal.' : 'Brak zaplanowanych pozycji.');
+  if (g && g.kcal > 0) {
+    const left = g.kcal - eaten.kcal;
+    h += row('Cel', fmt(g.kcal), 'kcal', (g.source === 'auto' ? 'Ustawiony automatycznie z celu wagowego' : 'Ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.') +
+      row(left >= 0 ? 'Zostało do celu' : 'Ponad cel', fmt(Math.abs(left)), 'kcal', plan.kcal > 0 ? 'Po zjedzeniu planu: ' + (g.kcal - withPlan >= 0 ? 'zostanie ' + fmt(g.kcal - withPlan) : 'ponad cel o ' + fmt(withPlan - g.kcal)) + ' kcal.' : '', goalStatus(eaten.kcal, g.kcal));
+  } else h += row('Cel', '—', '', 'Brak celu kalorii w tym dniu (tryb „Tylko zliczanie”).');
+  h += '</div><div class="dd-sec"><h3>Spalanie i bilans</h3>';
+  if (tdee) {
+    h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' po zmianie diety' : '') + '.');
+    const bal = eaten.kcal - tdee;
+    h += row(bal < 0 ? 'Deficyt dnia' : 'Nadwyżka dnia', sg(bal), 'kcal', 'Zjedzone minus zapotrzebowanie' + (k === today && !done ? ' (na razie, dzień trwa)' : '') + '.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : ''), bal < 0 ? 'under' : bal > 0 ? 'over' : '');
+    h += row('Tempo przy takim dniu', rateTxt(withPlan - tdee), '', 'Gdyby każdy dzień wyglądał jak ten' + (plan.kcal > 0 ? ' (z planem)' : '') + ': zmiana wagi o tyle na tydzień (7700 kcal ≈ 1 kg).');
+    if (g && g.kcal > 0) {
+      const gd = g.kcal - tdee;
+      h += row(gd < 0 ? 'Deficyt przy celu' : 'Nadwyżka przy celu', sg(gd), 'kcal', 'Cel minus zapotrzebowanie: tyle wychodzi, jeśli jesz dokładnie cel.', gd < 0 ? 'under' : gd > 0 ? 'over' : '') +
+        row('Spodziewane tempo przy celu', rateTxt(gd), '', 'Przy jedzeniu celu codziennie' + (wg && wg.on ? '; cel wagowy zakłada tempo ' + fmt(wg.rate, 1) + ' kg/tydz.' : '') + '. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.');
+    }
+  } else {
+    h += row('Zapotrzebowanie', '?', '', r && r.uncertain ? 'Pierwsze 14 dni śledzenia: za mało danych, żeby ocenić spalanie.' : 'Potrzebne są posiłki z ostatnich tygodni i co najmniej dwa ważenia w ostatnich 4 tygodniach (w tym jedno z 14 dni).', 'unk') +
+      row('Deficyt i tempo', '?', '', 'Pojawią się, gdy będzie znane zapotrzebowanie.', 'unk');
+  }
+  h += '</div><div class="dd-sec"><h3>Makroskładniki</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th><th>Plan</th><th>Cel</th><th>Zostało</th></tr></thead><tbody>' +
+    [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']].map(([q, l]) => { const gq = g && g[q] > 0 ? g[q] : 0, lf = gq - eaten[q];
+      return '<tr><td>' + l + '</td><td>' + fmt(eaten[q]) + ' g</td><td>' + (plan[q] > 0 ? fmt(plan[q]) + ' g' : '–') + '</td><td>' + (gq ? fmt(gq) + ' g' : '–') + '</td><td' + (gq && lf < 0 ? ' class="over"' : '') + '>' + (gq ? (lf < 0 ? '−' : '') + fmt(Math.abs(lf)) + ' g' : '–') + '</td></tr>'; }).join('') +
+    '</tbody></table></div>';
+  $('dd-title').textContent = dayTitle(k) + (k === today || dayTitle(k) !== longDate(k) ? ' · ' + longDate(k) : '');
+  $('dd-body').innerHTML = h;
+  openDialog($('dlg-day'));
+  $('dd-body').scrollTop = 0;
+}
 function renderDiary() {
   const k = ui.date;
   $('add-to').textContent = MEAL_LABELS[nowMeal()] + ' · ' + dayTitle(k).toLowerCase();   // where the "Dodaj" button adds
@@ -3082,19 +3151,19 @@ function mealStackChart(days, g, W, H, aria, key = 'kcal', pct = false) {
   if (!pct) svg += goalLineSVG(g, days.length, padL, bw, y);
   return svg + '</svg>';
 }
-// Calendar heatmap: rows = weekdays (Mon–Sun), columns = 12 weeks; the arrows page back and forth by 12 weeks, from the
+// Calendar heatmap: rows = weekdays (Mon–Sun), columns = 12 weeks; the arrows move the window by 3 weeks, from the
 // current week back to the first entry (independent of the History range). Colour = how the day kept that day's goal, as
 // everywhere in the app: blue under, green within the tolerance, red over; under/over get stronger the further from the goal.
 // No goal: grey. Days without entries: empty outlines; today in progress: dashed. Right: the weekday's average in these weeks.
-const HEAT_WEEKS = 12;
-function heatmapHTML(key, W, sel, page) {
+const HEAT_WEEKS = 12, HEAT_STEP = 3;
+function heatmapHTML(key, W, sel, offset) {   // offset: weeks back from the current week
   const unit = key === 'kcal' ? 'kcal' : 'g', today = todayKey(), gl = liveGoals(state);
   const byDate = new Map();
   for (const e of state.entries) { if (e.deleted) continue; const l = byDate.get(e.date); if (l) l.push(e); else byDate.set(e.date, [e]); }
   const firstK = [...byDate.keys()].sort()[0] || today, firstMon = mondayOf(firstK < today ? firstK : today);
-  const pages = Math.max(1, Math.ceil((daysBetween(firstMon, mondayOf(today)) / 7 + 1) / HEAT_WEEKS));
-  const pg = Math.max(0, Math.min(pages - 1, page || 0));
-  const start = addDays(mondayOf(today), -7 * (HEAT_WEEKS * (pg + 1) - 1));   // Monday of the first column
+  const maxOff = Math.max(0, daysBetween(firstMon, mondayOf(today)) / 7 + 1 - HEAT_WEEKS);
+  const pg = Math.max(0, Math.min(maxOff, offset || 0));
+  const start = addDays(mondayOf(today), -7 * (HEAT_WEEKS - 1 + pg));   // Monday of the first column
   const days = [];
   for (let i = 0; i < HEAT_WEEKS * 7; i++) {
     const k = addDays(start, i); if (k > today) break;
@@ -3128,9 +3197,9 @@ function heatmapHTML(key, W, sel, page) {
   for (let i = 0; i < 7; i++) svg += '<text class="ha" x="' + ax + '" y="' + (padT + cs * i + cs / 2 + 4).toFixed(1) + '">' + (cnt[i] ? fmt(sum[i] / cnt[i]) : '–') + '</text>';
   svg += '</svg>';
   const dm = k => { const x = parseKey(k); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0') + (x.getFullYear() !== parseKey(today).getFullYear() ? '.' + x.getFullYear() : ''); };
-  const nav = '<div class="heat-nav"><button type="button" class="btn sm" data-action="heat-page" data-p="' + (pg + 1) + '"' + (pg >= pages - 1 ? ' disabled' : '') + ' aria-label="Wcześniejsze tygodnie">‹</button>' +
+  const nav = '<div class="heat-nav"><button type="button" class="btn sm" data-action="heat-page" data-p="' + Math.min(maxOff, pg + HEAT_STEP) + '"' + (pg >= maxOff ? ' disabled' : '') + ' aria-label="3 tygodnie wcześniej">‹</button>' +
     '<span>' + dm(start) + ' – ' + dm(days.length ? days[days.length - 1].k : start) + (pg ? '' : ' (do dziś)') + '</span>' +
-    '<button type="button" class="btn sm" data-action="heat-page" data-p="' + (pg - 1) + '"' + (pg <= 0 ? ' disabled' : '') + ' aria-label="Późniejsze tygodnie">›</button></div>';
+    '<button type="button" class="btn sm" data-action="heat-page" data-p="' + Math.max(0, pg - HEAT_STEP) + '"' + (pg <= 0 ? ' disabled' : '') + ' aria-label="3 tygodnie później">›</button></div>';
   const sd = sel && days.find(d => d.k === sel), gk = sd && sd.goal ? sd.goal[key] : 0;
   const info = sd ? '<div class="heat-sel"><span><b>' + esc(tipDay(sd.k)) + '</b>: ' + (sd.n ? fmt(sd.t[key]) + ' ' + unit + (gk > 0 ? ' · ' + fmt(sd.t[key] / gk * 100) + '% celu' : '') + (sd.partial ? ' · w trakcie' : '') : 'brak wpisów') + '</span>' +
     '<button type="button" class="lnk" data-action="goto-day" data-date="' + sd.k + '">Zobacz dzień</button></div>' : '<div class="muted small">Dotknij dnia, żeby zobaczyć wartość.</div>';
@@ -5162,7 +5231,7 @@ function renderFitSettings() {
 function fitAction(a, t) {
   switch (a) {
     case 'mode': {
-      const m = t.dataset.mode === 'fit' ? 'fit' : 'eat';
+      const m = ui.mode === 'fit' ? 'eat' : 'fit';   // a tap anywhere on the switch flips to the other mode
       ui.mode = m; prefSet('mode', m);
       const v = prefGet('view:' + m), list = m === 'fit' ? FIT_VIEWS : EAT_VIEWS;
       ui.view = list.includes(v) ? v : list[0];
@@ -5433,6 +5502,7 @@ document.addEventListener('click', (ev) => {
     case 'copy-to': openCopy('to', t.dataset.meal); break;
     case 'share-meal': shareMeal(t.dataset.meal); break;
     case 'hist-heat-key': prefSet('histHeatKey', t.dataset.k); renderHistory(); break;
+    case 'day-info': if (!t.closest('.blind-bar')) openDayInfo(); break;
     case 'heat-page': ui.heatPage = Math.max(0, +t.dataset.p || 0); ui.heatSel = null; renderHistory(); break;
     case 'heat-day': ui.heatSel = ui.heatSel === t.dataset.date ? null : t.dataset.date; renderHistory(); break;
     case 'hist-meal-key': prefSet('histMealKey', t.dataset.k); renderHistory(); break;
@@ -5731,6 +5801,7 @@ $('dm-list').addEventListener('input', ev => {
   if (g > 0 && g <= 10000) { r.grams = g; r.portion = null; const pq = $('dm-pq' + i); if (pq) pq.hidden = true; const k = $('dm-k' + i); if (k) k.textContent = fmt(num(r.p.kcal, 0) * g / 100) + ' kcal'; renderMultiLeft(); }
 });
 window.addEventListener('hashchange', handleShareHash);
+$('day-bar').addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === $('day-bar')) { ev.preventDefault(); openDayInfo(); } });
 $('w-date').addEventListener('change', () => { $('w-kg').value = ''; renderMeasure(); });
 $('cx-type').addEventListener('change', () => { $('cx-unit-f').hidden = $('cx-type').value !== 'c'; });
 $('dlg-entry').addEventListener('close', () => { ui.editing = null; const b = ui.entryBack; ui.entryBack = null; if (b) reopenPopup(b); });
