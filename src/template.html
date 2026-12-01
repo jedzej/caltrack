@@ -449,7 +449,18 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .dm-alts button { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--hair); background: none; cursor: pointer; font-size: 13.5px; color: var(--ink); }
 .dm-alts button[aria-selected="true"] { background: var(--accent-soft); font-weight: 600; }
 .dm-alts button:last-child { border-bottom: 0; }
-.dm-row .x { grid-row: span 2; min-height: 34px; padding: 0 10px; }
+.ck-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--hair); cursor: pointer; }
+.ck-row:last-child { border-bottom: 0; }
+.ck-row .en { font-weight: 500; overflow-wrap: anywhere; }
+.ck-row .nmw, .dm-row.ck .nmw { display: grid; gap: 1px; min-width: 0; }
+.ck-row .eb { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.ck-row .eg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ck-row .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.ck-row input[type=checkbox], .dm-row.ck input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.dm-row.ck > * { grid-row: auto; }
+.dm-row.ck { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+
+.ck-row.off .en, .ck-row.off .eg, .ck-row.off .eb, .dm-row.ck.off .nm, .dm-row.ck.off .g, .dm-row.ck.off .k, .dm-row.ck.off .src { opacity: .45; }
 .dcp-list { max-height: 38vh; overflow-y: auto; }
 .meal-add { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 8px 0; min-height: 40px; text-align: left; font-size: 14px; }
 .entry {
@@ -470,10 +481,6 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .meal-head .plan-col ~ .dm { opacity: .6; }
 .dentry.planned .dn { font-style: italic; }
 .tag.plan-tag { border-color: var(--muted); color: var(--muted); font-style: normal; }
-.repeat-meal { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1.5px dashed var(--hair); background: none; color: var(--muted); border-radius: 4px; padding: 8px 10px; margin: 6px 0 2px; cursor: pointer; font-size: 13.5px; line-height: 1.3; }
-.repeat-meal:hover { border-color: var(--accent); color: var(--ink); }
-.repeat-meal b { color: var(--accent); }
-.repeat-meal svg { width: 18px; height: 18px; flex: none; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .meal-actions .eaten-btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .dentry { width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 7px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; }
 .dentry:hover { background: var(--soft); }
@@ -488,6 +495,11 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-top: 10px; padding: 0 0 5px; border-bottom: 1px solid var(--hair); }   /* part of the sticky date bar */
 #day-meals { gap: 12px; }
 #day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
+.meal-add, #day-meals .meal-add { background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 0 8px; min-height: 28px; border-radius: 4px; }
+#day-meals .meal-actions { margin-top: 6px; }
+#day-meals .meal-actions .ico { min-width: 30px; min-height: 28px; background: color-mix(in srgb, var(--ink) 9%, transparent); }   /* the icon buttons on the left: grey tint */
+#day-meals .meal-actions .ico:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }   /* same as the workout's "+ Seria" buttons */
+.meal-add:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .meal-head .sum b { color: var(--ink); font-weight: 600; }
 .entry .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .empty { padding: 18px; border: 1.5px dashed var(--hair); text-align: center; color: var(--muted); }
@@ -525,6 +537,8 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .pick-day button { flex: 1 1 0; min-width: 0; padding: 3px 0; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pick-day button .dw { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .pick-day button.is-today:not([aria-checked="true"]) { color: var(--accent); }
+.pick-day .cal-btn { display: grid; place-items: center; }
+.pick-day .cal-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .in-meal { border: 1px solid var(--hair); background: var(--card); padding: 2px 10px; }
 .in-meal .im-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 4px 0 3px; border-bottom: 1.5px solid var(--ink); font-size: 13px; }
 .in-meal .im-head b { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; letter-spacing: .02em; }
@@ -799,8 +813,12 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .meal-row input[type="time"] { min-height: 38px; padding: 0 8px; font-variant-numeric: tabular-nums; font-size: 16px; }
 .meal-row.off label { color: var(--muted); font-weight: 400; }
 .meal-row.off input[type="time"] { opacity: .5; }
-.dm-mode { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.dm-mode button { padding: 0 4px; font-size: 13px; line-height: 1.15; }
+.stabs.dm-mode { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 2px 0 0; }   /* the add sheet's modes: icon tabs as in settings */
+.stabs.dm-mode.no-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stabs.dm-mode button svg { width: 22px; height: 22px; }
+.stabs.dm-mode button[aria-selected="true"] { color: var(--accent); }
+#dm-copy-pane { display: grid; gap: 8px; }
+#dm-copy-pane[hidden] { display: none; }
 #dm-search { width: 100%; padding-left: 12px; font-size: 16px; min-height: 44px; border: 2px solid var(--ink); }
 #dm-search-pane { display: grid; gap: 6px; }
 #dm-search-pane[hidden] { display: none; }
@@ -890,7 +908,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wx-head .ico:hover { background: var(--soft); color: var(--ink); }
 .wx-head .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .wx-head .ico.danger[data-armed="1"] { color: var(--over); width: auto; padding: 0 6px; font-size: 12.5px; font-weight: 700; }
-.ws { display: grid; grid-template-columns: 38px minmax(0, 1fr) 70px 58px 44px 26px; gap: 0 6px; align-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.ws { display: grid; grid-template-columns: 38px minmax(0, 1fr) 26px 70px 58px 44px; gap: 0 6px; align-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; }
 .ws.hd { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 6px; padding-bottom: 2px; }
 .ws.hd span:nth-child(n+3) { text-align: center; }
 .ws.row { border-bottom: 1px solid var(--soft); min-height: 46px; }
@@ -901,13 +919,15 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .ws .sn.w { color: var(--warn); } .ws .sn.d { color: var(--under); } .ws .sn.f { color: var(--over); }
 .ws .pv { all: unset; cursor: pointer; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 6px 0; }
 .ws .pv:hover { color: var(--ink); }
-.ws .vl { min-height: 36px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 16px; color: var(--ink); padding: 0 4px; font-variant-numeric: tabular-nums; }
-.ws .vl.ph { color: var(--muted); font-weight: 500; }
-.ws .vl:hover { border-color: var(--ink); }
+.ws .vl { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 4px; font: inherit; text-align: center; font-weight: 700; font-size: 16px; color: var(--ink); padding: 0 4px; font-variant-numeric: tabular-nums; }
+.ws .vl { -moz-appearance: textfield; appearance: textfield; }
+.ws .vl::-webkit-outer-spin-button, .ws .vl::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ws .vl::placeholder { color: var(--muted); font-weight: 500; opacity: 1; }
+.ws .vl:hover, .ws .vl:focus { border-color: var(--ink); outline: none; }
 .ws .ck { width: 40px; height: 36px; border: 2px solid var(--hair); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 18px; font-weight: 900; color: var(--muted); justify-self: end; }
 .ws.row.done .ck { background: var(--ok); border-color: var(--ok); color: #fff; }
-.ws.cardio { grid-template-columns: 38px minmax(0, 1fr) 64px 64px 44px 26px; }
-.ws.timeonly { grid-template-columns: 38px minmax(0, 1fr) 92px 44px 26px; }
+.ws.cardio { grid-template-columns: 38px minmax(0, 1fr) 26px 64px 64px 44px; }
+.ws.timeonly { grid-template-columns: 38px minmax(0, 1fr) 26px 92px 44px; }   /* delete sits left of the values, away from ✓ */
 .ws .sdel { all: unset; cursor: pointer; display: grid; place-items: center; width: 26px; height: 36px; color: var(--muted); border-radius: 4px; }
 .ws .sdel:hover { color: var(--over); background: var(--soft); }
 .ws .sdel svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -932,7 +952,8 @@ button.cx-f:hover { border-color: var(--ink); }
 .ds-pace b { font-family: var(--font-display); font-size: 18px; font-weight: 800; }
 .pe-c { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
 .wx-foot { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; padding: 4px 10px 6px; border-top: 1px solid var(--hair); }
-.wx-foot .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 36px; font-size: 14px; }
+.wx-foot .lnk { border: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; cursor: pointer; padding: 0 12px; min-height: 34px; border-radius: 4px; font-size: 14px; }
+.wx-foot .lnk:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .wx-foot label { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12.5px; color: var(--muted); }
 .wx-foot select { width: auto; min-height: 34px; padding: 0 6px; font-size: 16px; }
 .wk-actions { display: grid; gap: 8px; }
@@ -1444,10 +1465,17 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
     <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
     <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
-    <div class="seg dm-mode" role="group" aria-label="Sposób dodawania">
-      <button type="button" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-pressed="true">Dodaj wiele</button>
-      <button type="button" data-action="dm-mode" data-mode="search" id="dmm-search" aria-pressed="false">Wyszukaj produkt</button>
-      <button type="button" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-pressed="false">Skanuj kod</button>
+    <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
+      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj wiele</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="search" id="dmm-search" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><span>Wyszukaj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj kod</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj z…</span></button>
+    </div>
+    <div id="dm-copy-pane" hidden>
+      <div class="dcp-sub">Skąd skopiować</div>
+      <div class="pick pick-day" id="dm-cp-days" role="radiogroup" aria-label="Dzień, z którego skopiować"></div>
+      <div class="pick pick-meal" id="dm-cp-meals" role="radiogroup" aria-label="Posiłek, z którego skopiować"></div>
+      <div class="in-meal dcp-list" id="dm-cp-list"></div>
     </div>
     <div id="dm-scan-pane" hidden></div>
     <div id="dm-search-pane" hidden>
@@ -1500,7 +1528,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   <div class="dlg cal">
     <div class="cal-head"><button type="button" data-action="cal-prev" aria-label="Poprzedni miesiąc">&#8249;</button><b id="cal-title"></b><button type="button" data-action="cal-next" aria-label="Następny miesiąc">&#8250;</button></div>
     <div class="cal-grid" id="cal-grid"></div>
-    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="cal-today">Przejdź do dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close">Zamknij</button></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="cal-today" id="cal-today-btn">Przejdź do dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close">Zamknij</button></div>
   </div>
 </dialog>
 
@@ -1992,7 +2020,7 @@ const EX_GROUPS = [['klatka', 'Klatka'], ['plecy', 'Plecy'], ['barki', 'Barki'],
 const EX_EQUIP = [['maszyna', 'Maszyny'], ['sztanga', 'Sztanga'], ['hantle', 'Hantle'], ['kettle', 'Kettle'], ['masa', 'Masa własna']];
 // Tracking types: wr = kg × reps, r = reps (+ optional added kg), t = time (s), c = cardio (min + km).
 const EX_TYPES = [['wr', 'Ciężar × powtórzenia'], ['r', 'Powtórzenia (masa ciała, opcjonalnie + kg)'], ['t', 'Czas (np. deska)'], ['c', 'Kardio: czas i dystans']];
-const SET_TYPES = ['n', 'w', 'd', 'f'];   // normal, warm-up (rozgrzewka), drop set, to failure (do upadku)
+const SET_TYPES = ['w', 'n', 'f', 'd'];   // warm-up (rozgrzewka), normal (robocza), to failure (do upadku), drop set — in menu order
 // Built-in exercises: [id, name, group, equipment, type]
 const EX_RAW = [
   ['wyc-sztanga-plaska', 'Wyciskanie sztangi na ławce płaskiej', 'klatka', 'sztanga', 'wr'],
@@ -2962,12 +2990,6 @@ function renderDiary() {
     mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head drow' + (blind() ? ' blind' : '') + '"><h3>' + MEAL_LABELS[m] + (m === nowM ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + '</h3>' +
       (items.length ? (items.every(e => e.planned) ? (() => { const ps = sumEntries(items.map(e => ({ ...e, planned: false }))); return cols('', '<span class="plan-sum">plan ' + fmt(ps.kcal) + '</span>', fmt(ps.p), fmt(ps.f), fmt(ps.c), ' plan-col'); })()
         : cols('', '<b>' + fmt(sum.kcal) + '</b>', fmt(sum.p), fmt(sum.f), fmt(sum.c))) : '') + '</div>';
-    if (!items.length) {
-      const src = repeatSource(k, m);
-      if (src) mh += '<button type="button" class="repeat-meal" data-action="repeat-meal" data-meal="' + m + '" data-src="' + src.k + '">' + ICONS.repeat +
-        '<span><b>' + (src.d === 1 ? 'Jak wczoraj' : 'Jak ' + tipDay(src.k).slice(0, -5)) + '</b>: ' + esc(src.items.map(e => e.name).slice(0, 3).join(', ') + (src.items.length > 3 ? '…' : '')) +
-        (blind() ? '' : ' · ' + fmt(sumEntries(src.items).kcal) + ' kcal') + '</span></button>';
-    }
     const planned = items.filter(e => e.planned).length;
     for (const e of items) {
       const n = entryNutrition(e);
@@ -2988,7 +3010,8 @@ function renderDiary() {
   $('day-meals').innerHTML = mh;
 }
 
-function dayPickHTML(sel, action, ahead = 0) {   // previous 7 days + today (+ days ahead); an out-of-range selected date replaces the oldest slot
+// cal: a key for "pick-cal" -> a calendar button at the end (any date; it then takes the oldest slot)
+function dayPickHTML(sel, action, ahead = 0, cal = null) {   // previous 7 days + today (+ days ahead); an out-of-range selected date replaces the oldest slot
   const today = todayKey(), keys = [];
   for (let i = 7; i >= -ahead; i--) keys.push(addDays(today, -i));
   if (sel && !keys.includes(sel)) { keys[0] = sel; keys.sort(); }
@@ -2996,8 +3019,9 @@ function dayPickHTML(sel, action, ahead = 0) {   // previous 7 days + today (+ d
     const d = parseKey(k), n = liveEntries(state, k).length;
     return '<button type="button" role="radio" data-action="' + action + '" data-date="' + k + '" aria-checked="' + (k === sel) + '" class="' + (n ? 'has' : '') + (k === today ? ' is-today' : '') +
       '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : k === addDays(today, 1) ? 'jutro' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
-  }).join('');
+  }).join('') + (cal ? '<button type="button" class="cal-btn" data-action="pick-cal" data-for="' + cal + '" aria-label="Inny dzień (kalendarz)" title="Inny dzień">' + CAL_ICON + '</button>' : '');
 }
+const CAL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 /* ---------- Favourites (products and recipes; first in search and in multi-add matching) ---------- */
 const liveFavs = () => (state.favorites || []).filter(f => !f.deleted);
 const favKey = p => p.recipeId ? 'r:' + p.recipeId : p.code ? 'c:' + p.code : p.customId ? 'u:' + p.customId : 'n:' + fold(p.name) + '|' + fold(p.brand || '');
@@ -3052,10 +3076,10 @@ function copyEntries(items, date, meal, forcePlan) {   // -> new ids; meal null 
     grams: e.grams, per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...(forcePlan ? { planned: true } : planFlag(date)), ...(e.portion ? { portion: { ...e.portion } } : {}) }); });
   return ids;
 }
-// "Jak wczoraj": for an empty meal, the same meal from the most recent of the previous 7 days that has it.
-function repeatSource(date, meal) {
-  for (let d = 1; d <= 7; d++) { const k = addDays(date, -d), items = eatenEntries(state, k).filter(e => e.meal === meal); if (items.length) return { k, d, items: items.sort((a, b) => a.createdAt - b.createdAt) }; }
-  return null;
+// Default source day for "Kopiuj z…": the most recent of the previous 7 days that has this meal, else the day before.
+function copySourceDay(date, meal) {
+  for (let d = 1; d <= 7; d++) { const k = addDays(date, -d); if (eatenEntries(state, k).some(e => e.meal === meal)) return k; }
+  return addDays(date, -1);
 }
 function addRecipeItems(r, date, meal, factor = 1, now = Date.now()) {
   const ids = [];
@@ -3480,7 +3504,7 @@ function renderCal() {
     const d = parseKey(k), list = liveEntries(state, k), out = d.getMonth() !== m;
     if (i >= 35 && out) break;
     const st = list.length ? (blind() ? '' : goalStatus(sumEntries(list).kcal, (goalAt(state, k, gl) || {}).kcal) || 'nogoal') : null;
-    h += '<button type="button" data-action="cal-day" data-date="' + k + '" class="' + (out ? 'out' : '') + (k === today ? ' today' : '') + '" aria-pressed="' + (k === ui.date) + '" aria-label="' + esc(longDate(k)) + (list.length ? ', ' + list.length + ' ' + plWpis(list.length) : '') + '">' +
+    h += '<button type="button" data-action="cal-day" data-date="' + k + '" class="' + (out ? 'out' : '') + (k === today ? ' today' : '') + '" aria-pressed="' + (k === (ui.calPick ? ui.calPick.sel : ui.date)) + '" aria-label="' + esc(longDate(k)) + (list.length ? ', ' + list.length + ' ' + plWpis(list.length) : '') + '">' +
       d.getDate() + (st !== null ? '<i class="' + st + '"></i>' : '') + '</button>';
   }
   $('cal-grid').innerHTML = h;
@@ -3813,7 +3837,7 @@ function saveEntry() {
 }
 
 /* ---------- Two-step confirm ---------- */
-const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>'};
+const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>'};
 function armed(btn) {
   if (btn.dataset.armed === '1') { disarm(btn); return true; }
   btn._orig = btn.innerHTML; btn.dataset.armed = '1'; btn.textContent = btn.dataset.armLabel || 'Na pewno? Kliknij ponownie';
@@ -4086,27 +4110,33 @@ function gramsFor(item, p, basic) {
   return (units[0] && units[0].g) || p.lastGrams || p.serv || 100;
 }
 let multiTimer = null;
-function openMulti(date, meal, mode, target) {
-  ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || nowMeal(), rows: [], skipped: [], found: [], target: target || null };
-  $('dm-days').hidden = $('dm-meals').hidden = target === 'recipe';
+// cp: the "Kopiuj z…" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
+function openMulti(date, meal, mode, target, cp) {
+  ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || nowMeal(), rows: [], skipped: [], found: [], target: target || null, ...(cp ? { cp: { ...cp, off: new Set() } } : {}) };
+  $('dm-days').hidden = $('dm-meals').hidden = $('dmm-copy').hidden = target === 'recipe';
+  document.querySelector('#dlg-multi .dm-mode').classList.toggle('no-copy', target === 'recipe');
   $('multi-text').value = ''; $('dm-search').value = '';
   renderMultiPickers(); renderMultiList();
   openDialog($('dlg-multi'));
   setMultiMode(mode || 'multi');   // always starts on "Dodaj wiele"
 }
-// Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj kod" (barcode scanner).
+// Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj kod" (barcode scanner),
+// "Kopiuj z…" (a meal from another day, items picked one by one; not when adding to a recipe).
 function setMultiMode(mode) {
   const m = ui.multi; if (!m) return;
   const was = m.mode;
   m.mode = mode;
-  for (const k of ['multi', 'search', 'scan']) $('dmm-' + k).setAttribute('aria-pressed', String(k === mode));
+  for (const k of ['multi', 'search', 'scan', 'copy']) $('dmm-' + k).setAttribute('aria-selected', String(k === mode));
   $('dm-search-pane').hidden = mode !== 'search';
   $('dm-multi-pane').hidden = mode !== 'multi';
   $('dm-scan-pane').hidden = mode !== 'scan';
-  $('dm-ok').hidden = mode !== 'multi';
+  $('dm-copy-pane').hidden = mode !== 'copy';
+  $('dm-ok').hidden = mode !== 'multi' && mode !== 'copy';
   renderMultiLeft();
   if (mode === 'scan') { if (was !== 'scan') { hideToast(); Scanner.open(); } return; }
   if (was === 'scan') Scanner.stop();
+  if (mode === 'copy') { if (!m.cp) m.cp = { date: copySourceDay(m.date, m.meal), meal: m.meal, off: new Set() }; renderMultiCopy(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
+  updateMultiOk();
   if (mode === 'search') renderMultiSearch();
   // focus synchronously inside the tap handler: iOS only raises the keyboard for focus() during a user gesture
   const el = mode === 'search' ? $('dm-search') : $('multi-text'); el.focus();
@@ -4167,9 +4197,33 @@ function renderMultiSearch() {
     (q && !items.length && !recs.length && !favRecs.length ? '<button type="button" class="btn" data-action="custom-new-from-search">Dodaj „' + esc(q) + '” jako własny produkt</button>' : '');
 }
 function renderMultiPickers() {
-  $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day');
+  $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day', 1, 'multi');
   $('dm-meals').innerHTML = mealPickHTML(ui.multi.meal, 'multi-meal', ui.multi.date);
   renderMultiLeft();
+  if (ui.multi.mode === 'copy') renderMultiCopy();
+}
+// A list of items with a checkbox each (all ticked to start with); unticked ones are left out. off = Set of unticked keys.
+function pickRowsHTML(items, off, attr) {
+  return items.map((e, i) => '<label class="ck-row' + (off.has(i) ? ' off' : '') + '"><input type="checkbox" ' + attr + '="' + i + '"' + (off.has(i) ? '' : ' checked') + ' aria-label="' + esc(e.name) + '">' +
+    '<span class="nmw"><span class="en">' + esc(e.name) + '</span>' + (e.brand ? '<span class="eb">' + esc(e.brand) + '</span>' : '') + '</span><span class="eg">' + esc(qtyLabel(e)) + (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span></label>').join('');
+}
+const pickHead = (title, items, off) => { const on = items.filter((e, i) => !off.has(i)), sum = sumEntries(on);
+  return '<div class="im-head"><b>' + title + '</b><span class="muted small num">' + (items.length ? (on.length < items.length ? on.length + ' z ' : '') + items.length + ' poz.' + (blind() ? '' : ' · <span id="dcp-tot">' + fmt(sum.kcal) + '</span> kcal') : '') + '</span></div>'; };
+function renderMultiCopy() {
+  const m = ui.multi, cp = m && m.cp; if (!cp) return;
+  $('dm-cp-days').innerHTML = dayPickHTML(cp.date, 'mcp-day', 1, 'mcp');
+  $('dm-cp-meals').innerHTML = mealPickHTML(cp.meal, 'mcp-meal', cp.date);
+  const items = mealItems(cp.date, cp.meal);
+  $('dm-cp-list').innerHTML = pickHead(esc(MEAL_LABELS[cp.meal] + ' · ' + dayTitle(cp.date).toLowerCase()), items, cp.off) +
+    (items.length ? pickRowsHTML(items, cp.off, 'data-mcp-on') : '<div class="im-empty">Brak wpisów w tym posiłku.</div>');
+  updateMultiOk();
+}
+function updateMultiOk() {
+  const m = ui.multi; if (!m) return;
+  if (m.mode === 'copy') {
+    const n = mealItems(m.cp.date, m.cp.meal).filter((e, i) => !m.cp.off.has(i)).length, same = m.cp.date === m.date && m.cp.meal === m.meal;
+    $('dm-ok').disabled = !n || same; $('dm-ok').textContent = same ? 'To ten sam posiłek' : 'Kopiuj' + (n ? ' (' + n + ')' : '');
+  } else { const n = (m.rows || []).length; $('dm-ok').textContent = 'Dodaj' + (n ? ' (' + n + ')' : ''); $('dm-ok').disabled = !n; }
 }
 function renderMultiLeft() {
   const m = ui.multi, el = $('dm-left'); if (!m || !el) return;
@@ -4252,7 +4306,19 @@ function renderAlt() {
 }
 function confirmMulti(ev) {
   ev.preventDefault();
-  const m = ui.multi; if (!m || m.mode !== 'multi' || !m.rows.length) return;
+  const m = ui.multi; if (!m) return;
+  if (m.mode === 'copy') {
+    const items = mealItems(m.cp.date, m.cp.meal).filter((e, i) => !m.cp.off.has(i));
+    if (!items.length || (m.cp.date === m.date && m.cp.meal === m.meal)) return;
+    const ids = copyEntries(items, m.date, m.meal);
+    closeDialog($('dlg-multi'));
+    ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
+    commit();
+    { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
+    flash('Skopiowano ' + ids.length + ' poz. → ' + MEAL_LABELS[m.meal].toLowerCase() + (m.date > todayKey() ? ' (plan)' : ''), ids, true);
+    return;
+  }
+  if (m.mode !== 'multi' || !m.rows.length) return;
   if (m.target === 'recipe') {
     const items = [];
     for (const r of m.rows) {
@@ -4279,47 +4345,43 @@ function confirmMulti(ev) {
 /* ---------- Copy between days / share a meal ---------- */
 const mealItems = (date, meal) => liveEntries(state, date).filter(e => e.meal === meal).sort((a, b) => a.createdAt - b.createdAt);
 function openCopy(mode, meal, items) {
-  const today = todayKey();
-  if (mode === 'to') ui.copy = { mode, srcDate: ui.date, srcMeal: meal, date: ui.date === today ? addDays(today, 1) : today, meal };
-  else if (mode === 'from') ui.copy = { mode, dstDate: ui.date, dstMeal: meal, date: addDays(ui.date, -1), meal };
-  else ui.copy = { mode, items: items.map(e => ({ ...e })), sharedMeal: meal, date: today, meal: nowMeal() };   // an editable copy: grams changed, items dropped
+  ui.copy = { mode, items: items.map(e => ({ ...e })), sharedMeal: meal, date: todayKey(), meal: nowMeal() };   // an editable copy: grams changed
+  ui.copy.off = new Set();   // unticked items (left out)
   $('dcp-msg').textContent = '';
   renderCopy();
   openDialog($('dlg-copy'));
 }
 function copySource() {
   const c = ui.copy;
-  return c.mode === 'to' ? mealItems(c.srcDate, c.srcMeal) : c.mode === 'from' ? mealItems(c.date, c.meal) : c.items;
+  return c.items;
 }
 function renderCopy() {
-  const c = ui.copy, items = copySource(), where = (d, m) => MEAL_LABELS[m] + ' · ' + dayTitle(d).toLowerCase();
-  $('dcp-title').textContent = c.mode === 'to' ? 'Kopiuj do' : c.mode === 'from' ? 'Kopiuj z' : c.label ? c.label : 'Udostępniony posiłek';
-  $('dcp-eyebrow').textContent = c.mode === 'to' ? 'Z: ' + where(c.srcDate, c.srcMeal) : c.mode === 'from' ? 'Do: ' + where(c.dstDate, c.dstMeal) : c.label ? 'Przepis' : (c.sharedMeal && MEAL_LABELS[c.sharedMeal] ? 'Udostępniono: ' + MEAL_LABELS[c.sharedMeal] : 'Dodaj do dziennika');
-  $('dcp-sub').textContent = c.mode === 'from' ? 'Skąd skopiować' : 'Dokąd dodać';
-  $('dcp-days').innerHTML = dayPickHTML(c.date, 'copy-day', c.mode === 'from' ? 0 : 1);
+  const c = ui.copy, items = copySource();
+  $('dcp-title').textContent = c.label ? c.label : 'Udostępniony posiłek';
+  $('dcp-eyebrow').textContent = c.label ? 'Przepis' : (c.sharedMeal && MEAL_LABELS[c.sharedMeal] ? 'Udostępniono: ' + MEAL_LABELS[c.sharedMeal] : 'Dodaj do dziennika');
+  $('dcp-sub').textContent = 'Dokąd dodać';
+  $('dcp-days').innerHTML = dayPickHTML(c.date, 'copy-day', 1, 'copy');
   $('dcp-meals').innerHTML = mealPickHTML(c.meal, 'copy-meal', c.date);
-  const sum = sumEntries(items);
-  let h = '<div class="im-head"><b>' + (c.mode === 'from' ? esc(where(c.date, c.meal)) : 'Pozycje') + '</b><span class="muted small num">' +
-    (items.length ? items.length + ' poz.' + (blind() ? '' : ' · <span id="dcp-tot">' + fmt(sum.kcal) + '</span> kcal') : '') + '</span></div>';
-  if (!items.length) h += '<div class="im-empty">' + (c.mode === 'import' ? 'Usunięto wszystkie pozycje.' : 'Brak wpisów w tym posiłku.') + '</div>';
-  // import (a scanned / shared meal, a recipe): each item's grams can be changed and items dropped, as in "Dodaj wiele"
-  if (c.mode === 'import') items.forEach((e, i) => { h += '<div class="dm-row"><span class="nm">' + esc(e.name) + (e.brand ? ' <span class="muted small">' + esc(e.brand) + '</span>' : '') + '</span>' +
+  const on = items.filter((e, i) => !c.off.has(i));
+  let h = pickHead('Pozycje', items, c.off);
+  if (!items.length) h += '<div class="im-empty">Brak wpisów w tym posiłku.</div>';
+  // import (a scanned / shared meal, a recipe): grams can be changed; in both modes items can be unticked
+  if (c.mode === 'import') items.forEach((e, i) => { h += '<div class="dm-row ck' + (c.off.has(i) ? ' off' : '') + '"><input type="checkbox" data-copy-on="' + i + '"' + (c.off.has(i) ? '' : ' checked') + ' aria-label="' + esc(e.name) + '">' +
+    '<span class="nmw"><span class="nm">' + esc(e.name) + (e.brand ? ' <span class="muted small">' + esc(e.brand) + '</span>' : '') + '</span>' +
+    (e.portion ? '<span class="src"><span class="pq" id="dcp-pq' + i + '">' + esc(portionText(e.portion)) + '</span></span>' : '') + '</span>' +
     '<span class="g"><input type="text" inputmode="decimal" data-copy-g="' + i + '" value="' + numIn(e.grams) + '" aria-label="Gramy: ' + esc(e.name) + '">g</span>' +
     (blind() ? '<span class="k"></span>' : '<span class="k" id="dcp-k' + i + '">' + fmt(entryNutrition(e).kcal) + ' kcal</span>') +
-    '<button type="button" class="btn ghost sm x" data-action="copy-del" data-i="' + i + '" aria-label="Usuń ' + esc(e.name) + '">✕</button>' +
-    (e.portion ? '<span class="src"><span class="pq" id="dcp-pq' + i + '">' + esc(portionText(e.portion)) + '</span></span>' : '') + '</div>'; });
-  else for (const e of items) h += '<div class="entry"><span class="en">' + esc(e.name) + '</span><span class="eg">' + esc(qtyLabel(e)) + (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span><span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></div>';
+    '</div>'; });
+  else h += pickRowsHTML(items, c.off, 'data-copy-on');
   $('dcp-list').innerHTML = h;
-  const same = c.mode === 'to' && c.date === c.srcDate && c.meal === c.srcMeal || c.mode === 'from' && c.date === c.dstDate && c.meal === c.dstMeal;
-  $('dcp-ok').disabled = !items.length || same;
-  $('dcp-ok').textContent = (c.mode === 'import' ? 'Dodaj' : 'Kopiuj') + (items.length ? ' (' + items.length + ')' : '');
-  $('dcp-msg').textContent = same ? 'Wybierz inny dzień lub posiłek.' : '';
+  $('dcp-ok').disabled = !on.length;
+  $('dcp-ok').textContent = 'Dodaj' + (on.length ? ' (' + on.length + ')' : '');
 }
 function confirmCopy(ev) {
   ev.preventDefault();
   const c = ui.copy; if (!c) return;
-  const items = copySource(); if (!items.length) return;
-  const date = c.mode === 'from' ? c.dstDate : c.date, meal = c.mode === 'from' ? c.dstMeal : c.meal, now = Date.now();
+  const items = copySource().filter((e, i) => !c.off.has(i)); if (!items.length) return;
+  const date = c.date, meal = c.meal, now = Date.now();
   items.forEach((e, i) => state.entries.push({ id: uuid(), date, meal, code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams,
     per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...planFlag(date), ...(c.mode === 'import' && e.portion ? { portion: e.portion } : {}) }));
   closeDialog($('dlg-copy'));
@@ -4719,14 +4781,21 @@ function newItem(exId, target, rest) {
   return { id: uuid(), ex: exId, rest: rest != null ? rest : prev && prev.item.rest != null ? prev.item.rest : null, target: target ? normTarget(target) : null,
     optional: !!(target && target.optional), sets: types.map(type => normSet({ type })) };
 }
-// Hint shown in an empty set (and used when it is ticked): the previous done set of the same kind in this workout,
-// else the matching set last time, else the plan's start weight / rep target. The app never raises the weight by itself.
+// Hint shown in an empty set (and used when it is ticked): the set with the same number last time (warm-ups count with
+// warm-ups, working sets with working sets), so a ramp is repeated set by set. Past last time's sets: the last set of the same
+// kind (this workout, else last time). Never done before: the plan's start weight / rep target. The app never raises the weight by itself.
+const pickSet = o => ({ kg: o.kg, reps: o.reps, sec: o.sec, km: o.km, fl: o.fl });
 function setHint(w, it, i) {
-  const s = it.sets[i];
-  for (let j = i - 1; j >= 0; j--) { const o = it.sets[j]; if (o.done && (o.type === 'w') === (s.type === 'w')) return { kg: o.kg, reps: o.reps, sec: o.sec, km: o.km, fl: o.fl }; }
-  const prev = prevSession(w, it.ex);
-  if (prev) { const ps = prevSetFor(prev.sets, it.sets, i).set || (s.type === 'w' ? null : workSets(prev.sets).slice(-1)[0]); if (ps) return { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km, fl: ps.fl }; }
-  if (it.target && s.type !== 'w' && (it.target.kg != null || it.target.rmin != null)) return { kg: it.target.kg, reps: it.target.rmin };
+  const s = it.sets[i], isW = s.type === 'w', prev = prevSession(w, it.ex);
+  if (prev) { const ps = prevSetFor(prev.sets, it.sets, i).set; if (ps) return pickSet(ps); }
+  for (let j = i - 1; j >= 0; j--) {
+    const o = it.sets[j]; if ((o.type === 'w') !== isW) continue;
+    if (o.done || ['kg', 'reps', 'sec', 'km', 'fl'].some(k => o[k] != null)) { const h = o.done ? null : setHint(w, it, j); return h ? Object.assign(h, ...['kg', 'reps', 'sec', 'km', 'fl'].filter(k => o[k] != null).map(k => ({ [k]: o[k] }))) : pickSet(o); }
+    return setHint(w, it, j);
+  }
+  const last = prev && prev.sets.filter(o => (o.type === 'w') === isW).slice(-1)[0];
+  if (last) return pickSet(last);
+  if (it.target && !isW && (it.target.kg != null || it.target.rmin != null)) return { kg: it.target.kg, reps: it.target.rmin };
   return null;
 }
 const restFor = it => it.rest != null ? it.rest : exById(it.ex).type === 'c' ? 0 : fitPref('rest');
@@ -4772,7 +4841,12 @@ function tickSet(itemId, si) {
   const h = setHint(w, it, si);
   if (h) for (const k of SET_FIELDS[ex.type]) if (s[k] == null && h[k] != null) s[k] = h[k];
   if (ex.type === 'r' && s.kg == null) s.kg = 0;
-  if (!setComplete(s, ex.type)) { openSetDialog(itemId, si); return; }
+  if (!setComplete(s, ex.type)) {
+    if (ex.type === 'c') { openSetDialog(itemId, si); return; }
+    const inp = document.querySelector('input[data-set-f="' + (ex.type === 't' ? 'sec' : 'reps') + '"][data-item="' + itemId + '"][data-si="' + si + '"]');
+    if (inp) { inp.focus(); selectAll(inp); }
+    flash(ex.type === 't' ? 'Wpisz czas.' : 'Wpisz liczbę powtórzeń.'); return;
+  }
   s.done = true; touchW(w); commit();
   if (!w.endedAt) Rest.start(restFor(it), ex.name);
 }
@@ -4944,6 +5018,20 @@ function confirmPicker() {
   ui.xp = null;
 }
 
+// A value typed into a set row: saved as you type, without re-rendering (the field keeps focus). A done set that loses its reps/time is unticked.
+function setFieldInput(el) {
+  const f = findItem(el.dataset.item), k = el.dataset.setF; if (!f) return;
+  const s = f.it.sets[+el.dataset.si], type = exById(f.it.ex).type; if (!s) return;
+  let v = numOrNull(el.value);
+  if (v != null && v < 0) v = null;
+  if (k !== 'kg' && v != null) v = Math.round(v);
+  if (k === 'kg' && v == null && type === 'r' && s.done) v = 0;
+  s[k] = v;
+  if (s.done && !setComplete(s, type)) { s.done = false; const row = el.closest('.ws.row'); if (row) { row.classList.remove('done'); const ck = row.querySelector('.ck'); if (ck) ck.setAttribute('aria-pressed', 'false'); } }
+  touchW(f.w); quietSave();
+}
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.setF) { ev.preventDefault(); ev.target.blur(); } });
+
 /* Set dialog: big steppers for weight/reps (or time/distance) */
 function openSetDialog(itemId, si, focus) {
   const f = findItem(itemId); if (!f) return;
@@ -5083,7 +5171,7 @@ function colSum(w, it) {
 function itemHTML(w, it, ix) {
   const ex = exById(it.ex), prev = prevSession(w, it.ex), type = ex.type, planN = it.target ? it.target.sets : null;
   if (type === 'c') return cardioItemHTML(w, it, ix);
-  const cols = type === 'wr' ? ['kg', 'Powt.'] : type === 'r' ? ['+kg', 'Powt.'] : type === 't' ? ['Czas'] : ['min', 'km'];
+  const cols = type === 'wr' ? ['kg', 'Powt.'] : type === 'r' ? ['+kg', 'Powt.'] : type === 't' ? ['Czas (s)'] : ['min', 'km'];
   const cls = type === 't' ? ' timeonly' : type === 'c' ? ' cardio' : '';
   const untouched = it.optional && !it.sets.some(s => s.done);
   let h = '<div class="wx' + (untouched ? ' opt' : '') + '" data-item="' + it.id + '"><div class="wx-head"><button type="button" class="wx-name" data-action="ex-info" data-ex="' + esc(it.ex) + '">' + esc(ex.name) + '</button>' +
@@ -5092,27 +5180,29 @@ function itemHTML(w, it, ix) {
     '<div class="wx-sub">' + (it.optional ? '<span class="tag opt-tag">opcjonalne</span>' : '') + (it.target ? '<span>plan ' + targetText(it.target) + (it.target.kg != null ? ' · ' + fmtW(it.target.kg) + ' kg' : '') + '</span>' : '') +
     (prev ? '<span>ostatnio ' + shortDate(prev.date) + '</span>' : '<span>pierwszy raz</span>') + colSum(w, it) + '</div></div>';
   if (isCol(w, it)) return h + '</div>';
-  h += '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span><span></span></div>';
+  h += '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span><span></span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span></div>';
   let n = 0;
   const pvText = (ps, k) => esc(setText(ps, type, it.ex)) + (planN != null && k != null && k >= planN ? ' <i class="xtra" title="Ostatnio ponad plan">+</i>' : '');
   it.sets.forEach((s, i) => {
     if (s.type !== 'w') n++;
     const hint = s.done ? null : setHint(w, it, i), m = prev ? prevSetFor(prev.sets, it.sets, i) : { set: null, k: null }, ps = m.set;
     const over = planN != null && s.type !== 'w' && n > planN;
-    const cell = (k, f) => { const v = s[k] != null ? s[k] : null, hv = hint && hint[k] != null ? hint[k] : null; const show = v != null ? v : hv; return '<button type="button" class="vl' + (v == null ? ' ph' : '') + '" data-action="set-open" data-item="' + it.id + '" data-si="' + i + '" data-f="' + f + '">' + (show == null ? '–' : esc(k === 'sec' ? (type === 'c' ? fmt(show / 60, show % 60 ? 1 : 0) : fmtSec(show)) : k === 'kg' ? (type === 'r' && !show ? '–' : fmtW(show)) : k === 'km' ? fmt(show, show % 1 ? 2 : 0) : fmt(show))) + '</button>'; };
-    const cells = type === 'wr' ? cell('kg', 'ds-kg') + cell('reps', 'ds-reps') : type === 'r' ? cell('kg', 'ds-kg') + cell('reps', 'ds-reps') : type === 't' ? cell('sec', 'ds-sec') : cell('sec', 'ds-min') + cell('km', 'ds-km');
+    // Typed straight into the row (no dialog); the hint (last time / the plan) is the placeholder and is used when the set is ticked.
+    const cell = k => { const v = s[k], hv = hint && hint[k] != null ? hint[k] : null, f = x => x == null || (k === 'kg' && type === 'r' && !x) ? '' : String(x);
+      return '<input type="number" class="vl" min="0" step="' + (k === 'kg' ? 'any' : '1') + '" inputmode="' + (k === 'kg' ? 'decimal' : 'numeric') + '" enterkeyhint="done" autocomplete="off" data-set-f="' + k + '" data-item="' + it.id + '" data-si="' + i + '" value="' + esc(f(v)) + '" placeholder="' + esc(f(hv) || '–') + '" aria-label="' + (k === 'kg' ? 'Ciężar' : k === 'reps' ? 'Powtórzenia' : 'Czas') + ', seria ' + (i + 1) + '">'; };
+    const cells = type === 'wr' || type === 'r' ? cell('kg') + cell('reps') : cell('sec');
     h += '<div class="ws row' + cls + (s.done ? ' done' : '') + (over ? ' over' : '') + '"><button type="button" class="sn ' + s.type + '" data-action="set-type" data-item="' + it.id + '" data-si="' + i + '" title="' + SET_TYPE_L[s.type] + (over ? ', ponad plan' : '') + ' (zmień albo usuń)" aria-label="Seria ' + (i + 1) + ': ' + SET_TYPE_L[s.type] + '. Zmień rodzaj albo usuń">' + (s.type === 'w' ? 'R' : s.type === 'd' ? 'D' : s.type === 'f' ? 'U' : n) + '</button>' +
-      '<button type="button" class="pv" data-action="set-prev" data-item="' + it.id + '" data-si="' + i + '"' + (ps ? ' title="Wpisz jak ostatnio"' : ' tabindex="-1"') + '>' + (ps ? pvText(ps, m.k) : '—') + '</button>' + cells +
-      '<button type="button" class="ck" data-action="set-tick" data-item="' + it.id + '" data-si="' + i + '" aria-pressed="' + s.done + '" aria-label="Seria ' + (i + 1) + ' zrobiona">✓</button>' +
-      '<button type="button" class="sdel" data-action="set-del" data-item="' + it.id + '" data-si="' + i + '" title="Usuń serię" aria-label="Usuń serię ' + (i + 1) + '">' + ICONS.del + '</button></div>';
+      '<button type="button" class="pv" data-action="set-prev" data-item="' + it.id + '" data-si="' + i + '"' + (ps ? ' title="Wpisz jak ostatnio"' : ' tabindex="-1"') + '>' + (ps ? pvText(ps, m.k) : '—') + '</button>' +
+      '<button type="button" class="sdel" data-action="set-del" data-item="' + it.id + '" data-si="' + i + '" title="Usuń serię" aria-label="Usuń serię ' + (i + 1) + '">' + ICONS.del + '</button>' + cells +
+      '<button type="button" class="ck" data-action="set-tick" data-item="' + it.id + '" data-si="' + i + '" aria-pressed="' + s.done + '" aria-label="Seria ' + (i + 1) + ' zrobiona">✓</button></div>';
   });
   // Working sets done last time beyond this list (from a plan: sets above the plan) as faint rows that can be added.
   if (prev) {
     const pw = workSets(prev.sets), have = it.sets.filter(s => s.type !== 'w').length;
-    for (let k = have; k < pw.length; k++) h += '<div class="ws row ghost' + cls + '"><span class="sn"></span><span class="pv">' + pvText(pw[k], k) + '</span><span class="gh-l">' + (planN != null && k >= planN ? 'ostatnio ponad plan' : 'ostatnio') + '</span>' +
-      '<button type="button" class="ck add" data-action="set-add" data-item="' + it.id + '" aria-label="Dodaj serię">+</button><span></span></div>';
+    for (let k = have; k < pw.length; k++) h += '<div class="ws row ghost' + cls + '"><span class="sn"></span><span class="pv">' + pvText(pw[k], k) + '</span><span></span><span class="gh-l">' + (planN != null && k >= planN ? 'ostatnio ponad plan' : 'ostatnio') + '</span>' +
+      '<button type="button" class="ck add" data-action="set-add" data-item="' + it.id + '" aria-label="Dodaj serię">+</button></div>';
   }
-  h += '<div class="wx-foot"><button type="button" class="lnk" data-action="set-add" data-item="' + it.id + '">+ Seria</button>' +
+  h += '<div class="wx-foot"><button type="button" class="lnk" data-action="set-add" data-item="' + it.id + '">+ Seria robocza</button><button type="button" class="lnk" data-action="set-add" data-t="w" data-item="' + it.id + '">+ Seria rozgrzewkowa</button>' +
     '<label>Przerwa <select data-wk="rest" data-item="' + it.id + '">' + REST_OPTS.map(o => '<option value="' + o + '"' + (restFor(it) === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('') + '</select></label></div></div>';
   return h;
 }
@@ -5521,7 +5611,12 @@ function fitAction(a, t) {
     case 'st-delete': { const m = ui.stMenu; closeDialog($('dlg-stype')); ui.stMenu = null; if (m) deleteSet(m.itemId, m.si); return true; }
     case 'set-del': deleteSet(t.dataset.item, +t.dataset.si); return true;
     case 'set-prev': { const f = findItem(t.dataset.item); if (!f) return true; const p = prevSession(f.w, f.it.ex), si = +t.dataset.si, ps = p && p.sets[si]; if (!ps) return true; Object.assign(f.it.sets[si], { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km, fl: ps.fl }); touchW(f.w); commit(); return true; }
-    case 'set-add': { const f = findItem(t.dataset.item); if (!f) return true; const l = f.it.sets[f.it.sets.length - 1]; f.it.sets.push(normSet({ type: l && l.type !== 'w' ? l.type : 'n' })); touchW(f.w); commit(); return true; }
+    case 'set-add': {   // a working set at the end; a warm-up after the last warm-up (else first)
+      const f = findItem(t.dataset.item); if (!f) return true; const sets = f.it.sets;
+      if (t.dataset.t === 'w') { let at = 0; sets.forEach((x, j) => { if (x.type === 'w') at = j + 1; }); sets.splice(at, 0, normSet({ type: 'w' })); }
+      else sets.push(normSet({ type: 'n' }));
+      touchW(f.w); commit(); return true;
+    }
     case 'set-delete': { const ed = ui.setEd, f = ed && findItem(ed.itemId); if (f) { f.it.sets.splice(ed.si, 1); touchW(f.w); } closeDialog($('dlg-set')); ui.setEd = null; commit(); return true; }
     case 'set-save': saveSetDialog(false); return true;
     case 'ds-type': ui.setEd.type = t.dataset.t; renderSetType(); return true;
@@ -5582,6 +5677,7 @@ function fitAction(a, t) {
 document.addEventListener('input', ev => {
   const el = ev.target, ds = el.dataset || {};
   if (ds.wk === 'name') { const w = curWorkout(); if (w) { w.name = el.value; touchW(w); quietSave(); } }
+  else if (ds.setF) setFieldInput(el);
   else if (ds.pd && ui.planDraft) {
     const d = ui.planDraft;
     if (ds.pd === 'name') d.name = el.value;
@@ -5733,10 +5829,24 @@ document.addEventListener('click', (ev) => {
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
-    case 'cal-open': { const d = parseKey(ui.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break; }
+    case 'cal-open': { ui.calPick = null; $('cal-today-btn').textContent = 'Przejdź do dziś'; const d = parseKey(ui.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break; }
+    case 'pick-cal': {   // the calendar for a day picker in the add sheet / its "Kopiuj z…" tab / a shared meal
+      const f = t.dataset.for, sets = {
+        multi: k => { ui.multi.date = k; renderMultiPickers(); },
+        mcp: k => { ui.multi.cp.date = k; ui.multi.cp.off = new Set(); renderMultiCopy(); },
+        copy: k => { ui.copy.date = k; renderCopy(); } };
+      const sel = f === 'multi' ? ui.multi && ui.multi.date : f === 'mcp' ? ui.multi && ui.multi.cp && ui.multi.cp.date : ui.copy && ui.copy.date;
+      if (!sel || !sets[f]) break;
+      ui.calPick = { sel, set: sets[f] }; $('cal-today-btn').textContent = 'Dziś';
+      const d = parseKey(sel); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break;
+    }
     case 'cal-prev': case 'cal-next': { let [y, m] = ui.calMonth; m += a === 'cal-next' ? 1 : -1; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } ui.calMonth = [y, m]; renderCal(); break; }
-    case 'cal-day': ui.date = t.dataset.date; closeDialog($('dlg-cal')); render(); scrollTop(); break;
-    case 'cal-today': ui.date = todayKey(); closeDialog($('dlg-cal')); render(); scrollTop(); break;
+    case 'cal-day': case 'cal-today': {
+      const k = a === 'cal-today' ? todayKey() : t.dataset.date, p = ui.calPick;
+      closeDialog($('dlg-cal')); ui.calPick = null;
+      if (p) { p.set(k); break; }
+      ui.date = k; render(); scrollTop(); break;
+    }
     case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; ui.daySum = false; render(); scrollTop(); break;
     case 'scan-again': { const c = ui.lastScan; hideToast(); openMulti(c ? c.date : ui.date, c ? c.meal : nowMeal(), 'scan', c && c.target); break; }
     case 'toast-undo': {
@@ -5761,6 +5871,8 @@ document.addEventListener('click', (ev) => {
     case 'multi-day': ui.multi.date = t.dataset.date; renderMultiPickers(); break;
     case 'multi-meal': ui.multi.meal = t.dataset.meal; renderMultiPickers(); if (ui.multi.mode === 'search' && !$('dm-search').value.trim()) renderMultiSearch(); break;
     case 'dm-mode': setMultiMode(t.dataset.mode); break;
+    case 'mcp-day': ui.multi.cp.date = t.dataset.date; ui.multi.cp.off = new Set(); renderMultiCopy(); break;
+    case 'mcp-meal': ui.multi.cp.meal = t.dataset.meal; ui.multi.cp.off = new Set(); renderMultiCopy(); break;
     case 'dm-pick': {   // product from the popup search -> the usual entry dialog, preset to the popup's day and meal
       const m = ui.multi, p = m && m.found[+t.dataset.idx]; if (!p) break;
       const back = popupBack(m);
@@ -5786,8 +5898,8 @@ document.addEventListener('click', (ev) => {
       if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); r.portion = portionFor(r.item, c, c.basic ? c : r.basic, r.grams); }
       closeDialog($('dlg-alt')); renderMultiList(); break;
     }
-    case 'copy-from': openCopy('from', t.dataset.meal); break;
-    case 'copy-to': openCopy('to', t.dataset.meal); break;
+    case 'copy-from': openMulti(ui.date, t.dataset.meal, 'copy'); break;
+    case 'copy-to': { const today = todayKey(); openMulti(ui.date === today ? addDays(today, 1) : today, t.dataset.meal, 'copy', null, { date: ui.date, meal: t.dataset.meal }); break; }
     case 'share-meal': shareMeal(t.dataset.meal); break;
     case 'hist-heat-key': prefSet('histHeatKey', t.dataset.k); renderHistory(); break;
     case 'day-info': if (!t.closest('.blind-bar')) openDayInfo(); break;
@@ -5801,14 +5913,6 @@ document.addEventListener('click', (ev) => {
     case 'recipe-save': openRecipeDialog(null, t.dataset.meal); break;
     case 'recipe-edit': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) openRecipeEditor(r); break; }
     case 'recipe-new': openRecipeEditor(null); break;
-    case 'repeat-meal': {
-      const m = t.dataset.meal, items = eatenEntries(state, t.dataset.src).filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
-      if (!items.length) break;
-      const ids = copyEntries(items, ui.date, m);
-      commit();
-      flash('Dodano ' + ids.length + ' poz. → ' + MEAL_LABELS[m].toLowerCase() + (ui.date > todayKey() ? ' (plan)' : ''), ids, true);
-      break;
-    }
     case 'meal-eaten': {
       const now = Date.now(), list = liveEntries(state, ui.date).filter(e => e.meal === t.dataset.meal && e.planned);
       for (const e of list) { delete e.planned; e.updatedAt = now; }
@@ -5842,7 +5946,6 @@ document.addEventListener('click', (ev) => {
     case 'recipe-use': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) { openCopy('import', null, portionItems(r)); ui.copy.label = r.name + ((r.portions || 1) > 1 ? ' · 1 porcja' : ''); renderCopy(); } break; }
     case 'copy-day': ui.copy.date = t.dataset.date; renderCopy(); break;
     case 'copy-meal': ui.copy.meal = t.dataset.meal; renderCopy(); break;
-    case 'copy-del': if (ui.copy && ui.copy.items) { ui.copy.items.splice(+t.dataset.i, 1); renderCopy(); } break;
     case 'entry-meal': ui.entryMeal = t.dataset.meal; renderEntryMeals(); break;
     case 'entry-day': ui.entryDate = t.dataset.date; renderEntryMeals(); break;
     case 'weight-del': if (armed(t)) {   // every record of that day, or another one (e.g. from an import) would show up instead
@@ -6089,13 +6192,23 @@ $('dm-list').addEventListener('input', ev => {
   const g = num(ev.target.value, 0), r = ui.multi.rows[+i]; if (!r) return;
   if (g > 0 && g <= 10000) { r.grams = g; r.portion = null; const pq = $('dm-pq' + i); if (pq) pq.hidden = true; const k = $('dm-k' + i); if (k) k.textContent = fmt(num(r.p.kcal, 0) * g / 100) + ' kcal'; renderMultiLeft(); }
 });
+$('dcp-list').addEventListener('change', ev => {
+  const i = ev.target.dataset.copyOn, c = ui.copy; if (i == null || !c) return;
+  if (ev.target.checked) c.off.delete(+i); else c.off.add(+i);
+  renderCopy();
+});
+$('dm-cp-list').addEventListener('change', ev => {
+  const i = ev.target.dataset.mcpOn, m = ui.multi; if (i == null || !m || !m.cp) return;
+  if (ev.target.checked) m.cp.off.delete(+i); else m.cp.off.add(+i);
+  renderMultiCopy();
+});
 $('dcp-list').addEventListener('input', ev => {
   const i = ev.target.dataset.copyG, c = ui.copy; if (i == null || !c || c.mode !== 'import') return;
   const g = num(ev.target.value, 0), e = c.items[+i]; if (!e || !(g > 0 && g <= 10000)) return;
   e.grams = g; e.portion = null;
   const pq = $('dcp-pq' + i); if (pq) pq.hidden = true;
   const k = $('dcp-k' + i); if (k) k.textContent = fmt(entryNutrition(e).kcal) + ' kcal';
-  const tot = $('dcp-tot'); if (tot) tot.textContent = fmt(sumEntries(c.items).kcal);
+  const tot = $('dcp-tot'); if (tot) tot.textContent = fmt(sumEntries(c.items.filter((x, j) => !c.off.has(j))).kcal);
 });
 window.addEventListener('hashchange', handleShareHash);
 $('day-bar').addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === $('day-bar')) { ev.preventDefault(); openDayInfo(); } });
