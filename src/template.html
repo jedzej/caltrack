@@ -308,7 +308,7 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .cal-grid button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
 .cal-grid button i { position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--muted); }
 .cal-grid button i.ok { background: var(--ok); } .cal-grid button i.under { background: var(--under); } .cal-grid button i.over { background: var(--over); } .cal-grid button i.nogoal { background: var(--nogoal); }
-#view-diary { touch-action: pan-y; overflow-x: clip; }
+#view-diary { touch-action: pan-y; overflow-x: clip; margin-inline: -8px; padding-inline: 8px; }   /* clip 8px further out, so the meal cards can reach into the gutter */
 .datenav .label button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 2px 6px; min-height: 28px; }
 
 .label-box { background: var(--card); border: 2px solid var(--ink); padding: 10px 12px 12px; }
@@ -500,9 +500,8 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .meal-head.drow .dk b { color: var(--ink); }
 .dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-top: 10px; padding: 0 0 5px; border-bottom: 1px solid var(--hair); }   /* part of the sticky date bar */
 #day-meals { gap: 12px; }
-#day-meals .meal { background: var(--card); border-radius: 6px; padding: 7px 8px 8px; }
+#day-meals .meal { background: var(--card); border-radius: 6px; padding: 7px 8px 8px; margin-inline: -8px; }   /* the card reaches into the gutter, so its contents keep the page's full width */
 #day-meals .meal-head { border-bottom-color: color-mix(in srgb, var(--ink) 30%, transparent); }   /* softer line under the meal name */
-#diary-head .dlegend { padding-inline: 8px; }   /* columns line up with the rows inside the meal cards */
 #day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
 .meal-add, #day-meals .meal-add { background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 0 8px; min-height: 28px; border-radius: 4px; }
 #day-meals .meal-actions { margin-top: 6px; }
