@@ -361,7 +361,9 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .meal-actions { display: flex; align-items: center; gap: 2px 14px; flex-wrap: wrap; }
 .meal-actions .lnk { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 8px 0; min-height: 40px; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hair); }
 .meal-actions .lnk:hover { color: var(--ink); }
-.meal-actions .meal-add { margin-right: auto; }
+.meal-actions { flex-wrap: nowrap; }
+.meal-actions .meal-add, .meal-actions .eaten-btn { flex: none; white-space: nowrap; }
+.meal-actions .ma-ico { order: -1; margin-right: auto; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 2px 4px; min-width: 0; }   /* icons on the left, "+ Dodaj" on the right */
 .meal-actions .ico { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 36px; min-height: 34px; display: inline-grid; place-items: center; border-radius: 4px; padding: 0 4px; font-size: 12.5px; font-weight: 600; }
 .meal-actions .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .meal-actions .ico:hover { color: var(--ink); background: var(--soft); }
@@ -406,6 +408,7 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .dd-mac th:first-child, .dd-mac td:first-child { text-align: left; }
 .dd-mac th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
 .dd-mac td.over { color: var(--over); font-weight: 700; }
+.dd-mac tr.kc td { font-weight: 700; }
 .qr-box { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
 .qr-box svg { display: block; width: min(100%, calc(100dvh - 250px)); height: auto; aspect-ratio: 1; border-radius: 6px; }
 .qr-box .msg { text-align: center; }
@@ -2810,45 +2813,36 @@ function balanceRow(k, r, eaten) {
     '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b></span>' +
     '<span class="db-s">' + (bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero') + (r.low && r.low.length ? '*' : '') + '</span></div>';
 }
-// Day details (tap on the Diary's goal tiles): eaten, planned, energy needs, goal, deficit and the rate of weight change
-// it implies (7700 kcal per kg), each with a line on what it means.
+// Day details (tap on the Diary's goal tiles): a table of kcal and macros (eaten, planned, goal, left), then energy:
+// the kcal goal, the rate of weight change it implies, the energy needs and the day's balance. Rows that cannot be worked
+// out are left out: no goal -> no goal or rate; no estimate of the needs (or the first 14 days of tracking) -> no needs,
+// rate or balance.
 function openDayInfo() {
   if (blind()) return;
   const k = ui.date, today = todayKey(), list = liveEntries(state, k), eaten = sumEntries(list), plan = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false })));
   const g = goalAt(state, k), r = k <= today ? needsAt(k, intakeByDay(), liveWeights()) : needsAt(today, intakeByDay(), liveWeights());
-  const tdee = r && r.tdee > 0 ? Math.round(r.tdee / 10) * 10 : null, wg = state.settings.wgoal;
+  const tdee = r && !r.uncertain && r.tdee > 0 ? Math.round(r.tdee / 10) * 10 : null, wg = state.settings.wgoal, hasGoal = !!(g && g.kcal > 0);
   const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v)));
-  const rate = kcalDay => kcalDay * 7 / 7700;   // kg per week if this daily balance went on
-  const rateTxt = kcalDay => { const x = rate(kcalDay); return (x > 0 ? '+' : x < 0 ? '−' : '±') + fmt(Math.abs(x), 2) + '<small>kg/tydz.</small>'; };
+  const rateTxt = kcalDay => { const x = kcalDay * 7 / 7700; return (x > 0 ? '+' : x < 0 ? '−' : '±') + fmt(Math.abs(x), 2) + '<small>kg/tydz.</small>'; };
   const row = (label, val, unit, hint, cls) => '<div class="dd-row"><span class="l">' + label + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b>' + (hint ? '<span class="h">' + hint + '</span>' : '') + '</div>';
   const done = k < today || dayDone(k), withPlan = eaten.kcal + plan.kcal;
-  let h = '<div class="dd-sec"><h3>Kalorie</h3>' +
-    row('Zjedzone', fmt(eaten.kcal), 'kcal', 'Suma pozycji odhaczonych jako zjedzone' + (k === today && !done ? '; dzień jeszcze trwa.' : '.')) +
-    row('Zaplanowane', fmt(plan.kcal), 'kcal', plan.kcal > 0 ? 'Pozycje z oznaczeniem „plan”, jeszcze nie zjedzone. Razem z nimi: ' + fmt(withPlan) + ' kcal.' : 'Brak zaplanowanych pozycji.');
-  if (g && g.kcal > 0) {
-    const left = g.kcal - eaten.kcal;
-    h += row('Cel', fmt(g.kcal), 'kcal', (g.source === 'auto' ? 'Ustawiony automatycznie z celu wagowego' : 'Ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.') +
-      row(left >= 0 ? 'Zostało do celu' : 'Ponad cel', fmt(Math.abs(left)), 'kcal', plan.kcal > 0 ? 'Po zjedzeniu planu: ' + (g.kcal - withPlan >= 0 ? 'zostanie ' + fmt(g.kcal - withPlan) : 'ponad cel o ' + fmt(withPlan - g.kcal)) + ' kcal.' : '', goalStatus(eaten.kcal, g.kcal));
-  } else h += row('Cel', '—', '', 'Brak celu kalorii w tym dniu (tryb „Tylko zliczanie”).');
-  h += '</div><div class="dd-sec"><h3>Spalanie i bilans</h3>';
+  let h = '<div class="dd-sec"><h3>Kalorie i makroskładniki</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th><th>Plan</th><th>Cel</th><th>Zostało</th></tr></thead><tbody>' +
+    [['kcal', 'Kalorie', 'kcal'], ['p', 'Białko', 'g'], ['f', 'Tłuszcz', 'g'], ['c', 'Węglowodany', 'g']].map(([q, l, u]) => { const gq = g && g[q] > 0 ? g[q] : 0, lf = gq - eaten[q];
+      return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td>' + fmt(eaten[q]) + ' ' + u + '</td><td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td><td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (gq && lf < 0 ? ' class="over"' : '') + '>' + (gq ? (lf < 0 ? '−' : '') + fmt(Math.abs(lf)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
+    '</tbody></table>' + (k === today && !done ? '<div class="muted small">Dzień jeszcze trwa.</div>' : '') + '</div><div class="dd-sec"><h3>Spalanie i bilans</h3>';
+  if (hasGoal) {
+    h += row('Cel kaloryczny', fmt(g.kcal), 'kcal', (g.source === 'auto' ? 'Ustawiony automatycznie z celu wagowego' : 'Ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.');
+    if (tdee) { const gd = g.kcal - tdee;
+      h += row('Spodziewane tempo zmiany masy', rateTxt(gd), '', 'Przy jedzeniu celu codziennie: ' + (gd < 0 ? 'deficyt ' : gd > 0 ? 'nadwyżka ' : '') + sg(gd) + ' kcal dziennie względem zapotrzebowania (7700 kcal ≈ 1 kg)' + (wg && wg.on ? '; cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz.' : '') + '. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.', gd < 0 ? 'under' : gd > 0 ? 'over' : ''); }
+  }
   if (tdee) {
     h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' po zmianie diety' : '') + '.');
     const bal = eaten.kcal - tdee;
-    h += row(bal < 0 ? 'Deficyt dnia' : 'Nadwyżka dnia', sg(bal), 'kcal', 'Zjedzone minus zapotrzebowanie' + (k === today && !done ? ' (na razie, dzień trwa)' : '') + '.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : ''), bal < 0 ? 'under' : bal > 0 ? 'over' : '');
-    h += row('Tempo przy takim dniu', rateTxt(withPlan - tdee), '', 'Gdyby każdy dzień wyglądał jak ten' + (plan.kcal > 0 ? ' (z planem)' : '') + ': zmiana wagi o tyle na tydzień (7700 kcal ≈ 1 kg).');
-    if (g && g.kcal > 0) {
-      const gd = g.kcal - tdee;
-      h += row(gd < 0 ? 'Deficyt przy celu' : 'Nadwyżka przy celu', sg(gd), 'kcal', 'Cel minus zapotrzebowanie: tyle wychodzi, jeśli jesz dokładnie cel.', gd < 0 ? 'under' : gd > 0 ? 'over' : '') +
-        row('Spodziewane tempo przy celu', rateTxt(gd), '', 'Przy jedzeniu celu codziennie' + (wg && wg.on ? '; cel wagowy zakłada tempo ' + fmt(wg.rate, 1) + ' kg/tydz.' : '') + '. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.');
-    }
-  } else {
-    h += row('Zapotrzebowanie', '?', '', r && r.uncertain ? 'Pierwsze 14 dni śledzenia: za mało danych, żeby ocenić spalanie.' : 'Potrzebne są posiłki z ostatnich tygodni i co najmniej dwa ważenia w ostatnich 4 tygodniach (w tym jedno z 14 dni).', 'unk') +
-      row('Deficyt i tempo', '?', '', 'Pojawią się, gdy będzie znane zapotrzebowanie.', 'unk');
+    h += row(bal < 0 ? 'Bilans dnia: deficyt' : bal > 0 ? 'Bilans dnia: nadwyżka' : 'Bilans dnia', sg(bal), 'kcal', 'Zjedzone minus zapotrzebowanie' + (k === today && !done ? ' (na razie, dzień trwa)' : '') + '.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : ''), bal < 0 ? 'under' : bal > 0 ? 'over' : '');
   }
-  h += '</div><div class="dd-sec"><h3>Makroskładniki</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th><th>Plan</th><th>Cel</th><th>Zostało</th></tr></thead><tbody>' +
-    [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']].map(([q, l]) => { const gq = g && g[q] > 0 ? g[q] : 0, lf = gq - eaten[q];
-      return '<tr><td>' + l + '</td><td>' + fmt(eaten[q]) + ' g</td><td>' + (plan[q] > 0 ? fmt(plan[q]) + ' g' : '–') + '</td><td>' + (gq ? fmt(gq) + ' g' : '–') + '</td><td' + (gq && lf < 0 ? ' class="over"' : '') + '>' + (gq ? (lf < 0 ? '−' : '') + fmt(Math.abs(lf)) + ' g' : '–') + '</td></tr>'; }).join('') +
-    '</tbody></table></div>';
+  if (!hasGoal && !tdee) h += '<div class="muted small">Brak celu kalorii i za mało danych, żeby ocenić zapotrzebowanie.</div>';
+  else if (!tdee) h += '<div class="muted small">' + (r && r.uncertain ? 'Pierwsze 14 dni śledzenia: zapotrzebowanie, tempo i bilans pojawią się później.' : 'Zapotrzebowanie, tempo i bilans pojawią się przy posiłkach z ostatnich 14 dni i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z 14 dni).') + '</div>';
+  h += '</div>';
   $('dd-title').textContent = dayTitle(k) + (k === today || dayTitle(k) !== longDate(k) ? ' · ' + longDate(k) : '');
   $('dd-body').innerHTML = h;
   openDialog($('dlg-day'));
@@ -2906,11 +2900,11 @@ function renderDiary() {
     }
     mh += '<div class="meal-actions"><button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">+ Dodaj</button>' +
       (planned && k <= todayKey() ? '<button type="button" class="btn sm eaten-btn" data-action="meal-eaten" data-meal="' + m + '">✓ Zjedzone' + (planned > 1 ? ' (' + planned + ')' : '') + '</button>' : '') +
-      '<button type="button" class="ico" data-action="copy-from" data-meal="' + m + '" title="Kopiuj z innego dnia" aria-label="Kopiuj do: ' + MEAL_LABELS[m] + ' z innego dnia">' + ICONS.from + '</button>' +
+      '<span class="ma-ico"><button type="button" class="ico" data-action="copy-from" data-meal="' + m + '" title="Kopiuj z innego dnia" aria-label="Kopiuj do: ' + MEAL_LABELS[m] + ' z innego dnia">' + ICONS.from + '</button>' +
       (items.length ? '<button type="button" class="ico" data-action="copy-to" data-meal="' + m + '" title="Kopiuj do innego dnia" aria-label="Kopiuj ' + MEAL_LABELS[m] + ' do innego dnia">' + ICONS.to + '</button>' +
         '<button type="button" class="ico" data-action="recipe-save" data-meal="' + m + '" title="Zapisz jako przepis" aria-label="Zapisz ' + MEAL_LABELS[m] + ' jako przepis">' + ICONS.recipe + '</button>' +
         '<button type="button" class="ico" data-action="share-meal" data-meal="' + m + '" title="Udostępnij" aria-label="Udostępnij ' + MEAL_LABELS[m] + '">' + ICONS.share + '</button>' +
-        '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</div></div>';
+        '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</span></div></div>';
   }
   if (list.length) mh += '<div class="day-del"><button type="button" class="btn sm" data-action="plan-next">' + ICONS.to + ' ' + (k === todayKey() ? 'Zaplanuj jutro jak dziś' : 'Zaplanuj ' + dayTitle(addDays(k, 1)).toLowerCase() + ' jak ten dzień') + '</button>' +
     '<button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
@@ -4201,7 +4195,7 @@ function openCopy(mode, meal, items) {
   const today = todayKey();
   if (mode === 'to') ui.copy = { mode, srcDate: ui.date, srcMeal: meal, date: ui.date === today ? addDays(today, 1) : today, meal };
   else if (mode === 'from') ui.copy = { mode, dstDate: ui.date, dstMeal: meal, date: addDays(ui.date, -1), meal };
-  else ui.copy = { mode, items, sharedMeal: meal, date: today, meal: nowMeal() };
+  else ui.copy = { mode, items: items.map(e => ({ ...e })), sharedMeal: meal, date: today, meal: nowMeal() };   // an editable copy: grams changed, items dropped
   $('dcp-msg').textContent = '';
   renderCopy();
   openDialog($('dlg-copy'));
@@ -4219,9 +4213,15 @@ function renderCopy() {
   $('dcp-meals').innerHTML = mealPickHTML(c.meal, 'copy-meal', c.date);
   const sum = sumEntries(items);
   let h = '<div class="im-head"><b>' + (c.mode === 'from' ? esc(where(c.date, c.meal)) : 'Pozycje') + '</b><span class="muted small num">' +
-    (items.length ? items.length + ' poz.' + (blind() ? '' : ' · ' + fmt(sum.kcal) + ' kcal') : '') + '</span></div>';
-  if (!items.length) h += '<div class="im-empty">Brak wpisów w tym posiłku.</div>';
-  for (const e of items) h += '<div class="entry"><span class="en">' + esc(e.name) + '</span><span class="eg">' + esc(qtyLabel(e)) + (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span><span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></div>';
+    (items.length ? items.length + ' poz.' + (blind() ? '' : ' · <span id="dcp-tot">' + fmt(sum.kcal) + '</span> kcal') : '') + '</span></div>';
+  if (!items.length) h += '<div class="im-empty">' + (c.mode === 'import' ? 'Usunięto wszystkie pozycje.' : 'Brak wpisów w tym posiłku.') + '</div>';
+  // import (a scanned / shared meal, a recipe): each item's grams can be changed and items dropped, as in "Dodaj wiele"
+  if (c.mode === 'import') items.forEach((e, i) => { h += '<div class="dm-row"><span class="nm">' + esc(e.name) + (e.brand ? ' <span class="muted small">' + esc(e.brand) + '</span>' : '') + '</span>' +
+    '<span class="g"><input type="text" inputmode="decimal" data-copy-g="' + i + '" value="' + numIn(e.grams) + '" aria-label="Gramy: ' + esc(e.name) + '">g</span>' +
+    (blind() ? '<span class="k"></span>' : '<span class="k" id="dcp-k' + i + '">' + fmt(entryNutrition(e).kcal) + ' kcal</span>') +
+    '<button type="button" class="btn ghost sm x" data-action="copy-del" data-i="' + i + '" aria-label="Usuń ' + esc(e.name) + '">✕</button>' +
+    (e.portion ? '<span class="src"><span class="pq" id="dcp-pq' + i + '">' + esc(portionText(e.portion)) + '</span></span>' : '') + '</div>'; });
+  else for (const e of items) h += '<div class="entry"><span class="en">' + esc(e.name) + '</span><span class="eg">' + esc(qtyLabel(e)) + (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span><span class="eb">' + (esc(e.brand) || '&nbsp;') + '</span></div>';
   $('dcp-list').innerHTML = h;
   const same = c.mode === 'to' && c.date === c.srcDate && c.meal === c.srcMeal || c.mode === 'from' && c.date === c.dstDate && c.meal === c.dstMeal;
   $('dcp-ok').disabled = !items.length || same;
@@ -4234,7 +4234,7 @@ function confirmCopy(ev) {
   const items = copySource(); if (!items.length) return;
   const date = c.mode === 'from' ? c.dstDate : c.date, meal = c.mode === 'from' ? c.dstMeal : c.meal, now = Date.now();
   items.forEach((e, i) => state.entries.push({ id: uuid(), date, meal, code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams,
-    per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...planFlag(date) }));
+    per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...planFlag(date), ...(c.mode === 'import' && e.portion ? { portion: e.portion } : {}) }));
   closeDialog($('dlg-copy'));
   ui.copy = null; ui.date = date; ui.view = 'diary';
   commit();
@@ -5741,6 +5741,7 @@ document.addEventListener('click', (ev) => {
     case 'recipe-use': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) { openCopy('import', null, portionItems(r)); ui.copy.label = r.name + ((r.portions || 1) > 1 ? ' · 1 porcja' : ''); renderCopy(); } break; }
     case 'copy-day': ui.copy.date = t.dataset.date; renderCopy(); break;
     case 'copy-meal': ui.copy.meal = t.dataset.meal; renderCopy(); break;
+    case 'copy-del': if (ui.copy && ui.copy.items) { ui.copy.items.splice(+t.dataset.i, 1); renderCopy(); } break;
     case 'entry-meal': ui.entryMeal = t.dataset.meal; renderEntryMeals(); break;
     case 'entry-day': ui.entryDate = t.dataset.date; renderEntryMeals(); break;
     case 'weight-del': if (armed(t)) {   // every record of that day, or another one (e.g. from an import) would show up instead
@@ -5987,6 +5988,14 @@ $('dm-list').addEventListener('input', ev => {
   const i = ev.target.dataset.multiG; if (i == null || !ui.multi) return;
   const g = num(ev.target.value, 0), r = ui.multi.rows[+i]; if (!r) return;
   if (g > 0 && g <= 10000) { r.grams = g; r.portion = null; const pq = $('dm-pq' + i); if (pq) pq.hidden = true; const k = $('dm-k' + i); if (k) k.textContent = fmt(num(r.p.kcal, 0) * g / 100) + ' kcal'; renderMultiLeft(); }
+});
+$('dcp-list').addEventListener('input', ev => {
+  const i = ev.target.dataset.copyG, c = ui.copy; if (i == null || !c || c.mode !== 'import') return;
+  const g = num(ev.target.value, 0), e = c.items[+i]; if (!e || !(g > 0 && g <= 10000)) return;
+  e.grams = g; e.portion = null;
+  const pq = $('dcp-pq' + i); if (pq) pq.hidden = true;
+  const k = $('dcp-k' + i); if (k) k.textContent = fmt(entryNutrition(e).kcal) + ' kcal';
+  const tot = $('dcp-tot'); if (tot) tot.textContent = fmt(sumEntries(c.items).kcal);
 });
 window.addEventListener('hashchange', handleShareHash);
 $('day-bar').addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === $('day-bar')) { ev.preventDefault(); openDayInfo(); } });
