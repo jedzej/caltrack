@@ -538,6 +538,10 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .pick-day button .dw { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
 .pick-day button.is-today:not([aria-checked="true"]) { color: var(--accent); }
 .pick-day .cal-btn { display: grid; place-items: center; }
+.pick-day button { flex: 1 0 auto; padding: 3px 2px; }
+.pick-day button.far { flex: none; padding: 3px 4px; }   /* at least as wide as its label ("wczoraj", the full date) */
+.pick-day button .dw { letter-spacing: 0; }
+.pick-day .gap { flex: none; align-self: center; color: var(--muted); font-weight: 700; margin: 0 -2px; }
 .pick-day .cal-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .in-meal { border: 1px solid var(--hair); background: var(--card); padding: 2px 10px; }
 .in-meal .im-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 4px 0 3px; border-bottom: 1.5px solid var(--ink); font-size: 13px; }
@@ -3011,14 +3015,19 @@ function renderDiary() {
 }
 
 // cal: a key for "pick-cal" -> a calendar button at the end (any date; it then takes the oldest slot)
-function dayPickHTML(sel, action, ahead = 0, cal = null) {   // previous 7 days + today (+ days ahead); an out-of-range selected date replaces the oldest slot
-  const today = todayKey(), keys = [];
+// Previous 7 days + today (+ days ahead). A selected date outside that range: only [that date] … [wczoraj] [dziś] [jutro]
+// (a far future date: [wczoraj] [dziś] [jutro] … [that date]); it shows its full date.
+function dayPickHTML(sel, action, ahead = 0, cal = null) {
+  const today = todayKey(), yest = addDays(today, -1), GAP = '…';
+  let keys = [];
   for (let i = 7; i >= -ahead; i--) keys.push(addDays(today, -i));
-  if (sel && !keys.includes(sel)) { keys[0] = sel; keys.sort(); }
+  const far = sel && !keys.includes(sel);   // shown with its full date
+  if (far) { keys = keys.filter(k => k >= yest); if (sel < yest) keys.unshift(sel, GAP); else keys.push(GAP, sel); }
   return keys.map(k => {
+    if (k === GAP) return '<span class="gap" aria-hidden="true">…</span>';
     const d = parseKey(k), n = liveEntries(state, k).length;
-    return '<button type="button" role="radio" data-action="' + action + '" data-date="' + k + '" aria-checked="' + (k === sel) + '" class="' + (n ? 'has' : '') + (k === today ? ' is-today' : '') +
-      '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : k === addDays(today, 1) ? 'jutro' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + d.getDate() + '</button>';
+    return '<button type="button" role="radio" data-action="' + action + '" data-date="' + k + '" aria-checked="' + (k === sel) + '" class="' + (n ? 'has' : '') + (k === today ? ' is-today' : '') + (far && k === sel ? ' far' : '') +
+      '" aria-label="' + esc(longDate(k)) + '"><span class="dw">' + (k === today ? 'dziś' : k === yest ? 'wczoraj' : k === addDays(today, 1) ? 'jutro' : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()]) + '</span>' + (far && k === sel ? d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear() : d.getDate()) + '</button>';
   }).join('') + (cal ? '<button type="button" class="cal-btn" data-action="pick-cal" data-for="' + cal + '" aria-label="Inny dzień (kalendarz)" title="Inny dzień">' + CAL_ICON + '</button>' : '');
 }
 const CAL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
