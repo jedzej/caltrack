@@ -218,7 +218,9 @@ h2.section {
 .day-bar .under b { color: var(--under); } .day-bar .under i s { background: var(--under); }
 .day-bar .over b { color: var(--over); } .day-bar .over i s { background: var(--over); }
 .day-bar .db-t small { font-size: inherit; }
-.day-bar .db-d { font-size: 11px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 1px; }
+.day-bar .db-d { font-size: 13px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 1px; }
+.day-bar .db-d { display: flex; align-items: center; gap: 2px; }
+.day-bar .db-d .fk { width: 12px; height: 12px; flex: none; transform: rotate(30deg); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .day-bar .ok .db-d { color: var(--ok); } .day-bar .under .db-d { color: var(--under); } .day-bar .over .db-d { color: var(--over); }
 @media (max-width: 380px) { .day-bar { gap: 6px; grid-template-columns: 1.15fr 1fr 1fr 1fr; } .day-bar.has-bal { gap: 5px; grid-template-columns: 1.55fr .8fr .8fr .8fr 1fr; } .day-bar .db-t { font-size: 10.5px; gap: 2px; } .day-bar .db-t b { font-size: 14px; } .day-bar .db-k .db-t b { font-size: 16px; } .day-bar .db-t .u { display: none; } }
 @media (pointer: coarse) { html.kb .add-bar { display: none; } }
@@ -285,7 +287,8 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 /* Date nav */
 .datenav { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; }
-.datenav .iconbtn { width: 44px; height: 44px; border: 2px solid var(--ink); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 20px; line-height: 1; }
+.datenav .iconbtn { width: 44px; height: 44px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); border-radius: 4px; cursor: pointer; font-size: 20px; line-height: 1; }   /* faint, like the day pickers */
+.datenav .iconbtn:hover { color: var(--ink); border-color: var(--muted); }
 .datenav .label { text-align: center; }
 .datenav .label strong { display: block; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 20px; text-transform: uppercase; }
 .datenav .label button.date-pick { all: unset; cursor: pointer; display: inline-block; padding: 2px 8px; border-radius: 4px; text-align: center; }
@@ -382,6 +385,8 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .day-del svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
 .dcp-list .entry { cursor: default; }
+/* "Kopiuj posiłek": faint up arrows between the target ("Dodaj do posiłku") above and the source ("Skąd skopiować") below */
+.dcp-arrows { height: 14px; margin: 2px -12px -2px; background: linear-gradient(90deg, transparent, var(--muted) 22%, var(--muted) 78%, transparent); opacity: .5;   /* fades out towards both edges */ -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; }
 #dm-list { border: 0; background: none; padding: 0; }
 #multi-text { min-height: 60px; font: 16px/1.35 var(--font-body); resize: vertical; }
 .dm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 2px 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--hair); }
@@ -494,6 +499,9 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .meal-head.drow .dk b { color: var(--ink); }
 .dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-top: 10px; padding: 0 0 5px; border-bottom: 1px solid var(--hair); }   /* part of the sticky date bar */
 #day-meals { gap: 12px; }
+#day-meals .meal { background: var(--card); border-radius: 6px; padding: 7px 8px 8px; }
+#day-meals .meal-head { border-bottom-color: color-mix(in srgb, var(--ink) 30%, transparent); }   /* softer line under the meal name */
+#diary-head .dlegend { padding-inline: 8px; }   /* columns line up with the rows inside the meal cards */
 #day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
 .meal-add, #day-meals .meal-add { background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 0 8px; min-height: 28px; border-radius: 4px; }
 #day-meals .meal-actions { margin-top: 6px; }
@@ -527,8 +535,8 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 /* Add view: mini calendar + meal context */
 .pick { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; -webkit-overflow-scrolling: touch; }
 .pick::-webkit-scrollbar { display: none; }
-.pick button { flex: none; position: relative; min-height: 34px; padding: 0 11px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; white-space: nowrap; }
-.pick button[aria-checked="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+.pick button { flex: none; position: relative; min-height: 34px; padding: 0 11px; border: 1px solid var(--hair); border-radius: 4px; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; white-space: nowrap; }
+.pick button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 700; }
 .pick button .clk { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; vertical-align: -2px; margin-right: 4px; }
 .meal-head .now-clk { color: var(--accent); }
 .meal-head .now-clk .clk { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.4; vertical-align: -2px; margin-left: 2px; }
@@ -817,7 +825,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .meal-row input[type="time"] { min-height: 38px; padding: 0 8px; font-variant-numeric: tabular-nums; font-size: 16px; }
 .meal-row.off label { color: var(--muted); font-weight: 400; }
 .meal-row.off input[type="time"] { opacity: .5; }
-.stabs.dm-mode { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 2px 0 0; }   /* the add sheet's modes: icon tabs as in settings */
+.stabs.dm-mode { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 2px; }   /* the add sheet's modes: icon tabs as in settings, at the top of the sheet */
 .stabs.dm-mode.no-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stabs.dm-mode button svg { width: 22px; height: 22px; }
 .stabs.dm-mode button[aria-selected="true"] { color: var(--accent); }
@@ -1436,7 +1444,6 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   <form class="dlg de" id="entry-form" method="dialog" novalidate>
     <div class="pick pick-day" id="de-days" role="radiogroup" aria-label="Dzień"></div>
     <div class="pick pick-meal" id="de-meals" role="radiogroup" aria-label="Posiłek"></div>
-    <div class="kleft" id="de-left" aria-live="polite" hidden></div>
     <div class="de-top">
       <div class="de-head">
         <div class="eyebrow" id="de-eyebrow" hidden>Edycja</div>
@@ -1454,6 +1461,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     <div class="quick pieces" id="de-pieces" hidden></div>
     <div class="quick" id="de-quick"></div>
     <div id="de-msg" class="msg err"></div>
+    <div class="kleft" id="de-left" aria-live="polite" hidden></div>
     <div class="de-actions">
       <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń</button>
       <button type="button" class="btn sm" id="de-eaten" data-action="entry-eaten" hidden>✓ Zjedzone</button>
@@ -1466,16 +1474,17 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 <dialog id="dlg-multi" class="dlg-top" aria-labelledby="dm-title">
   <form class="dlg de" id="multi-form" method="dialog" novalidate>
     <h2 id="dm-title" class="sr-only">Dodaj do dziennika</h2>
-    <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
-    <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
-    <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
     <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
       <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj wiele</span></button>
       <button type="button" role="tab" data-action="dm-mode" data-mode="search" id="dmm-search" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><span>Wyszukaj</span></button>
       <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj kod</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj z…</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj posiłek</span></button>
     </div>
+    <div class="dcp-sub" id="dm-to-sub">Dodaj do posiłku</div>
+    <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
+    <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
     <div id="dm-copy-pane" hidden>
+      <div class="dcp-arrows" aria-hidden="true"></div>
       <div class="dcp-sub">Skąd skopiować</div>
       <div class="pick pick-day" id="dm-cp-days" role="radiogroup" aria-label="Dzień, z którego skopiować"></div>
       <div class="pick pick-meal" id="dm-cp-meals" role="radiogroup" aria-label="Posiłek, z którego skopiować"></div>
@@ -1494,6 +1503,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     <div class="in-meal dcp-list" id="dm-list" hidden></div>
     <div class="muted small" id="dm-skip" hidden></div>
     </div>
+    <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
     <div class="de-actions">
       <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
       <button type="submit" class="btn primary sm" id="dm-ok" disabled>Dodaj</button>
@@ -2953,6 +2963,9 @@ function openDayInfo() {
   if (blind()) return;
   ui.daySum = !ui.daySum; render(); scrollTop();
 }
+/* Small fork before the "left to eat" figure in the day bar; crossed out when nothing is left. The CSS tilts it 30°, so the
+   stroke is drawn shallow here to end up as a "\\" across the "/" of the tilted fork. */
+const forkIco = crossed => '<svg class="fk" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 1v3.2a2.5 2.5 0 0 0 5 0V1M6 1v10"/>' + (crossed ? '<path d="M1 4.6L11 7.4"/>' : '') + '</svg>';
 function renderDiary() {
   const k = ui.date;
   $('add-to').textContent = MEAL_LABELS[nowMeal()] + ' · ' + dayTitle(k).toLowerCase();   // where the "Dodaj" button adds
@@ -2972,7 +2985,7 @@ function renderDiary() {
         '<span class="db-h">' + (short ? '<span class="lf">' + label + '</span><span class="ls">' + short + '</span>' : label) + '</span>' +
         '<span class="db-t"><b>' + fmt(v) + '</b>' + (goal > 0 ? '<small>/' + fmt(goal) + '</small>' : '') + (cls !== 'db-k' && !(goal > 0) ? '<small class="u">' + unit + '</small>' : '') + '</span>' +
         (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') +
-        (goal > 0 ? (lf => '<span class="db-d" title="' + (lf >= 0 ? 'Zostało do celu' : 'Ponad cel') + '">' + (lf < 0 ? '−' : '+') + fmt(Math.abs(lf)) + '</span>')(Math.round(goal) - Math.round(v)) : '') + '</div>';
+        (goal > 0 ? (lf => '<span class="db-d" title="' + (lf > 0 ? 'Zostało do zjedzenia' : 'Nic już nie zostało do zjedzenia') + '">' + forkIco(lf <= 0) + fmt(Math.max(0, lf)) + '</span>')(Math.round(goal) - Math.round(v)) : '') + '</div>';
     };
     const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
@@ -3085,7 +3098,7 @@ function copyEntries(items, date, meal, forcePlan) {   // -> new ids; meal null 
     grams: e.grams, per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...(forcePlan ? { planned: true } : planFlag(date)), ...(e.portion ? { portion: { ...e.portion } } : {}) }); });
   return ids;
 }
-// Default source day for "Kopiuj z…": the most recent of the previous 7 days that has this meal, else the day before.
+// Default source day for "Kopiuj posiłek": the most recent of the previous 7 days that has this meal, else the day before.
 function copySourceDay(date, meal) {
   for (let d = 1; d <= 7; d++) { const k = addDays(date, -d); if (eatenEntries(state, k).some(e => e.meal === meal)) return k; }
   return addDays(date, -1);
@@ -3794,7 +3807,7 @@ function kcalLeft(k, excludeId) {
 // add / edit dialogs). add: { kcal, p, f, c } being added (the line then shows what will be left after it), or null.
 function kcalLeftHTML(k, add, opts) {
   const r = kcalLeft(k, opts && opts.excludeId); if (!r) return '';
-  const on = add && add.kcal > 0, edit = !!(opts && opts.excludeId);
+  const on = add && (add.kcal > 0 || !!(opts && opts.after)), edit = !!(opts && opts.excludeId);
   const v = key => { const x = r.left[key] - (on ? add[key] || 0 : 0), o = Math.round(x) < 0; return '<b' + (o ? ' class="over"' : '') + '>' + (o ? '−' : '') + fmt(Math.abs(x)) + '</b>'; };
   const macros = [['p', 'B'], ['f', 'T'], ['c', 'W']].filter(([key]) => r.goal[key] > 0).map(([key, l]) => l + ' ' + v(key));
   const day = k === todayKey() ? 'dziś' : 'na ' + dayTitle(k).toLowerCase();
@@ -4119,10 +4132,10 @@ function gramsFor(item, p, basic) {
   return (units[0] && units[0].g) || p.lastGrams || p.serv || 100;
 }
 let multiTimer = null;
-// cp: the "Kopiuj z…" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
+// cp: the "Kopiuj posiłek" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
 function openMulti(date, meal, mode, target, cp) {
   ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || nowMeal(), rows: [], skipped: [], found: [], target: target || null, ...(cp ? { cp: { ...cp, off: new Set() } } : {}) };
-  $('dm-days').hidden = $('dm-meals').hidden = $('dmm-copy').hidden = target === 'recipe';
+  $('dm-to-sub').hidden = $('dm-days').hidden = $('dm-meals').hidden = $('dmm-copy').hidden = target === 'recipe';
   document.querySelector('#dlg-multi .dm-mode').classList.toggle('no-copy', target === 'recipe');
   $('multi-text').value = ''; $('dm-search').value = '';
   renderMultiPickers(); renderMultiList();
@@ -4130,7 +4143,7 @@ function openMulti(date, meal, mode, target, cp) {
   setMultiMode(mode || 'multi');   // always starts on "Dodaj wiele"
 }
 // Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj kod" (barcode scanner),
-// "Kopiuj z…" (a meal from another day, items picked one by one; not when adding to a recipe).
+// "Kopiuj posiłek" (a meal from another day, items picked one by one; not when adding to a recipe).
 function setMultiMode(mode) {
   const m = ui.multi; if (!m) return;
   const was = m.mode;
@@ -4225,6 +4238,7 @@ function renderMultiCopy() {
   const items = mealItems(cp.date, cp.meal);
   $('dm-cp-list').innerHTML = pickHead(esc(MEAL_LABELS[cp.meal] + ' · ' + dayTitle(cp.date).toLowerCase()), items, cp.off) +
     (items.length ? pickRowsHTML(items, cp.off, 'data-mcp-on') : '<div class="im-empty">Brak wpisów w tym posiłku.</div>');
+  renderMultiLeft();
   updateMultiOk();
 }
 function updateMultiOk() {
@@ -4237,7 +4251,11 @@ function updateMultiOk() {
 function renderMultiLeft() {
   const m = ui.multi, el = $('dm-left'); if (!m || !el) return;
   const add = m.mode === 'multi' ? (m.rows || []).reduce((a, r) => { const x = per100Add(r.p, r.grams); for (const q in x) a[q] += x[q]; return a; }, { kcal: 0, p: 0, f: 0, c: 0 }) : null;
-  el.innerHTML = m.target === 'recipe' ? '' : kcalLeftHTML(m.date, add);
+  // "Kopiuj posiłek": what is left once the ticked items are copied (nothing added when copying a meal onto itself)
+  const cp = m.mode === 'copy' && m.cp, same = cp && cp.date === m.date && cp.meal === m.meal;
+  el.innerHTML = m.target === 'recipe' ? '' : cp
+    ? kcalLeftHTML(m.date, sumEntries(same ? [] : mealItems(cp.date, cp.meal).filter((e, i) => !cp.off.has(i)).map(e => ({ ...e, planned: false }))), { after: true })
+    : kcalLeftHTML(m.date, add);
   el.hidden = !el.innerHTML;
 }
 function parseMulti() {
@@ -5839,7 +5857,7 @@ document.addEventListener('click', (ev) => {
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
     case 'cal-open': { ui.calPick = null; $('cal-today-btn').textContent = 'Przejdź do dziś'; const d = parseKey(ui.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break; }
-    case 'pick-cal': {   // the calendar for a day picker in the add sheet / its "Kopiuj z…" tab / a shared meal
+    case 'pick-cal': {   // the calendar for a day picker in the add sheet / its "Kopiuj posiłek" tab / a shared meal
       const f = t.dataset.for, sets = {
         multi: k => { ui.multi.date = k; renderMultiPickers(); },
         mcp: k => { ui.multi.cp.date = k; ui.multi.cp.off = new Set(); renderMultiCopy(); },
