@@ -152,6 +152,11 @@ main {
   overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
   padding-block: 16px 32px;
 }
+/* Desktop browsers draw a classic grey scrollbar with arrows (looks disabled in the dark theme): thin, in the theme's colours. */
+::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 55%, transparent); border-radius: 3px; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+@supports not selector(::-webkit-scrollbar) { html, main, dialog, dialog * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 60%, transparent) transparent; } }
 .view { display: grid; gap: 18px; }
 /* Diary: the date bar sticks to the top of the scroll area (background extends into the gutters); the day totals live in the bottom bar. */
 .diary-head { position: sticky; top: -16px; z-index: 5; background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(-16px -100vmax 0 -100vmax); margin-top: -16px; padding-top: 16px; }
@@ -394,7 +399,15 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .da-list .res { padding-right: 12px; }
 .da.qr { gap: 10px; }
 #day-bar:not(:has(.blind-bar)) { cursor: pointer; }
-.dd-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; padding: 0 10px 8px 0; }
+.day-sum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 10px; }
+.ds-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ds-head .eyebrow { margin: 0; }
+.dd-live { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 2px solid var(--under); border-radius: 10px; background: color-mix(in srgb, var(--under) 12%, var(--paper)); font-size: 13px; line-height: 1.35; }
+.dd-live b { display: block; font-size: 15px; color: var(--under); }
+.dd-live i { flex: none; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--under); animation: ddpulse 1.6s ease-in-out infinite; }
+@keyframes ddpulse { 50% { opacity: .3; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .dd-live i { animation: none; } }
+.dd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; padding-bottom: 8px; }
 .dd-sec { border-top: 2px solid var(--ink); padding-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .dd-sec h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .dd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid var(--soft); align-items: baseline; }
@@ -402,6 +415,17 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .dd-row b small { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
 .dd-row .l { font-weight: 600; }
 .dd-row .h { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.dd-grp { padding: 6px 0; border-bottom: 1px solid var(--soft); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.dd-grp > .l { font-weight: 600; }
+.dd-grp > .h { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.dd-sub { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; padding: 4px 0 2px; }
+.dd-sub .sh { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.dd-sub .sl { color: var(--muted); font-weight: 600; }
+.dd-sub .w { font-size: 13px; font-weight: 700; text-align: left; }
+.dd-sub .w.under { color: var(--under); } .dd-sub .w.over { color: var(--over); }
+.dd-sub b { font-family: var(--font-display); font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.dd-sub b small { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.dd-sub b.under { color: var(--under); } .dd-sub b.over { color: var(--over); }
 .dd-row b.under { color: var(--under); } .dd-row b.over { color: var(--over); } .dd-row b.ok { color: var(--ok); } .dd-row b.unk { color: var(--muted); }
 .dd-mac { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
 .dd-mac th, .dd-mac td { padding: 6px 4px; border-bottom: 1px solid var(--soft); text-align: right; }
@@ -537,7 +561,7 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .de { gap: 8px; padding: 10px 12px 12px; }
 .de-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 2px solid var(--ink); margin: 4px -12px 0; padding: 10px 12px 0; }
 .de-actions #de-delete { margin-right: auto; }
-#dlg-set .de-actions [data-action="dlg-close"] { margin-right: auto; }
+#dlg-set .de-actions [data-action="dlg-close"], #dlg-multi .de-actions [data-action="dlg-close"] { margin-right: auto; }   /* "Anuluj" on the left */
 .de-actions .primary { min-width: 110px; }
 .de-head { min-width: 0; }
 .de-head .eyebrow { font-size: 10.5px; }
@@ -665,10 +689,20 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 /* Settings */
 .set-group { display: grid; gap: 12px; }
 .set-group:not([hidden]) ~ .set-group:not([hidden]) { border-top: 2px solid var(--ink); padding-top: 18px; }
-.fsel.stabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.stabs button { min-height: 38px; font-size: 13.5px; }
+/* Settings sections: a tab bar (icon + label, underline on the active tab), unlike the boxed option buttons below it */
+.stabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
+.stabs button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 6px 0 7px; margin-bottom: -1.5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.stabs button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stabs button[aria-selected="true"] { color: var(--ink); font-weight: 800; border-bottom-color: var(--accent); }
+.stabs button[aria-selected="true"] svg { color: var(--accent); stroke-width: 2.1; }
+@media (hover: hover) { .stabs button:hover { color: var(--ink); } }
 .fsel.gmode { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gmode button { min-height: 44px; font-size: 14px; }
+.data-btns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.data-btns .btn { width: 100%; justify-content: center; text-align: center; }
+.imp-btn { cursor: pointer; }
+.data-btns:has(+ #imp-file:focus-visible) .imp-btn { outline: 3px solid var(--focus); outline-offset: 2px; }
 .status-line { font-size: 14px; padding: 10px 12px; background: var(--soft); }
 .msg { font-size: 13.5px; }
 .msg.ok { color: var(--ok); }
@@ -1052,6 +1086,10 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
       <div class="drow dlegend" id="dlegend" aria-hidden="true"><span></span><span class="dg">g</span><span class="dk">kcal</span><span class="dm">B</span><span class="dm">T</span><span class="dm">W</span></div>
       </div>
       <div id="day-meals" class="view"></div>
+      <div id="day-sum" class="day-sum" hidden>
+        <div class="ds-head"><div class="eyebrow">Podsumowanie dnia</div></div>
+        <div class="dd-body" id="dd-body"></div>
+      </div>
     </section>
 
     <section id="view-recipes" class="view" aria-labelledby="h-recipes" hidden>
@@ -1126,13 +1164,13 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 
     <section id="view-settings" class="view" aria-labelledby="h-settings" hidden>
       <h2 id="h-settings" class="section">Ustawienia</h2>
-      <div class="fsel stabs" role="tablist" aria-label="Sekcje ustawień" id="set-tabs">
-        <button type="button" role="tab" data-action="stab" data-tab="cele">Cele</button>
-        <button type="button" role="tab" data-action="stab" data-tab="posilki">Posiłki</button>
-        <button type="button" role="tab" data-action="stab" data-tab="trening">Trening</button>
-        <button type="button" role="tab" data-action="stab" data-tab="wyglad">Wygląd</button>
-        <button type="button" role="tab" data-action="stab" data-tab="sync">Synchronizacja</button>
-        <button type="button" role="tab" data-action="stab" data-tab="dane">Dane</button>
+      <div class="stabs" role="tablist" aria-label="Sekcje ustawień" id="set-tabs">
+        <button type="button" role="tab" data-action="stab" data-tab="cele"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>Cele</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="posilki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/></svg><span>Posiłki</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="trening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11"/></svg><span>Trening</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="wyglad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg><span>Wygląd</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="dane"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7"/></svg><span>Dane</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span>Info</span></button>
       </div>
 
       <div class="set-group" data-stab="cele" id="goal-mode-set">
@@ -1227,7 +1265,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 
       <div class="set-group" data-stab="cele">
         <h3 class="eyebrow" style="margin:0">Tryb w ciemno</h3>
-        <div class="row"><span class="grow">Ukrywa kalorie, makro i historię. Przez cały dzień tylko dodajesz, a wynik sprawdzasz przyciskiem „Sprawdź cel”.</span><button type="button" class="btn" id="set-blind" data-action="toggle-blind">Włącz</button></div>
+        <div class="row"><span class="grow muted small">Ukrywa kalorie, makro i historię. Przez cały dzień tylko dodajesz, a wynik sprawdzasz przyciskiem „Sprawdź cel”.</span><button type="button" class="btn" id="set-blind" data-action="toggle-blind">Włącz</button></div>
       </div>
 
       <div class="set-group" data-stab="wyglad">
@@ -1241,7 +1279,33 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         </div>
       </div>
 
-      <div class="set-group" id="sync-section" data-stab="sync">
+      <div class="set-group" data-stab="dane" id="import-section">
+        <h3 class="eyebrow" style="margin:0">Import</h3>
+        <p class="small muted" style="margin:0">Plik JSON wyeksportowany z CalTracka. Dane zostaną scalone z tymi, które już są.</p>
+        <div class="data-btns"><label class="btn imp-btn" for="imp-file">Importuj z pliku (JSON)</label></div>
+        <input type="file" id="imp-file" class="sr-only" accept="application/json,.json">
+        <div id="imp-msg" class="msg" aria-live="polite"></div>
+        <details class="howto">
+          <summary>…albo wklej JSON</summary>
+          <label class="f" for="imp-text">JSON z CalTracka<textarea id="imp-text" placeholder='{"schema":1, ...}'></textarea></label>
+          <div class="row"><button type="button" class="btn" id="imp-paste" data-action="import-paste">Importuj wklejony JSON</button></div>
+        </details>
+      </div>
+
+      <div class="set-group" data-stab="dane">
+        <h3 class="eyebrow" style="margin:0">Eksport</h3>
+        <div class="data-btns">
+          <button type="button" class="btn" id="exp-json" data-action="export-json">Eksportuj wszystkie dane (JSON)</button>
+          <button type="button" class="btn" id="exp-csv" data-action="export-csv">Eksportuj dziennik (CSV)</button>
+          <button type="button" class="btn" id="exp-wcsv" data-action="export-wcsv">Eksportuj treningi (CSV)</button>
+        </div>
+        <div id="exp-box" class="panel" hidden>
+          <label class="f" for="exp-text">Kopia danych (JSON)<textarea id="exp-text" readonly></textarea></label>
+          <div class="row"><button type="button" class="btn" id="exp-copy" data-action="export-copy">Kopiuj do schowka</button><button type="button" class="btn ghost" id="exp-hide" data-action="export-hide">Zamknij</button><span id="exp-msg" class="msg"></span></div>
+        </div>
+      </div>
+
+      <div class="set-group" id="sync-section" data-stab="dane">
         <h3 class="eyebrow" style="margin:0">Synchronizacja z Google Drive</h3>
         <p class="small muted" style="margin:0">Opcjonalna. Dane trafiają do jednego pliku <b>caltrack-data.json</b> na Twoim Dysku Google (aplikacja widzi tylko pliki, które sama utworzyła). Bez synchronizacji wszystko działa w tej przeglądarce.</p>
         <details class="howto" id="sync-howto">
@@ -1285,25 +1349,6 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         <div id="sync-msg" class="msg" aria-live="polite"></div>
       </div>
 
-      <div class="set-group" data-stab="dane">
-        <h3 class="eyebrow" style="margin:0">Dane: eksport i import</h3>
-        <div class="row">
-          <button type="button" class="btn" id="exp-json" data-action="export-json">Eksportuj dane (JSON)</button>
-          <button type="button" class="btn" id="exp-csv" data-action="export-csv">Eksportuj dziennik (CSV)</button>
-          <button type="button" class="btn" id="exp-wcsv" data-action="export-wcsv">Eksportuj treningi (CSV)</button>
-          <button type="button" class="btn ghost" id="exp-show" data-action="export-show">Pokaż/Kopiuj JSON</button>
-        </div>
-        <div id="exp-box" class="panel" hidden>
-          <label class="f" for="exp-text">Kopia danych (JSON)<textarea id="exp-text" readonly></textarea></label>
-          <div class="row"><button type="button" class="btn" id="exp-copy" data-action="export-copy">Kopiuj do schowka</button><button type="button" class="btn ghost" id="exp-hide" data-action="export-hide">Zamknij</button><span id="exp-msg" class="msg"></span></div>
-        </div>
-        <div class="panel">
-          <label class="f" for="imp-file">Importuj z pliku (JSON z CalTrack, dane zostaną scalone)<input type="file" id="imp-file" accept="application/json,.json"></label>
-          <label class="f" for="imp-text">…albo wklej JSON<textarea id="imp-text" placeholder='{"schema":1, ...}'></textarea></label>
-          <div class="row"><button type="button" class="btn" id="imp-paste" data-action="import-paste">Importuj wklejony JSON</button><span id="imp-msg" class="msg" aria-live="polite"></span></div>
-        </div>
-      </div>
-
       <div class="set-group wipe" id="wipe-section" data-stab="dane">
         <h3 class="eyebrow" style="margin:0">Wyczyść wszystko</h3>
         <div class="muted small">Usuwa cały dziennik, pomiary wagi, własne produkty i przepisy, treningi, plany i własne ćwiczenia oraz przywraca domyślne cele i ustawienia tego urządzenia. Jeśli synchronizacja z Google Drive jest włączona, dane znikną też z Dysku i z innych urządzeń. Zrób wcześniej eksport, jeśli chcesz mieć kopię.</div>
@@ -1316,7 +1361,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
         <div id="wipe-msg" class="msg" aria-live="polite"></div>
       </div>
 
-      <div class="set-group about" id="about" data-stab="dane">
+      <div class="set-group about" id="about" data-stab="info">
         <div id="about-db">Baza produktów: wczytywanie…</div>
         <div>Dane produktów: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licencja <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Wartości mogą zawierać błędy, sprawdzaj etykietę.</div>
         <div id="about-storage"></div>
@@ -1329,7 +1374,8 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 
 <div class="add-bar gutter" id="add-bar"><div class="wrap">
   <div class="day-bar" id="day-bar" role="button" tabindex="0" data-action="day-info" aria-label="Podsumowanie dnia: szczegóły"></div>
-  <button type="button" class="btn primary big add-big" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj<small id="add-to"></small></span></button>
+  <button type="button" class="btn big add-big" id="day-sum-back" data-action="day-sum-close" hidden><span class="add-txt">Wróć do dziennika</span></button>
+  <button type="button" class="btn primary big add-big" id="add-open" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj<small id="add-to"></small></span></button>
 </div></div>
 
 <div class="rest-bar gutter" id="rest-bar" hidden><div class="wrap">
@@ -1425,16 +1471,6 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     </div>
     <input type="search" id="da-search" autocomplete="off" spellcheck="false" placeholder="Szukaj innego produktu" enterkeyhint="search">
     <div class="da-list" id="da-list" role="listbox" aria-labelledby="da-title"></div>
-  </div>
-</dialog>
-
-<dialog id="dlg-day" class="dlg-full" aria-labelledby="dd-title">
-  <div class="da">
-    <div class="da-head">
-      <div><div class="eyebrow" id="dd-eyebrow">Podsumowanie dnia</div><h2 id="dd-title"></h2></div>
-      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
-    </div>
-    <div class="dd-body" id="dd-body"></div>
   </div>
 </dialog>
 
@@ -2813,40 +2849,47 @@ function balanceRow(k, r, eaten) {
     '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b></span>' +
     '<span class="db-s">' + (bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero') + (r.low && r.low.length ? '*' : '') + '</span></div>';
 }
-// Day details (tap on the Diary's goal tiles): a table of kcal and macros (eaten, planned, goal, left), then energy:
-// the kcal goal, the rate of weight change it implies, the energy needs and the day's balance. Rows that cannot be worked
-// out are left out: no goal -> no goal or rate; no estimate of the needs (or the first 14 days of tracking) -> no needs,
-// rate or balance.
-function openDayInfo() {
-  if (blind()) return;
+// Day summary (tap on the Diary's goal tiles): shown in the Diary in place of the meals and the "Dodaj" button, under the
+// date bar (swipe changes the day). A table of kcal and macros (eaten, planned (only if anything is planned), goal, left),
+// then "Bilans": the energy needs, the day's balance against them (at the goal and so far) and the rate of weight change
+// it implies (eating the goal / eating what was eaten). Rows that cannot be worked out are left out.
+function renderDayInfo() {
   const k = ui.date, today = todayKey(), list = liveEntries(state, k), eaten = sumEntries(list), plan = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false })));
   const g = goalAt(state, k), r = k <= today ? needsAt(k, intakeByDay(), liveWeights()) : needsAt(today, intakeByDay(), liveWeights());
   const tdee = r && !r.uncertain && r.tdee > 0 ? Math.round(r.tdee / 10) * 10 : null, wg = state.settings.wgoal, hasGoal = !!(g && g.kcal > 0);
   const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v)));
   const rateTxt = kcalDay => { const x = kcalDay * 7 / 7700; return (x > 0 ? '+' : x < 0 ? '−' : '±') + fmt(Math.abs(x), 2) + '<small>kg/tydz.</small>'; };
-  const row = (label, val, unit, hint, cls) => '<div class="dd-row"><span class="l">' + label + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b>' + (hint ? '<span class="h">' + hint + '</span>' : '') + '</div>';
-  const done = k < today || dayDone(k), withPlan = eaten.kcal + plan.kcal;
-  let h = '<div class="dd-sec"><h3>Kalorie i makroskładniki</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th><th>Plan</th><th>Cel</th><th>Zostało</th></tr></thead><tbody>' +
+  const cls = v => v < 0 ? 'under' : v > 0 ? 'over' : '';
+  const row = (label, val, unit, hint, c) => '<div class="dd-row"><span class="l">' + label + '</span><b' + (c ? ' class="' + c + '"' : '') + '>' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b>' + (hint ? '<span class="h">' + hint + '</span>' : '') + '</div>';
+  // A row split into sub-rows: [label, value html, word (deficyt / nadwyżka / ...), class, caption]
+  const group = (label, subs, hint) => '<div class="dd-grp"><span class="l">' + label + '</span>' + subs.map(([l, v, w, c, cap]) =>
+    '<div class="dd-sub"><span class="sl">' + l + '</span><span class="w' + (c ? ' ' + c : '') + '">' + w + '</span><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b>' + (cap ? '<span class="sh">' + cap + '</span>' : '') + '</div>').join('') + (hint ? '<span class="h">' + hint + '</span>' : '') + '</div>';
+  const done = k < today || dayDone(k), ongoing = k === today && !done, withPlan = eaten.kcal + plan.kcal;
+  const hasPlan = plan.kcal > 0 || plan.p > 0 || plan.f > 0 || plan.c > 0;
+  let h = (ongoing ? '<div class="dd-live" role="status"><i aria-hidden="true"></i><span><b>Dzień jeszcze trwa</b>Liczby pokazują stan na teraz; bieżący bilans i tempo zmienią się z kolejnymi posiłkami.</span></div>' : '') +
+    '<div class="dd-sec"><h3>Cele kalorii i makroskładników</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th>' + (hasPlan ? '<th>Plan</th>' : '') + '<th>Cel</th><th>Zostało</th></tr></thead><tbody>' +
     [['kcal', 'Kalorie', 'kcal'], ['p', 'Białko', 'g'], ['f', 'Tłuszcz', 'g'], ['c', 'Węglowodany', 'g']].map(([q, l, u]) => { const gq = g && g[q] > 0 ? g[q] : 0, lf = gq - eaten[q];
-      return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td>' + fmt(eaten[q]) + ' ' + u + '</td><td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td><td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (gq && lf < 0 ? ' class="over"' : '') + '>' + (gq ? (lf < 0 ? '−' : '') + fmt(Math.abs(lf)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
-    '</tbody></table>' + (k === today && !done ? '<div class="muted small">Dzień jeszcze trwa.</div>' : '') + '</div><div class="dd-sec"><h3>Spalanie i bilans</h3>';
-  if (hasGoal) {
-    h += row('Cel kaloryczny', fmt(g.kcal), 'kcal', (g.source === 'auto' ? 'Ustawiony automatycznie z celu wagowego' : 'Ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.');
-    if (tdee) { const gd = g.kcal - tdee;
-      h += row('Spodziewane tempo zmiany masy', rateTxt(gd), '', 'Przy jedzeniu celu codziennie: ' + (gd < 0 ? 'deficyt ' : gd > 0 ? 'nadwyżka ' : '') + sg(gd) + ' kcal dziennie względem zapotrzebowania (7700 kcal ≈ 1 kg)' + (wg && wg.on ? '; cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz.' : '') + '. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.', gd < 0 ? 'under' : gd > 0 ? 'over' : ''); }
-  }
+      return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td>' + fmt(eaten[q]) + ' ' + u + '</td>' + (hasPlan ? '<td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td>' : '') + '<td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (gq && lf < 0 ? ' class="over"' : '') + '>' + (gq ? (lf < 0 ? '−' : '') + fmt(Math.abs(lf)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
+    '</tbody></table>' + (hasGoal ? '<div class="muted small">Cel ' + (g.source === 'auto' ? 'ustawiony automatycznie z celu wagowego' : 'ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.</div>' : '') + '</div><div class="dd-sec"><h3>Bilans</h3>';
   if (tdee) {
+    const word = v => v < 0 ? 'deficyt' : v > 0 ? 'nadwyżka' : 'na zero';
+    const gd = hasGoal ? g.kcal - tdee : null, bal = eaten.kcal - tdee;
     h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' po zmianie diety' : '') + '.');
-    const bal = eaten.kcal - tdee;
-    h += row(bal < 0 ? 'Bilans dnia: deficyt' : bal > 0 ? 'Bilans dnia: nadwyżka' : 'Bilans dnia', sg(bal), 'kcal', 'Zjedzone minus zapotrzebowanie' + (k === today && !done ? ' (na razie, dzień trwa)' : '') + '.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : ''), bal < 0 ? 'under' : bal > 0 ? 'over' : '');
-  }
-  if (!hasGoal && !tdee) h += '<div class="muted small">Brak celu kalorii i za mało danych, żeby ocenić zapotrzebowanie.</div>';
-  else if (!tdee) h += '<div class="muted small">' + (r && r.uncertain ? 'Pierwsze 14 dni śledzenia: zapotrzebowanie, tempo i bilans pojawią się później.' : 'Zapotrzebowanie, tempo i bilans pojawią się przy posiłkach z ostatnich 14 dni i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z 14 dni).') + '</div>';
+    const soFar = ongoing ? ' (na razie, dzień jeszcze trwa)' : '';
+    h += group('Bilans dnia', [
+      ...(hasGoal ? [['Według celu', sg(gd) + '<small>kcal</small>', word(gd), cls(gd), 'Ustalony plan: cel kalorii minus zapotrzebowanie.']] : []),
+      ['Według spożycia', sg(bal) + '<small>kcal</small>', word(bal), cls(bal), 'Tyle zjedzone tego dnia' + soFar + ', minus zapotrzebowanie.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : '')]]);
+    h += group('Spodziewane tempo zmiany masy', [
+      ...(hasGoal ? [['Według celu', rateTxt(gd), '', cls(gd), 'Ustalony plan: tak zmieni się masa, jeśli codziennie zjesz zgodnie z celem' + (wg && wg.on ? ' (cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz.)' : '') + '.']] : []),
+      ['Według spożycia', rateTxt(bal), '', cls(bal), 'Taki efekt będzie mieć odnotowane spożycie' + soFar + ', jeśli tak jeść codziennie.']],
+      '7700 kcal ≈ 1 kg. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.');
+  } else h += '<div class="muted small">' + (r && r.uncertain ? 'Pierwsze 14 dni śledzenia: zapotrzebowanie, bilans i tempo pojawią się później.' : 'Zapotrzebowanie, bilans i tempo pojawią się przy posiłkach z ostatnich 14 dni i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z 14 dni).') + '</div>';
   h += '</div>';
-  $('dd-title').textContent = dayTitle(k) + (k === today || dayTitle(k) !== longDate(k) ? ' · ' + longDate(k) : '');
   $('dd-body').innerHTML = h;
-  openDialog($('dlg-day'));
-  $('dd-body').scrollTop = 0;
+}
+function openDayInfo() {
+  if (blind()) return;
+  ui.daySum = !ui.daySum; render(); scrollTop();
 }
 function renderDiary() {
   const k = ui.date;
@@ -2875,6 +2918,9 @@ function renderDiary() {
     $('day-bar').classList.toggle('has-bal', !!bal);
     $('day-bar').innerHTML = meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
   }
+  const sum = !!ui.daySum && !blind();
+  $('day-sum').hidden = !sum; $('day-meals').hidden = sum; $('day-bar').hidden = sum; $('add-open').hidden = sum; $('day-sum-back').hidden = !sum;   // the summary replaces the meals; the bottom bar holds only "Wróć do dziennika"
+  if (sum) { $('dlegend').hidden = true; renderDayInfo(); requestAnimationFrame(updateDiaryHead); return; }
   requestAnimationFrame(updateDiaryHead);
   let mh = '';
   const mc = mealCfg(), nowM = k === todayKey() ? nowMeal() : null;
@@ -3410,7 +3456,7 @@ function renderCal() {
 }
 /* Swipe left/right on the diary changes the day: the day follows the finger, then slides out and the next one slides in. */
 (() => {
-  const view = $('view-diary'), parts = () => [$('day-meals')];
+  const view = $('view-diary'), parts = () => [$('day-meals'), $('day-sum')];
   let sx = 0, sy = 0, st = 0, track = false, drag = false, busy = false;
   const setX = (x, ms) => { for (const el of parts()) { el.style.transition = ms ? 'transform ' + ms + 'ms ease-out, opacity ' + ms + 'ms ease-out' : 'none'; el.style.transform = x ? 'translateX(' + x + 'px)' : ''; el.style.opacity = x ? String(Math.max(.35, 1 - Math.abs(x) / innerWidth)) : ''; } };
   view.addEventListener('touchstart', ev => {
@@ -3719,7 +3765,7 @@ function saveEntry() {
   const wasAdd = !ui.editing, fromScan = ui.fromScan; ui.fromScan = false;
   ui.editing = null; ui.prefMeal = null;
   closeDialog($('dlg-entry'));
-  if (wasAdd) { ui.date = added.date; ui.view = 'diary'; }   // show the day it went to
+  if (wasAdd) { ui.date = added.date; ui.view = 'diary'; ui.daySum = false; }   // show the day it went to
   commit();
   if (fromScan && added) showToast(added);   // offers Zmień / Cofnij / Skanuj dalej
   if (wasAdd) { const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
@@ -4005,13 +4051,13 @@ function openMulti(date, meal, mode, target) {
   $('multi-text').value = ''; $('dm-search').value = '';
   renderMultiPickers(); renderMultiList();
   openDialog($('dlg-multi'));
-  setMultiMode(mode || (prefGet('addMode') === 'search' ? 'search' : 'multi'));
+  setMultiMode(mode || 'multi');   // always starts on "Dodaj wiele"
 }
 // Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj kod" (barcode scanner).
 function setMultiMode(mode) {
   const m = ui.multi; if (!m) return;
   const was = m.mode;
-  m.mode = mode; if (mode !== 'scan') prefSet('addMode', mode);
+  m.mode = mode;
   for (const k of ['multi', 'search', 'scan']) $('dmm-' + k).setAttribute('aria-pressed', String(k === mode));
   $('dm-search-pane').hidden = mode !== 'search';
   $('dm-multi-pane').hidden = mode !== 'multi';
@@ -4183,7 +4229,7 @@ function confirmMulti(ev) {
     n++; state.entries.push({ id: uuid(), date: m.date, meal: m.meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: r.grams,
     per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now + i * 100, updatedAt: now + i * 100, deleted: false, ...planFlag(m.date), ...(r.portion ? { portion: r.portion } : {}) }); });
   closeDialog($('dlg-multi'));
-  ui.date = m.date; ui.view = 'diary'; ui.multi = null;
+  ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
   commit();
   { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
   flash('Dodano ' + n + ' poz. → ' + MEAL_LABELS[m.meal].toLowerCase());
@@ -4236,7 +4282,7 @@ function confirmCopy(ev) {
   items.forEach((e, i) => state.entries.push({ id: uuid(), date, meal, code: e.code || null, customId: e.customId || null, name: e.name, brand: e.brand || '', grams: e.grams,
     per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...planFlag(date), ...(c.mode === 'import' && e.portion ? { portion: e.portion } : {}) }));
   closeDialog($('dlg-copy'));
-  ui.copy = null; ui.date = date; ui.view = 'diary';
+  ui.copy = null; ui.date = date; ui.view = 'diary'; ui.daySum = false;
   commit();
   const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' });
   flash((c.mode === 'import' ? 'Dodano ' : 'Skopiowano ') + items.length + ' poz. → ' + MEAL_LABELS[meal].toLowerCase() + ', ' + dayTitle(date).toLowerCase());
@@ -4301,7 +4347,7 @@ async function shareOut(kind) {   // kind: 'link' | 'data'
   catch (e) { window.prompt(kind === 'link' ? 'Skopiuj link do ' + s.what + ':' : 'Skopiuj listę:', v); }
 }
 async function openShareCode(code) {
-  try { const d = await decodeShare(code); ui.view = 'diary'; render(); openCopy('import', d.meal, d.items); }
+  try { const d = await decodeShare(code); ui.view = 'diary'; ui.daySum = false; render(); openCopy('import', d.meal, d.items); }
   catch (e) { flash('Nieprawidłowy lub uszkodzony link do posiłku.'); }
 }
 /* Drive setup link: <app>#drive=<OAuth Client ID>. Opening it (or pasting it into the Client ID field / the add search)
@@ -4313,7 +4359,7 @@ function applyDriveLink(text) {
   const cid = extractClientId(decodeURIComponent(text)); if (!CLIENT_ID_RE.test(cid)) return false;
   state.settings.driveClientId = cid; saveState(); Sync.client = null;   // device-level value: no touchSettings()
   closeDialog($('dlg-multi')); ui.multi = null;
-  ui.view = 'settings'; ui.stab = 'sync'; render();
+  ui.view = 'settings'; ui.stab = 'dane'; render();
   $('sync-section').scrollIntoView({ block: 'start' });
   const m = $('sync-msg'); m.className = 'msg ok';
   m.textContent = local.connected ? 'Zapisano Client ID z linku.' : 'Zapisano Client ID z linku. Kliknij „Połącz z Google Drive” i zaloguj się do Google.';
@@ -5599,7 +5645,8 @@ function renderWGoal(force) {
 function savedGoalKind() { return state.settings.wgoal && state.settings.wgoal.on ? 'weight' : goalAt(state, todayKey()) ? 'kcal' : 'none'; }
 // Settings tabs; within "Cele" the goal mode decides between the manual form and the weight goal.
 function renderStabs(kind) {
-  const tab = ui.stab || prefGet('stab') || 'cele';
+  let tab = ui.stab || prefGet('stab') || 'cele';
+  if (tab === 'sync') tab = 'dane';   // the old Synchronizacja tab is now part of Dane
   ui.stab = tab;
   for (const b of $('set-tabs').querySelectorAll('button')) { const on = b.dataset.tab === tab; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-selected', String(on)); }
   for (const el of document.querySelectorAll('#view-settings [data-stab]'))
@@ -5621,7 +5668,7 @@ document.addEventListener('click', (ev) => {
   if (fitAction(a, t)) return;
   switch (a) {
     case 'nav': {
-      ui.view = t.dataset.view; if (ui.view !== 'history') ui.historyReveal = false;
+      ui.view = t.dataset.view; ui.daySum = false; if (ui.view !== 'history') ui.historyReveal = false;
       if (FIT_VIEWS.includes(ui.view)) ui.mode = 'fit'; else if (EAT_VIEWS.includes(ui.view)) ui.mode = 'eat';
       if (ui.view !== 'settings') prefSet('view:' + ui.mode, ui.view);
       if (ui.view === 'workout') { ui.wkId = null; ui.wkSummary = null; }
@@ -5629,7 +5676,7 @@ document.addEventListener('click', (ev) => {
     }
     case 'add-open': openMulti(ui.date, nowMeal()); break;
     case 'toggle-blind': state.settings.blindMode = !state.settings.blindMode; ui.historyReveal = false; touchSettings(); commit(); break;
-    case 'goto-sync': ui.view = 'settings'; ui.stab = 'sync'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
+    case 'goto-sync': ui.view = 'settings'; ui.stab = 'dane'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
@@ -5637,7 +5684,7 @@ document.addEventListener('click', (ev) => {
     case 'cal-prev': case 'cal-next': { let [y, m] = ui.calMonth; m += a === 'cal-next' ? 1 : -1; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } ui.calMonth = [y, m]; renderCal(); break; }
     case 'cal-day': ui.date = t.dataset.date; closeDialog($('dlg-cal')); render(); scrollTop(); break;
     case 'cal-today': ui.date = todayKey(); closeDialog($('dlg-cal')); render(); scrollTop(); break;
-    case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; render(); scrollTop(); break;
+    case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; ui.daySum = false; render(); scrollTop(); break;
     case 'scan-again': { const c = ui.lastScan; hideToast(); openMulti(c ? c.date : ui.date, c ? c.meal : nowMeal(), 'scan', c && c.target); break; }
     case 'toast-undo': {
       if (ui.undoFn) { const fn = ui.undoFn; ui.undoFn = null; fn(); hideToast(); break; }
@@ -5673,7 +5720,7 @@ document.addEventListener('click', (ev) => {
       const m = ui.multi, r = m && liveRecipes().find(x => x.id === t.dataset.id); if (!r || !r.items.length) break;
       if (m.target === 'recipe') { closeDialog($('dlg-multi')); ui.multi = null; draftAdd(portionItems(r).map(i => recipeItem(i, i.grams)), '„' + r.name + '” (' + r.items.length + ' poz.)'); break; }
       const ids = addRecipeItems(r, m.date, m.meal, 1 / (r.portions || 1));
-      closeDialog($('dlg-multi')); ui.date = m.date; ui.view = 'diary'; ui.multi = null;
+      closeDialog($('dlg-multi')); ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
       commit();
       { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
       flash('Dodano „' + r.name + '” (' + ids.length + ' poz.) → ' + MEAL_LABELS[m.meal].toLowerCase(), ids, true);
@@ -5691,6 +5738,7 @@ document.addEventListener('click', (ev) => {
     case 'share-meal': shareMeal(t.dataset.meal); break;
     case 'hist-heat-key': prefSet('histHeatKey', t.dataset.k); renderHistory(); break;
     case 'day-info': if (!t.closest('.blind-bar')) openDayInfo(); break;
+    case 'day-sum-close': ui.daySum = false; render(); scrollTop(); break;
     case 'heat-page': ui.heatPage = Math.max(0, +t.dataset.p || 0); ui.heatSel = null; renderHistory(); break;
     case 'heat-day': ui.heatSel = ui.heatSel === t.dataset.date ? null : t.dataset.date; renderHistory(); break;
     case 'hist-meal-key': prefSet('histMealKey', t.dataset.k); renderHistory(); break;
@@ -5811,7 +5859,6 @@ document.addEventListener('click', (ev) => {
       break;
     }
     case 'export-csv': download('caltrack-dziennik-' + todayKey() + '.csv', toCSV(state), 'text/csv;charset=utf-8'); break;
-    case 'export-show': showExport(); break;
     case 'export-hide': $('exp-box').hidden = true; break;
     case 'export-copy': {
       const ta = $('exp-text'), m = $('exp-msg');
