@@ -826,14 +826,10 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .meal-row input[type="time"] { min-height: 38px; padding: 0 8px; font-variant-numeric: tabular-nums; font-size: 16px; }
 .meal-row.off label { color: var(--muted); font-weight: 400; }
 .meal-row.off input[type="time"] { opacity: .5; }
-.stabs.dm-mode { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1.5px solid var(--hair); }   /* the add sheet's modes: a tab bar at the very bottom */
-.stabs.dm-mode button { margin: -1.5px 0 0; border-bottom: 0; border-top: 3px solid transparent; padding: 7px 0 6px; font-size: 11.5px; align-content: start; }
-.stabs.dm-mode button span { white-space: normal; text-align: center; line-height: 1.1; }   /* 5 items on a phone: a long label wraps rather than being cut */
-.stabs.dm-mode button[aria-selected="true"] { border-top-color: var(--accent); }
 /* The add sheet fills the visible screen (above the on-screen keyboard: --vvh / --vvt from visualViewport):
-   the pickers and the mode's content scroll, the "Zostało" line, the buttons and the tab bar stay at the bottom. */
+   the pickers and the mode's content scroll, the "Zostało" line and the buttons stay at the bottom, the mode tabs at the top. */
 dialog.dlg-sheet { top: var(--vvt, 0px); height: var(--vvh, 100dvh); max-height: var(--vvh, 100dvh); border-radius: 0; }
-dialog.dlg-sheet > .dlg { height: 100%; max-height: none; display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding-bottom: 0; }
+dialog.dlg-sheet > .dlg { height: 100%; max-height: none; display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding-top: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .dlg-sheet .dm-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; margin: 0 -12px; padding: 0 12px 4px; }
 .dlg-sheet .dm-body > * { flex: none; }   /* a grid here squashed the side-scrolling pickers (their minimum height is 0) once the list got long */
 .dlg-sheet .dm-body > [hidden] { display: none; }
@@ -842,14 +838,17 @@ dialog.dlg-sheet > .dlg { height: 100%; max-height: none; display: flex; flex-di
 .dlg-sheet #dm-search-pane { display: grid; gap: 8px; }
 .dlg-sheet #dm-search-pane[hidden] { display: none; }
 .dlg-sheet #dm-search { position: sticky; top: 0; z-index: 1; }
-.stabs.dm-mode.no-copy { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* The add sheet's modes: delicate one-line tabs at the top (small icon + label) */
+.stabs.dm-mode { flex: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid var(--hair); }
+.stabs.dm-mode.no-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stabs.dm-mode button { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 0 7px; margin-bottom: -1px; border-bottom-width: 2px; font-size: 13px; font-weight: 600; }
+.stabs.dm-mode button svg { width: 16px; height: 16px; flex: none; }
+.stabs.dm-mode button[aria-selected="true"] { color: var(--accent); font-weight: 700; }
 #dm-actions[hidden] { display: none; }
 #dm-actions { align-items: center; }
 #dm-actions .kleft { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.3; }   /* "Zostało / Po dodaniu zostanie" left of "Dodaj" */
-#dm-actions .btn { margin-left: auto; flex: none; }
-#dm-actions .km { display: block; } #dm-actions .km .sep { display: none; }   /* kcal on the first line, macros on the second */   /* only "Dodaj" / "Kopiuj" lives here; "Wróć" is the tab bar's first item */
-.stabs.dm-mode button svg { width: 22px; height: 22px; }
-.stabs.dm-mode button[aria-selected="true"] { color: var(--accent); }
+#dm-actions .btn { flex: none; } #dm-actions .btn.primary { margin-left: auto; }
+#dm-actions .km { display: block; } #dm-actions .km .sep { display: none; }   /* kcal on the first line, macros on the second */
 #dm-copy-pane { display: grid; gap: 8px; }
 #dm-copy-pane[hidden] { display: none; }
 #dm-search { width: 100%; padding-left: 12px; font-size: 16px; min-height: 44px; border: 2px solid var(--ink); }
@@ -1497,6 +1496,12 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 <dialog id="dlg-multi" class="dlg-top dlg-sheet" aria-labelledby="dm-title">
   <form class="dlg de" id="multi-form" method="dialog" novalidate>
     <h2 id="dm-title" class="sr-only">Dodaj do dziennika</h2>
+    <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
+      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Lista</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="search" id="dmm-search" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><span>Znajdź</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skaner</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj</span></button>
+    </div>
     <div class="dm-body">
     <div class="dcp-sub" id="dm-to-sub">Dodaj do posiłku</div>
     <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
@@ -1523,15 +1528,9 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     </div>
     </div>
     <div class="de-actions" id="dm-actions">
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
       <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
       <button type="submit" class="btn primary sm" id="dm-ok" disabled>Dodaj</button>
-    </div>
-    <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
-      <button type="button" class="dm-back" data-action="dlg-close" aria-label="Wróć, zamknij bez dodawania"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Wróć</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj wiele</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="search" id="dmm-search" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><span>Wyszukaj</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj kod</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj</span></button>
     </div>
   </form>
 </dialog>
@@ -4281,7 +4280,6 @@ function renderMultiLeft() {
     ? kcalLeftHTML(m.date, sumEntries(same ? [] : mealItems(cp.date, cp.meal).filter((e, i) => !cp.off.has(i)).map(e => ({ ...e, planned: false }))), { after: true })
     : kcalLeftHTML(m.date, add);
   el.hidden = !el.innerHTML;
-  $('dm-actions').hidden = el.hidden && $('dm-ok').hidden;   // the bar holds the line and "Dodaj" / "Kopiuj"; nothing to show -> no bar
 }
 function parseMulti() {
   const history = recentProducts(null, 300);
