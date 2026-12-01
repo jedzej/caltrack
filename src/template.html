@@ -69,7 +69,7 @@
 [hidden] { display: none !important; }
 *, *::before, *::after { box-sizing: border-box; }
 /* App shell: header and nav stay put, only <main> scrolls (no iOS rubber-band jumps of the bars). */
-html { -webkit-text-size-adjust: 100%; height: 100%; box-sizing: border-box; overscroll-behavior: none; background: var(--card) linear-gradient(to bottom, var(--paper) 0 50%, var(--card) 50% 100%) no-repeat; }
+html { -webkit-text-size-adjust: 100%; height: 100%; box-sizing: border-box; overscroll-behavior: none; background: var(--card); }   /* header and bottom bar are both --card, so overscroll at either end matches */
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 15px/1.45 var(--font-body);
@@ -90,7 +90,7 @@ a { color: var(--accent); }
 /* Header */
 .top {
   flex: none; position: relative; z-index: 20;
-  background: var(--paper); border-bottom: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);   /* toned down, like the line under the meal names */
+  background: var(--card); border-bottom: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);   /* toned down, like the line under the meal names */
 }
 .standalone .top { padding-top: env(safe-area-inset-top, 0px); }
 .top .wrap { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding-block: 10px; min-width: 0; }
@@ -385,7 +385,7 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .day-del svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
 .dcp-list .entry { cursor: default; }
-/* "Kopiuj posiłek": faint up arrows between the target ("Dodaj do posiłku") above and the source ("Skąd skopiować") below */
+/* "Kopiuj": faint up arrows between the target ("Dodaj do posiłku") above and the source ("Skąd skopiować") below */
 .dcp-arrows { height: 14px; margin: 2px -12px -2px; background: linear-gradient(90deg, transparent, var(--muted) 22%, var(--muted) 78%, transparent); opacity: .5;   /* fades out towards both edges */ -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; }
 #dm-list { border: 0; background: none; padding: 0; }
 #multi-text { min-height: 60px; font: 16px/1.35 var(--font-body); resize: vertical; }
@@ -395,6 +395,7 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .dm-row .src { font-size: 11.5px; color: var(--muted); grid-column: 1; }
 .dm-row .g { display: flex; align-items: center; gap: 3px; grid-row: span 2; }
 .dm-row .g input { width: 62px; min-height: 34px; padding: 0 6px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dm-row .x { grid-row: span 2; }   /* centred on the row (name + source line), like the grams and kcal */
 .dm-row .k { grid-row: span 2; font-size: 12px; color: var(--muted); text-align: right; min-width: 52px; font-variant-numeric: tabular-nums; }
 .dm-row .alt-btn { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--ink); text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 .dm-row .caret { color: var(--accent); font-size: 11px; }
@@ -592,7 +593,7 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .de { gap: 8px; padding: 10px 12px 12px; }
 .de-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 2px solid var(--ink); margin: 4px -12px 0; padding: 10px 12px 0; }
 .de-actions #de-delete { margin-right: auto; }
-#dlg-set .de-actions [data-action="dlg-close"], #dlg-multi .de-actions [data-action="dlg-close"] { margin-right: auto; }   /* "Anuluj" on the left */
+#dlg-set .de-actions [data-action="dlg-close"] { margin-right: auto; }   /* "Anuluj" on the left */
 .de-actions .primary { min-width: 110px; }
 .de-head { min-width: 0; }
 .de-head .eyebrow { font-size: 10.5px; }
@@ -825,8 +826,28 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .meal-row input[type="time"] { min-height: 38px; padding: 0 8px; font-variant-numeric: tabular-nums; font-size: 16px; }
 .meal-row.off label { color: var(--muted); font-weight: 400; }
 .meal-row.off input[type="time"] { opacity: .5; }
-.stabs.dm-mode { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 2px; }   /* the add sheet's modes: icon tabs as in settings, at the top of the sheet */
-.stabs.dm-mode.no-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stabs.dm-mode { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1.5px solid var(--hair); }   /* the add sheet's modes: a tab bar at the very bottom */
+.stabs.dm-mode button { margin: -1.5px 0 0; border-bottom: 0; border-top: 3px solid transparent; padding: 7px 0 6px; font-size: 11.5px; align-content: start; }
+.stabs.dm-mode button span { white-space: normal; text-align: center; line-height: 1.1; }   /* 5 items on a phone: a long label wraps rather than being cut */
+.stabs.dm-mode button[aria-selected="true"] { border-top-color: var(--accent); }
+/* The add sheet fills the visible screen (above the on-screen keyboard: --vvh / --vvt from visualViewport):
+   the pickers and the mode's content scroll, the "Zostało" line, the buttons and the tab bar stay at the bottom. */
+dialog.dlg-sheet { top: var(--vvt, 0px); height: var(--vvh, 100dvh); max-height: var(--vvh, 100dvh); border-radius: 0; }
+dialog.dlg-sheet > .dlg { height: 100%; max-height: none; display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding-bottom: 0; }
+.dlg-sheet .dm-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; margin: 0 -12px; padding: 0 12px 4px; }
+.dlg-sheet .dm-body > * { flex: none; }   /* a grid here squashed the side-scrolling pickers (their minimum height is 0) once the list got long */
+.dlg-sheet .dm-body > [hidden] { display: none; }
+.dlg-sheet .kleft, .dlg-sheet .de-actions { flex: none; }
+.dlg-sheet .dm-results, .dlg-sheet .dcp-list { max-height: none; overflow: visible; }   /* the whole body scrolls instead */
+.dlg-sheet #dm-search-pane { display: grid; gap: 8px; }
+.dlg-sheet #dm-search-pane[hidden] { display: none; }
+.dlg-sheet #dm-search { position: sticky; top: 0; z-index: 1; }
+.stabs.dm-mode.no-copy { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#dm-actions[hidden] { display: none; }
+#dm-actions { align-items: center; }
+#dm-actions .kleft { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.3; }   /* "Zostało / Po dodaniu zostanie" left of "Dodaj" */
+#dm-actions .btn { margin-left: auto; flex: none; }
+#dm-actions .km { display: block; } #dm-actions .km .sep { display: none; }   /* kcal on the first line, macros on the second */   /* only "Dodaj" / "Kopiuj" lives here; "Wróć" is the tab bar's first item */
 .stabs.dm-mode button svg { width: 22px; height: 22px; }
 .stabs.dm-mode button[aria-selected="true"] { color: var(--accent); }
 #dm-copy-pane { display: grid; gap: 8px; }
@@ -1106,13 +1127,15 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   </div>
 </header>
 
+<!-- outside <main>: a scrolling container is its own layer on iOS, so the header (z-index 20) would cover the banners -->
+  <div class="banner-stack" role="status">
+    <div id="banner-storage" class="banner" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
+    <div id="banner-db" class="banner err" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
+    <div id="banner-update" class="banner" hidden><span class="bt">Jest nowa wersja aplikacji.</span><button type="button" class="btn sm" id="update-reload">Odśwież</button></div>
+  </div>
+
 <main class="gutter">
   <div class="wrap">
-    <div class="banner-stack" role="status">
-      <div id="banner-storage" class="banner" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
-      <div id="banner-db" class="banner err" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
-      <div id="banner-update" class="banner" hidden><span class="bt">Jest nowa wersja aplikacji.</span><button type="button" class="btn sm" id="update-reload">Odśwież</button></div>
-    </div>
 
     <section id="view-diary" class="view" aria-labelledby="h-diary">
       <h2 id="h-diary" class="section" hidden>Dziennik</h2>
@@ -1471,15 +1494,10 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   </form>
 </dialog>
 
-<dialog id="dlg-multi" class="dlg-top" aria-labelledby="dm-title">
+<dialog id="dlg-multi" class="dlg-top dlg-sheet" aria-labelledby="dm-title">
   <form class="dlg de" id="multi-form" method="dialog" novalidate>
     <h2 id="dm-title" class="sr-only">Dodaj do dziennika</h2>
-    <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
-      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj wiele</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="search" id="dmm-search" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><span>Wyszukaj</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj kod</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj posiłek</span></button>
-    </div>
+    <div class="dm-body">
     <div class="dcp-sub" id="dm-to-sub">Dodaj do posiłku</div>
     <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
     <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
@@ -1503,10 +1521,17 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     <div class="in-meal dcp-list" id="dm-list" hidden></div>
     <div class="muted small" id="dm-skip" hidden></div>
     </div>
-    <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
-    <div class="de-actions">
-      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+    </div>
+    <div class="de-actions" id="dm-actions">
+      <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
       <button type="submit" class="btn primary sm" id="dm-ok" disabled>Dodaj</button>
+    </div>
+    <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
+      <button type="button" class="dm-back" data-action="dlg-close" aria-label="Wróć, zamknij bez dodawania"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Wróć</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj wiele</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="search" id="dmm-search" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><span>Wyszukaj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj kod</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj</span></button>
     </div>
   </form>
 </dialog>
@@ -3029,10 +3054,10 @@ function renderDiary() {
 // cal: a key for "pick-cal" -> a calendar button at the end (any date; it then takes the oldest slot)
 // Previous 7 days + today (+ days ahead). A selected date outside that range: only [that date] … [wczoraj] [dziś] [jutro]
 // (a far future date: [wczoraj] [dziś] [jutro] … [that date]); it shows its full date.
-function dayPickHTML(sel, action, ahead = 0, cal = null) {
+function dayPickHTML(sel, action, cal = null) {   // the last 7 days up to today; another day (e.g. tomorrow) via the calendar
   const today = todayKey(), yest = addDays(today, -1), GAP = '…';
   let keys = [];
-  for (let i = 7; i >= -ahead; i--) keys.push(addDays(today, -i));
+  for (let i = 6; i >= 0; i--) keys.push(addDays(today, -i));
   const far = sel && !keys.includes(sel);   // shown with its full date
   if (far) { keys = keys.filter(k => k >= yest); if (sel < yest) keys.unshift(sel, GAP); else keys.push(GAP, sel); }
   return keys.map(k => {
@@ -3097,7 +3122,7 @@ function copyEntries(items, date, meal, forcePlan) {   // -> new ids; meal null 
     grams: e.grams, per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...(forcePlan ? { planned: true } : planFlag(date)), ...(e.portion ? { portion: { ...e.portion } } : {}) }); });
   return ids;
 }
-// Default source day for "Kopiuj posiłek": the most recent of the previous 7 days that has this meal, else the day before.
+// Default source day for "Kopiuj": the most recent of the previous 7 days that has this meal, else the day before.
 function copySourceDay(date, meal) {
   for (let d = 1; d <= 7; d++) { const k = addDays(date, -d); if (eatenEntries(state, k).some(e => e.meal === meal)) return k; }
   return addDays(date, -1);
@@ -3810,7 +3835,7 @@ function kcalLeftHTML(k, add, opts) {
   const v = key => { const x = r.left[key] - (on ? add[key] || 0 : 0), o = Math.round(x) < 0; return '<b' + (o ? ' class="over"' : '') + '>' + (o ? '−' : '') + fmt(Math.abs(x)) + '</b>'; };
   const macros = [['p', 'B'], ['f', 'T'], ['c', 'W']].filter(([key]) => r.goal[key] > 0).map(([key, l]) => l + ' ' + v(key));
   const day = k === todayKey() ? 'dziś' : 'na ' + dayTitle(k).toLowerCase();
-  return (on ? (edit ? 'Po zmianie' : 'Po dodaniu') + ' zostanie ' + day : 'Zostało ' + day) + ': ' + v('kcal') + ' kcal' + (macros.length ? ' · ' + macros.join(' · ') + ' g' : '');
+  return (on ? (edit ? 'Po zmianie' : 'Po dodaniu') + ' zostanie ' + day : 'Zostało ' + day) + ': ' + v('kcal') + ' kcal' + (macros.length ? '<span class="km"><span class="sep"> · </span>' + macros.join(' · ') + ' g</span>' : '');
 }
 const per100Add = (p, g) => p && g > 0 ? { kcal: num(p.kcal, 0) * g / 100, p: num(p.p, 0) * g / 100, f: num(p.f, 0) * g / 100, c: num(p.c, 0) * g / 100 } : null;
 function renderEntryLeft() {
@@ -4131,7 +4156,7 @@ function gramsFor(item, p, basic) {
   return (units[0] && units[0].g) || p.lastGrams || p.serv || 100;
 }
 let multiTimer = null;
-// cp: the "Kopiuj posiłek" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
+// cp: the "Kopiuj" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
 function openMulti(date, meal, mode, target, cp) {
   ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || nowMeal(), rows: [], skipped: [], found: [], target: target || null, ...(cp ? { cp: { ...cp, off: new Set() } } : {}) };
   $('dm-to-sub').hidden = $('dm-days').hidden = $('dm-meals').hidden = $('dmm-copy').hidden = target === 'recipe';
@@ -4142,7 +4167,7 @@ function openMulti(date, meal, mode, target, cp) {
   setMultiMode(mode || 'multi');   // always starts on "Dodaj wiele"
 }
 // Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj kod" (barcode scanner),
-// "Kopiuj posiłek" (a meal from another day, items picked one by one; not when adding to a recipe).
+// "Kopiuj" (a meal from another day, items picked one by one; not when adding to a recipe).
 function setMultiMode(mode) {
   const m = ui.multi; if (!m) return;
   const was = m.mode;
@@ -4218,7 +4243,7 @@ function renderMultiSearch() {
     (q && !items.length && !recs.length && !favRecs.length ? '<button type="button" class="btn" data-action="custom-new-from-search">Dodaj „' + esc(q) + '” jako własny produkt</button>' : '');
 }
 function renderMultiPickers() {
-  $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day', 1, 'multi');
+  $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day', 'multi');
   $('dm-meals').innerHTML = mealPickHTML(ui.multi.meal, 'multi-meal', ui.multi.date);
   renderMultiLeft();
   if (ui.multi.mode === 'copy') renderMultiCopy();
@@ -4232,7 +4257,7 @@ const pickHead = (title, items, off) => { const on = items.filter((e, i) => !off
   return '<div class="im-head"><b>' + title + '</b><span class="muted small num">' + (items.length ? (on.length < items.length ? on.length + ' z ' : '') + items.length + ' poz.' + (blind() ? '' : ' · <span id="dcp-tot">' + fmt(sum.kcal) + '</span> kcal') : '') + '</span></div>'; };
 function renderMultiCopy() {
   const m = ui.multi, cp = m && m.cp; if (!cp) return;
-  $('dm-cp-days').innerHTML = dayPickHTML(cp.date, 'mcp-day', 1, 'mcp');
+  $('dm-cp-days').innerHTML = dayPickHTML(cp.date, 'mcp-day', 'mcp');
   $('dm-cp-meals').innerHTML = mealPickHTML(cp.meal, 'mcp-meal', cp.date);
   const items = mealItems(cp.date, cp.meal);
   $('dm-cp-list').innerHTML = pickHead(esc(MEAL_LABELS[cp.meal] + ' · ' + dayTitle(cp.date).toLowerCase()), items, cp.off) +
@@ -4250,12 +4275,13 @@ function updateMultiOk() {
 function renderMultiLeft() {
   const m = ui.multi, el = $('dm-left'); if (!m || !el) return;
   const add = m.mode === 'multi' ? (m.rows || []).reduce((a, r) => { const x = per100Add(r.p, r.grams); for (const q in x) a[q] += x[q]; return a; }, { kcal: 0, p: 0, f: 0, c: 0 }) : null;
-  // "Kopiuj posiłek": what is left once the ticked items are copied (nothing added when copying a meal onto itself)
+  // "Kopiuj": what is left once the ticked items are copied (nothing added when copying a meal onto itself)
   const cp = m.mode === 'copy' && m.cp, same = cp && cp.date === m.date && cp.meal === m.meal;
   el.innerHTML = m.target === 'recipe' ? '' : cp
     ? kcalLeftHTML(m.date, sumEntries(same ? [] : mealItems(cp.date, cp.meal).filter((e, i) => !cp.off.has(i)).map(e => ({ ...e, planned: false }))), { after: true })
     : kcalLeftHTML(m.date, add);
   el.hidden = !el.innerHTML;
+  $('dm-actions').hidden = el.hidden && $('dm-ok').hidden;   // the bar holds the line and "Dodaj" / "Kopiuj"; nothing to show -> no bar
 }
 function parseMulti() {
   const history = recentProducts(null, 300);
@@ -4386,7 +4412,7 @@ function renderCopy() {
   $('dcp-title').textContent = c.label ? c.label : 'Udostępniony posiłek';
   $('dcp-eyebrow').textContent = c.label ? 'Przepis' : (c.sharedMeal && MEAL_LABELS[c.sharedMeal] ? 'Udostępniono: ' + MEAL_LABELS[c.sharedMeal] : 'Dodaj do dziennika');
   $('dcp-sub').textContent = 'Dokąd dodać';
-  $('dcp-days').innerHTML = dayPickHTML(c.date, 'copy-day', 1, 'copy');
+  $('dcp-days').innerHTML = dayPickHTML(c.date, 'copy-day', 'copy');
   $('dcp-meals').innerHTML = mealPickHTML(c.meal, 'copy-meal', c.date);
   const on = items.filter((e, i) => !c.off.has(i));
   let h = pickHead('Pozycje', items, c.off);
@@ -4519,8 +4545,8 @@ $('scan-photo').addEventListener('change', (ev) => { const f = ev.target.files &
 function applyTheme() {
   const t = prefGet('theme') || 'system';
   if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (paper) m.setAttribute('content', paper);
+  const bar = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();   // the header's colour
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (bar) m.setAttribute('content', bar);
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) { }
 /* Layout diagnostics for the installed app (iOS keeps changing how home-screen web apps lay out). */
@@ -5241,14 +5267,14 @@ function startHTML() {
   if (!plans.length) h += '<div class="empty">Nie masz jeszcze żadnych planów. <button type="button" class="btn sm" data-action="plan-new">+ Utwórz plan</button></div>';
   else h += '<div class="pb-list">' + plans.map(p => '<button type="button" class="plan-btn" data-action="plan-view" data-plan="' + p.id + '"><span class="pb-name">' + esc(p.name || 'Plan') + '</span>' +
     '<span class="pb-n">' + (p.items.length ? p.items.length + ' ćw.' : 'pusty') + ' ›</span><span class="pb-groups">' + groupChips(p.items.map(i => i.ex)) + '</span></button>').join('') + '</div>';
-  // Last week's workouts (Monday to Sunday), each with "Powtórz"; the ones already repeated this week are marked.
-  const mon = mondayOf(todayKey()), from = addDays(mon, -7), to = addDays(mon, -1);
+  // This and last week's workouts (from last Monday to today), each with "Powtórz"; last week's ones already repeated this week are marked.
+  const mon = mondayOf(todayKey()), from = addDays(mon, -7), to = todayKey();
   const done = liveWorkouts(state).filter(w => w.endedAt), now = done.filter(w => w.date >= mon);
   const exKey = w => [...new Set(w.items.map(i => i.ex))].sort().join('|');
-  const again = w => now.some(x => (w.planId && x.planId === w.planId) || (exKey(x) && exKey(x) === exKey(w)));
+  const again = w => w.date < mon && now.some(x => (w.planId && x.planId === w.planId) || (exKey(x) && exKey(x) === exKey(w)));
   const lw = done.filter(w => w.date >= from && w.date <= to).sort((a, b) => workoutOrder(b, a));
-  h += '<h3 class="eyebrow" style="margin:4px 0 0">Zeszły tydzień · ' + shortDate(from) + ' – ' + shortDate(to) + '</h3>';
-  if (!lw.length) h += '<div class="muted small">W zeszłym tygodniu nie było treningów.</div>';
+  h += '<h3 class="eyebrow" style="margin:4px 0 0">Bieżący i ubiegły tydzień · ' + shortDate(from) + ' – ' + shortDate(to) + '</h3>';
+  if (!lw.length) h += '<div class="muted small">W tym i ubiegłym tygodniu nie było treningów.</div>';
   else h += '<div class="pb-list">' + lw.map(w => {
     const d = parseKey(w.date);
     return '<button type="button" class="plan-btn' + (again(w) ? ' was' : '') + '" data-action="lw-view" data-id="' + w.id + '"><span class="pb-name">' + esc(w.name || 'Trening') + '</span>' +
@@ -5270,7 +5296,7 @@ function openPlanView(o) {   // o = { eyebrow, title, items: [{ ex, def, optiona
   $('pv-actions').innerHTML = o.actions;
   openDialog($('dlg-pview'));
 }
-function viewLastWeek(id) {   // a workout from last week: its exercises, "Powtórz" / "Szczegóły" (the workout with its sets)
+function viewLastWeek(id) {   // a workout from this or last week: its exercises, "Powtórz" / "Szczegóły" (the workout with its sets)
   const w = liveWorkouts(state).find(x => x.id === id); if (!w) return;
   openPlanView({ eyebrow: longDate(w.date) + ' · ' + statsText(wStats(w)), title: w.name || 'Trening', items: w.items,
     actions: '<button type="button" class="btn" data-action="pv-open" data-id="' + w.id + '">Szczegóły</button><button type="button" class="btn primary" data-action="pv-repeat" data-id="' + w.id + '">Powtórz</button>' });
@@ -5856,7 +5882,7 @@ document.addEventListener('click', (ev) => {
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
     case 'cal-open': { ui.calPick = null; $('cal-today-btn').textContent = 'Przejdź do dziś'; const d = parseKey(ui.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break; }
-    case 'pick-cal': {   // the calendar for a day picker in the add sheet / its "Kopiuj posiłek" tab / a shared meal
+    case 'pick-cal': {   // the calendar for a day picker in the add sheet / its "Kopiuj" tab / a shared meal
       const f = t.dataset.for, sets = {
         multi: k => { ui.multi.date = k; renderMultiPickers(); },
         mcp: k => { ui.multi.cp.date = k; ui.multi.cp.off = new Set(); renderMultiCopy(); },
@@ -6242,6 +6268,14 @@ document.addEventListener('focusout', () => {
   kbT = setTimeout(() => { if (!isField(document.activeElement)) { document.documentElement.classList.remove('kb'); if (window.scrollY) window.scrollTo(0, 0); } }, 120);
 });
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!isField(document.activeElement) && window.scrollY) window.scrollTo(0, 0); });
+// The add sheet follows the visible viewport, so with the keyboard out its buttons and tab bar sit right above it.
+function syncViewportVars() {
+  const v = window.visualViewport, st = document.documentElement.style;
+  st.setProperty('--vvh', (v ? v.height : innerHeight) + 'px'); st.setProperty('--vvt', (v ? v.offsetTop : 0) + 'px');
+}
+syncViewportVars();
+if (window.visualViewport) { visualViewport.addEventListener('resize', syncViewportVars); visualViewport.addEventListener('scroll', syncViewportVars); }
+addEventListener('resize', syncViewportVars);
 function goalsFromForm() {   // -> { g } or { err }
   if ((ui.goalsMode || 'g') === 'g') {
     const p = num($('g-p').value, NaN), f = num($('g-f').value, NaN), c = num($('g-c').value, NaN);
