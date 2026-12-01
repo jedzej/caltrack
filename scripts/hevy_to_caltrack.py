@@ -153,6 +153,39 @@ EXERCISES = {
     'tibialis Raises': ('Unoszenie stóp (tibialis raises)', 'lydki', 'masa', 'r'),
     'Hip Hinge Z Dociskiem Piłki Do ściany': ('Hip hinge z dociskiem piłki do ściany', 'uda-tyl', 'masa', 'r'),
     'Inverted Row': ('Wiosłowanie australijskie (inverted row)', 'plecy', 'masa', 'r'),
+    'Split Squat (Dumbbell)': ('Przysiad w wykroku z hantlami (split squat)', 'uda-przod', 'hantle', 'wr'),
+    'Negative Pull Up': ('Podciąganie negatywne', 'plecy', 'masa', 'r'),
+    'Scapular Pull Ups': ('Podciąganie łopatkowe', 'plecy', 'masa', 'r'),
+    'Single Leg Glute Bridge': ('Mostek biodrowy na jednej nodze', 'posladki', 'masa', 'r'),
+    'Zercher Squat': ('Przysiad Zerchera', 'uda-przod', 'sztanga', 'wr'),
+    'Pull Up (Band)': ('Podciąganie z gumą (kg = asysta)', 'plecy', 'masa', 'wr'),   # Hevy logs the band's assistance as the weight
+    'Bent Over Row (Dumbbell)': ('Wiosłowanie hantlami w opadzie', 'plecy', 'hantle', 'wr'),
+    'Chest Fly (Machine)': 'e:butterfly',
+    'Chest Fly (Band)': ('Rozpiętki z gumą', 'klatka', 'masa', 'wr'),
+    'Hollow Rock': ('Hollow rock', 'brzuch', 'masa', 't'),
+    'face pull lawka': ('Face pull na ławce', 'barki', 'hantle', 'wr'),
+}
+# The Polish Hevy app exports its own exercise names: map them to the English titles above, so both spellings
+# of one exercise end up as the same CalTrack exercise.
+PL_TITLES = {
+    'Przysiad ze sztangą': 'Squat (Barbell)',
+    'Wiosłowanie w opadzie (sztanga)': 'Bent Over Row (Barbell)',
+    'Martwy ciąg (sztanga)': 'Deadlift (Barbell)',
+    'Wyciskanie żołnierskie (sztanga)': 'Overhead Press (Barbell)',
+    'Podciąganie sztangi wzdłuż tułowia': 'Upright Row (Barbell)',
+    'Pompki': 'Push Up',
+    'Ściąganie drążka wyciągu górnego': 'Lat Pulldown (Cable)',
+    'Ściąganie liny prostymi ramionami na wyciągu': 'Straight Arm Lat Pulldown (Cable)',
+    'Odwrotne rozpiętki (hantle)': 'Rear Delt Reverse Fly (Dumbbell)',
+    'Odwodzenie nóg (maszyna)': 'Hip Abduction (Machine)',
+    'Przywodzenie nóg (maszyna)': 'Hip Adduction (Machine)',
+    'Wyprosty tułowia z obciążeniem (hyperextension)': 'Back Extension (Weighted Hyperextension)',
+    'Przysiad w wykroku z hantlami': 'Split Squat (Dumbbell)',
+    'Podciąganie negatywne': 'Negative Pull Up',
+    'Podciąganie łopatkowe': 'Scapular Pull Ups',
+    'Mostek biodrowy na jednej nodze': 'Single Leg Glute Bridge',
+    'Przysiad Zerchera': 'Zercher Squat',
+    'Podciąganie z gumą': 'Pull Up (Band)',
 }
 # Unknown titles: guess the equipment from the "(…)" suffix and the type from the filled columns.
 EQUIP = {'barbell': 'sztanga', 'dumbbell': 'hantle', 'kettlebell': 'kettle', 'machine': 'maszyna', 'cable': 'maszyna',
@@ -179,9 +212,16 @@ def slug(s):
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
 
 
+PL_MONTHS = {'sty': 1, 'lut': 2, 'mar': 3, 'kwi': 4, 'maj': 5, 'cze': 6, 'lip': 7, 'sie': 8, 'wrz': 9, 'paź': 10, 'lis': 11, 'gru': 12}
+
+
 def parse_time(s):
-    """'Nov 24, 2026, 5:10 PM' (Hevy's export, local time) or an ISO time -> naive local datetime."""
+    """'Nov 24, 2026, 5:10 PM' (Hevy's export, local time), '16 lis 2026, 18:05' (the Polish app's export)
+    or an ISO time -> naive local datetime."""
     s = (s or '').strip()
+    m = re.fullmatch(r'(\d{1,2}) (\w+)\.? (\d{4}), (\d{1,2}):(\d{2})', s)
+    if m and m.group(2).lower() in PL_MONTHS:
+        return datetime(int(m.group(3)), PL_MONTHS[m.group(2).lower()], int(m.group(1)), int(m.group(4)), int(m.group(5)))
     for fmt in ('%b %d, %Y, %I:%M %p', '%d %b %Y, %H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S'):
         try:
             return datetime.strptime(s, fmt)
@@ -228,7 +268,7 @@ def read_rows(path):
         km = num(r.get('distance_km'))
         if km is None and num(r.get('distance_miles')) is not None:
             km = round(num(r['distance_miles']) * MILE, 3)
-        out.append({'title': r['title'], 'start': r['start_time'], 'end': r.get('end_time', ''), 'ex': r['exercise_title'].strip(),
+        out.append({'title': r['title'], 'start': r['start_time'], 'end': r.get('end_time', ''), 'ex': PL_TITLES.get(r['exercise_title'].strip(), r['exercise_title'].strip()),
                     'type': SET_TYPE.get((r.get('set_type') or '').strip(), 'n'), 'kg': kg, 'reps': num(r.get('reps')),
                     'sec': num(r.get('duration_seconds')), 'km': km, 'notes': (r.get('exercise_notes') or '').strip(),
                     'rpe': num(r.get('rpe')), 'superset': (r.get('superset_id') or '').strip()})

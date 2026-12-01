@@ -92,7 +92,7 @@ Eksport: hevy.com → Settings → Export Data → „Export Workout Data” (al
 python3 -I scripts/hevy_to_caltrack.py workouts.csv -o caltrack-hevy.json
 ```
 
-Plik importujesz w Ustawienia → Dane → Importuj z pliku. Ćwiczenia z Hevy są dopasowane do wbudowanych (tabela `EXERCISES` w skrypcie), pozostałe trafiają do własnych ćwiczeń; skrypt wypisuje te bez dopasowania (partia i sprzęt są wtedy zgadywane). Rodzaje serii przechodzą 1:1 (rozgrzewka, drop set, do upadku), funty i mile są przeliczane. Identyfikatory treningów pochodzą z godziny startu i nazwy, więc ponowny import scala dane. Nie przechodzą: RPE, notatki, superserie, opis treningu, a eksport Hevy nie zawiera pięter ze steppera (tylko czas).
+Plik importujesz w Ustawienia → Dane → Importuj z pliku. Ćwiczenia z Hevy są dopasowane do wbudowanych (tabela `EXERCISES` w skrypcie), pozostałe trafiają do własnych ćwiczeń; skrypt wypisuje te bez dopasowania (partia i sprzęt są wtedy zgadywane). Eksport z polskiej wersji Hevy (daty „16 lis 2026”, polskie nazwy ćwiczeń, tabela `PL_TITLES`) też jest obsługiwany. Rodzaje serii przechodzą 1:1 (rozgrzewka, drop set, do upadku), funty i mile są przeliczane. Identyfikatory treningów pochodzą z godziny startu i nazwy, więc ponowny import scala dane. Nie przechodzą: RPE, notatki, superserie, opis treningu, a eksport Hevy nie zawiera pięter ze steppera (tylko czas).
 
 ## Uruchomienie lokalnie
 
