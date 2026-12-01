@@ -826,18 +826,10 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .meal-row input[type="time"] { min-height: 38px; padding: 0 8px; font-variant-numeric: tabular-nums; font-size: 16px; }
 .meal-row.off label { color: var(--muted); font-weight: 400; }
 .meal-row.off input[type="time"] { opacity: .5; }
-/* The add sheet fills the visible screen (above the on-screen keyboard: --vvh / --vvt from visualViewport):
-   the pickers and the mode's content scroll, the "Zostało" line and the buttons stay at the bottom, the mode tabs at the top. */
-dialog.dlg-sheet { top: var(--vvt, 0px); height: var(--vvh, 100dvh); max-height: var(--vvh, 100dvh); border-radius: 0; }
-dialog.dlg-sheet > .dlg { height: 100%; max-height: none; display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding-top: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-.dlg-sheet .dm-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; margin: 0 -12px; padding: 0 12px 4px; }
-.dlg-sheet .dm-body > * { flex: none; }   /* a grid here squashed the side-scrolling pickers (their minimum height is 0) once the list got long */
-.dlg-sheet .dm-body > [hidden] { display: none; }
-.dlg-sheet .kleft, .dlg-sheet .de-actions { flex: none; }
-.dlg-sheet .dm-results, .dlg-sheet .dcp-list { max-height: none; overflow: visible; }   /* the whole body scrolls instead */
-.dlg-sheet #dm-search-pane { display: grid; gap: 8px; }
-.dlg-sheet #dm-search-pane[hidden] { display: none; }
-.dlg-sheet #dm-search { position: sticky; top: 0; z-index: 1; }
+.dm-body { display: grid; gap: 8px; }   /* the add sheet's pickers and mode content */
+.dm-body > [hidden] { display: none; }
+#dm-scan-pane .scan-body .row { display: none; }   /* in the add sheet "Zrób zdjęcie kodu" sits in the bottom bar, where "Dodaj" usually is */
+#dm-photo[hidden] { display: none; }
 /* The add sheet's modes: delicate one-line tabs at the top (small icon + label) */
 .stabs.dm-mode { flex: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid var(--hair); }
 .stabs.dm-mode.no-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1493,7 +1485,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   </form>
 </dialog>
 
-<dialog id="dlg-multi" class="dlg-top dlg-sheet" aria-labelledby="dm-title">
+<dialog id="dlg-multi" class="dlg-top" aria-labelledby="dm-title">
   <form class="dlg de" id="multi-form" method="dialog" novalidate>
     <h2 id="dm-title" class="sr-only">Dodaj do dziennika</h2>
     <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
@@ -1531,6 +1523,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
       <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
       <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
       <button type="submit" class="btn primary sm" id="dm-ok" disabled>Dodaj</button>
+      <label class="btn primary sm" for="scan-photo" id="dm-photo" hidden>Zrób zdjęcie kodu</label>
     </div>
   </form>
 </dialog>
@@ -4177,6 +4170,7 @@ function setMultiMode(mode) {
   $('dm-scan-pane').hidden = mode !== 'scan';
   $('dm-copy-pane').hidden = mode !== 'copy';
   $('dm-ok').hidden = mode !== 'multi' && mode !== 'copy';
+  $('dm-photo').hidden = mode !== 'scan';
   renderMultiLeft();
   if (mode === 'scan') { if (was !== 'scan') { hideToast(); Scanner.open(); } return; }
   if (was === 'scan') Scanner.stop();
@@ -6266,14 +6260,6 @@ document.addEventListener('focusout', () => {
   kbT = setTimeout(() => { if (!isField(document.activeElement)) { document.documentElement.classList.remove('kb'); if (window.scrollY) window.scrollTo(0, 0); } }, 120);
 });
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!isField(document.activeElement) && window.scrollY) window.scrollTo(0, 0); });
-// The add sheet follows the visible viewport, so with the keyboard out its buttons and tab bar sit right above it.
-function syncViewportVars() {
-  const v = window.visualViewport, st = document.documentElement.style;
-  st.setProperty('--vvh', (v ? v.height : innerHeight) + 'px'); st.setProperty('--vvt', (v ? v.offsetTop : 0) + 'px');
-}
-syncViewportVars();
-if (window.visualViewport) { visualViewport.addEventListener('resize', syncViewportVars); visualViewport.addEventListener('scroll', syncViewportVars); }
-addEventListener('resize', syncViewportVars);
 function goalsFromForm() {   // -> { g } or { err }
   if ((ui.goalsMode || 'g') === 'g') {
     const p = num($('g-p').value, NaN), f = num($('g-f').value, NaN), c = num($('g-c').value, NaN);
