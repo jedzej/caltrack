@@ -100,6 +100,16 @@ a { color: var(--accent); }
 .wordmark span { color: var(--accent); }
 .top .wordmark { flex: none; }
 .top .spacer { flex: 1; }
+/* Workout in progress: a pulsing button next to the mode switch, back to the workout from anywhere */
+.wk-live { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px 0 4px; border: 2px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); cursor: pointer; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.wk-live[hidden] { display: none; }
+.wk-live .wl-ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.wk-live .wl-ico::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: wk-ping 1.6s ease-out infinite; }
+.wk-live svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; animation: wk-lift 1.6s ease-in-out infinite; }
+@keyframes wk-ping { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes wk-lift { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
+@media (max-width: 460px) { .top .wrap:has(.wk-live:not([hidden])) .wordmark { display: none; } }   /* narrow screens: the live workout takes the wordmark's place */
+@media (max-width: 330px) { .wk-live { padding: 0 4px; } .wk-live .wl-t { display: none; } }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
   border: 1px solid var(--hair); background: var(--card); border-radius: 999px;
@@ -737,6 +747,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .scan-body { display: grid; gap: 12px; }
 #dm-scan-pane[hidden] { display: none; }
 #dm-scan-pane .scan-view { max-height: 42vh; width: 100%; }
+#fs-pane .scan-view { max-height: 60vh; width: 100%; }
 .meal-rows { display: grid; border: 1px solid var(--hair); background: var(--card); }
 .meal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--hair); }
 .meal-row:last-child { border-bottom: 0; }
@@ -794,7 +805,24 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .plan-card .pc-x { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .plan-card .pc-act { display: flex; gap: 16px; }
 .plan-card .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 34px; font-size: 13.5px; }
-.wk-last { font-size: 13.5px; display: grid; gap: 2px; padding-top: 4px; }
+.pb-list { display: grid; gap: 8px; }
+.plan-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: baseline; width: 100%; padding: 10px 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.plan-btn:hover { background: var(--soft); }
+.plan-btn .pb-name { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 19px; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; }
+.plan-btn .pb-n { font-size: 12.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.pb-groups, .pv-groups { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pg { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
+.pg svg { width: 15px; height: 20px; flex: none; }
+.pv-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 2px solid var(--ink); align-content: start; display: grid; }
+.pv-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--hair); }
+.pv-row svg { width: 18px; height: 24px; }
+.pv-row .nm { font-weight: 600; overflow-wrap: anywhere; }
+.pv-row small { font-size: 12px; color: var(--muted); }
+.plan-btn.was { border-color: var(--hair); }
+.pb-groups .tag { align-self: center; }
+.lh-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wk-meta .wk-share { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13.5px; cursor: pointer; padding: 4px 0; min-height: 32px; }
+.wk-meta .wk-share svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 /* Workout logger */
 .wk-head { border: 2px solid var(--ink); background: var(--card); padding: 8px 12px 10px; display: grid; gap: 6px; }
 .wk-head input.wk-name { border: 0; border-bottom: 1.5px solid var(--hair); padding: 2px 0; min-height: 36px; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 22px; text-transform: uppercase; background: none; border-radius: 0; }
@@ -951,6 +979,11 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 /* Workout vs plan */
 .tag.opt-tag { border-color: var(--muted); color: var(--muted); }
 .wx.opt { opacity: .7; }
+.wx-head .wx-col svg { transition: transform .15s; }
+.wx-head .wx-col[aria-expanded="false"] svg { transform: rotate(180deg); }
+.wx:has(.wx-col[aria-expanded="false"]) .wx-head { border-bottom: 0; }
+.wx-sub .col-sum { color: var(--ink); font-weight: 700; }
+.wx-sub .col-sum.all { color: var(--ok); }
 .ws .xtra { font-style: normal; font-weight: 800; color: var(--warn); }
 .ws.row.over .sn { color: var(--warn); }
 .ws.row.ghost { opacity: .55; }
@@ -990,6 +1023,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
       <button type="button" id="mode-eat" data-action="mode" data-mode="eat" aria-pressed="true">Jedz</button>
       <button type="button" id="mode-fit" data-action="mode" data-mode="fit" aria-pressed="false">Ćwicz</button>
     </div>
+    <button type="button" class="wk-live" id="wk-live" data-action="wk-live" title="Wróć do trwającego treningu" aria-label="Wróć do trwającego treningu" hidden><span class="wl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><span class="wl-t num" id="wk-live-t"></span></button>
     <div class="spacer"></div>
     <button type="button" class="chip" id="sync-chip" data-action="goto-sync" data-state="off" title="Synchronizacja"><span class="dot"></span><span id="sync-chip-text">Tylko lokalnie</span></button>
     <button type="button" class="gear" id="nav-settings" data-action="nav" data-view="settings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -1070,7 +1104,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     </section>
 
     <section id="view-plans" class="view" aria-labelledby="h-plans" hidden>
-      <div class="list-head" id="plans-head"><h2 id="h-plans" class="section" style="margin:0">Plany treningowe</h2><button type="button" class="btn primary" data-action="plan-new">+ Nowy plan</button></div>
+      <div class="plans-head" id="plans-head"><h2 id="h-plans" class="section" style="margin:0">Plany treningowe</h2><div class="lh-btns"><button type="button" class="btn" data-action="fit-scan" data-for="plan">Skanuj plan</button><button type="button" class="btn primary" data-action="plan-new">+ Nowy plan</button></div></div>
       <div id="plan-editor" class="plan-ed" hidden></div>
       <div id="plans-content" class="view"></div>
     </section>
@@ -1409,7 +1443,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
     </div>
     <div class="muted small" id="qr-sum"></div>
     <div class="qr-box" id="qr-box"></div>
-    <div class="qr-help">Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>; zwykły aparat w telefonie też otworzy link.</div>
+    <div class="qr-help" id="qr-help">Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>; zwykły aparat w telefonie też otworzy link.</div>
     <div class="qr-actions">
       <button type="button" class="btn" data-action="qr-share-data">Udostępnij dane</button>
       <button type="button" class="btn primary" data-action="qr-share-link">Udostępnij link</button>
@@ -1501,6 +1535,28 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
       <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
     </div>
     <div class="xi-body" id="xi-body"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-fscan" class="dlg-full" aria-labelledby="fs-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow" id="fs-eyebrow">Kod QR</div><h2 id="fs-title">Skanuj</h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div id="fs-pane"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-pview" class="dlg-full" aria-labelledby="pv-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow" id="pv-eyebrow">Plan treningowy</div><h2 id="pv-title"></h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div class="pv-groups" id="pv-groups"></div>
+    <div class="pv-list" id="pv-list"></div>
+    <div class="qr-actions" id="pv-actions"></div>
   </div>
 </dialog>
 
@@ -2734,6 +2790,13 @@ function render() {
   if (ui.view === 'measure') renderMeasure();
   if (ui.view === 'settings') renderSettings();
   renderSyncStatus();
+  renderLive();
+}
+// The header's "workout in progress" button: shown on every screen while a workout is running.
+function renderLive() {
+  const w = activeWorkout(), b = $('wk-live');
+  b.hidden = !w;
+  if (!b.hidden) $('wk-live-t').textContent = clockText(Date.now() - w.startedAt);
 }
 
 // Bottom of the Diary: the day's balance, eaten minus the day's energy needs (needsFor); negative = deficit.
@@ -3776,13 +3839,16 @@ const Scanner = {
     const c = String(code || '').trim();
     if (!c) return false;
     if (/^\d+$/.test(c) && [8, 12, 13].includes(c.length) && !validCode(c)) return false;
+    if (this.ctx === 'fit' && !FIT_LINK_RE.test(c)) { this.wrong = true; this.msg('To nie jest kod CalTracka z treningiem ani planem. Pokaż kod z ekranu „Udostępnij”.', 'err'); return false; }
     this.hit(c); return true;
   },
-  isOpen() { return !!($('dlg-multi').open && ui.multi && ui.multi.mode === 'scan'); },
-  async open() {   // runs inside the add popup ("Skanuj kod")
+  ctx: 'add',   // 'add': inside the add popup ("Skanuj kod"); 'fit': the training scanner (shared plan / workout QR codes)
+  isOpen() { return this.ctx === 'fit' ? $('dlg-fscan').open : !!($('dlg-multi').open && ui.multi && ui.multi.mode === 'scan'); },
+  async open(ctx) {
     this.stop();
-    $('dm-scan-pane').appendChild($('scan-body'));
-    this.found = false; this.msg('');
+    this.ctx = ctx || 'add';
+    $(this.ctx === 'fit' ? 'fs-pane' : 'dm-scan-pane').appendChild($('scan-body'));
+    this.found = false; this.wrong = false; this.msg('');
     $('scan-view').hidden = true;
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       this.msg('Podgląd z kamery działa tylko przez https:// lub na localhost. Zrób zdjęcie kodu przyciskiem poniżej.');
@@ -3802,7 +3868,7 @@ const Scanner = {
       video.srcObject = stream; video.setAttribute('playsinline', ''); video.muted = true;
       await video.play();
       $('scan-view').hidden = false;
-      this.msg('Szukam kodu… Kod kreskowy trzymaj poziomo w zielonej ramce, ok. 15 cm od aparatu; kod QR z udostępnionym posiłkiem po prostu pokaż aparatowi.');
+      this.msg(this.ctx === 'fit' ? 'Szukam kodu… Pokaż aparatowi kod QR z ekranu drugiej osoby (Udostępnij przy treningu albo planie).' : 'Szukam kodu… Kod kreskowy trzymaj poziomo w zielonej ramce, ok. 15 cm od aparatu; kod QR z udostępnionym posiłkiem po prostu pokaż aparatowi.');
       const loop = async () => {
         if (!this.stream || this.found) return;
         if (video.readyState >= 2 && video.videoWidth) {
@@ -3827,11 +3893,11 @@ const Scanner = {
     if (this.found) return; this.found = true;
     try { navigator.vibrate && navigator.vibrate(60); } catch (e) { }
     this.stop();
-    scannedInPopup(code);
+    if (this.ctx === 'fit') scannedFit(code); else scannedInPopup(code);
   },
   async photo(file) {
     if (!file) return;
-    this.msg('Odczytuję kod ze zdjęcia…');
+    this.wrong = false; this.msg('Odczytuję kod ze zdjęcia…');
     try {
       const engine = await this.getEngine();
       const bmp = await createImageBitmap(file);
@@ -3840,6 +3906,7 @@ const Scanner = {
         const v = await engine.decode(this.grab(bmp, bmp.width, bmp.height, full));
         if (v && this.accept(v)) return;
       }
+      if (this.wrong) return;
       this.msg('Nie znaleziono kodu na zdjęciu. Zrób zdjęcie z bliska, ostre, z całym kodem w kadrze.', 'err');
     } catch (e) { this.msg('Nie udało się odczytać zdjęcia: ' + (e.message || e), 'err'); }
   }
@@ -3968,10 +4035,10 @@ function setMultiMode(mode) {
 // not found -> stay in the popup and switch to search with the code typed in.
 function scannedInPopup(code) {
   const m = ui.multi; if (!m) return;
-  const link = /[#&](share|plan)=([A-Za-z0-9_-]+)/.exec(String(code));   // a QR code with a shared meal / plan link
+  const link = /[#&](share|plan|join)=([A-Za-z0-9_-]+)/.exec(String(code));   // a QR code with a shared meal / plan / workout link
   if (link) {
     closeDialog($('dlg-multi')); ui.multi = null;
-    if (link[1] === 'plan') openPlanCode(link[2]); else openShareCode(link[2]);
+    openLinkCode(link[1], link[2], link[1] === 'join');
     return;
   }
   const digits = String(code).replace(/\D/g, '') || String(code), idx = lookupCode(digits);
@@ -4211,11 +4278,18 @@ async function shareMeal(meal) {
   const text = MEAL_LABELS[meal] + ': ' + items.map(e => e.name).slice(0, 4).join(', ') + (items.length > 4 ? '…' : '') + ' (' + summary.replace(' · ', ', ') + ')';
   const data = MEAL_LABELS[meal] + ' (' + longDate(ui.date) + ')\n' + items.map(e => { const n = entryNutrition(e); return '• ' + e.name + (e.brand ? ' (' + e.brand + ')' : '') + ': ' + (e.portion ? portionText(e.portion) + ' = ' : '') + fmt(e.grams) + ' g, ' + fmt(n.kcal) + ' kcal, B ' + fmt(n.p, 1) + ' T ' + fmt(n.f, 1) + ' W ' + fmt(n.c, 1); }).join('\n') +
     '\nRazem: ' + fmt(tot.kcal) + ' kcal, B ' + fmt(tot.p) + ' g, T ' + fmt(tot.f) + ' g, W ' + fmt(tot.c) + ' g';
-  ui.qrShare = { title: 'CalTrack · ' + MEAL_LABELS[meal], text, url, data };
-  $('qr-title').textContent = MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase();
-  $('qr-sum').textContent = summary;
-  const qr = qrEncode(url, 'L');
-  $('qr-box').innerHTML = qr ? qrSVG(qr) : '<div class="msg err">Ten posiłek ma za dużo pozycji na kod QR. Udostępnij link.</div>';
+  showQR({ eyebrow: 'Udostępnij posiłek', heading: MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase(), summary, what: 'posiłku', too: 'Ten posiłek ma za dużo pozycji na kod QR. Udostępnij link.',
+    help: 'Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>; zwykły aparat w telefonie też otworzy link.', title: 'CalTrack · ' + MEAL_LABELS[meal], text, url, data });
+}
+// The full-screen QR dialog (meal, plan, workout): o = { eyebrow, heading, summary, help (HTML), too, what, title, text, url, data }
+function showQR(o) {
+  ui.qrShare = o;
+  $('qr-eyebrow').textContent = o.eyebrow;
+  $('qr-title').textContent = o.heading;
+  $('qr-sum').textContent = o.summary;
+  $('qr-help').innerHTML = o.help;
+  const qr = qrEncode(o.url, 'L');
+  $('qr-box').innerHTML = qr ? qrSVG(qr) : '<div class="msg err">' + esc(o.too) + '</div>';
   openDialog($('dlg-qr'));
 }
 async function shareOut(kind) {   // kind: 'link' | 'data'
@@ -4223,8 +4297,8 @@ async function shareOut(kind) {   // kind: 'link' | 'data'
   const payload = kind === 'link' ? { title: s.title, text: s.text, url: s.url } : { title: s.title, text: s.data };
   if (navigator.share) { try { await navigator.share(payload); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const v = kind === 'link' ? s.url : s.data;
-  try { await navigator.clipboard.writeText(v); flash(kind === 'link' ? 'Skopiowano link do posiłku.' : 'Skopiowano listę pozycji.'); }
-  catch (e) { window.prompt(kind === 'link' ? 'Skopiuj link do posiłku:' : 'Skopiuj listę pozycji:', v); }
+  try { await navigator.clipboard.writeText(v); flash(kind === 'link' ? 'Skopiowano link do ' + s.what + '.' : 'Skopiowano listę.'); }
+  catch (e) { window.prompt(kind === 'link' ? 'Skopiuj link do ' + s.what + ':' : 'Skopiuj listę:', v); }
 }
 async function openShareCode(code) {
   try { const d = await decodeShare(code); ui.view = 'diary'; render(); openCopy('import', d.meal, d.items); }
@@ -4248,8 +4322,8 @@ function applyDriveLink(text) {
 function handleShareHash() {
   const d = /[#&]drive=([^&]+)/.exec(location.hash);
   if (d) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } applyDriveLink(d[1]); return; }
-  const pl = /[#&]plan=([A-Za-z0-9_-]+)/.exec(location.hash);
-  if (pl) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } openPlanCode(pl[1]); return; }
+  const pl = /[#&](plan|join)=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (pl) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } openLinkCode(pl[1], pl[2], false); return; }
   const m = /[#&]share=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
@@ -4262,7 +4336,8 @@ function updateDiaryHead() {
 window.addEventListener('resize', () => { if (ui.view === 'diary') updateDiaryHead(); });
 function scrollTop() { const m = document.querySelector('main'); if (m) m.scrollTop = 0; }
 function hideToast() { $('toast').hidden = true; ui.toastId = null; ui.undoIds = null; ui.undoFn = null; for (const id of ['toast-edit', 'toast-undo', 'toast-scan']) $(id).hidden = false; }
-$('dlg-multi').addEventListener('close', () => Scanner.stop());
+$('dlg-multi').addEventListener('close', () => { if (Scanner.ctx === 'add') Scanner.stop(); });
+$('dlg-fscan').addEventListener('close', () => { if (Scanner.ctx === 'fit') Scanner.stop(); });
 $('scan-photo').addEventListener('change', (ev) => { const f = ev.target.files && ev.target.files[0]; Scanner.photo(f); ev.target.value = ''; });
 
 /* ---------- Theme ---------- */
@@ -4878,7 +4953,7 @@ function renderWorkout() {
   h += '<div class="wk-head">' +
     '<input type="text" class="wk-name" data-wk="name" value="' + esc(w.name) + '" maxlength="80" aria-label="Nazwa treningu" placeholder="Trening">' +
     '<div class="wk-meta">' + (active ? '<span class="tag">trwa</span><span>start ' + hhmm(w.startedAt) + '</span>' : '<input type="date" data-wk="date" value="' + w.date + '" aria-label="Data treningu">') +
-    (plan ? '<span>Plan: ' + esc(plan.name) + '</span>' : '') + '</div>' +
+    (plan ? '<span>Plan: ' + esc(plan.name) + '</span>' : '') + (active ? '<button type="button" class="wk-share" data-action="wk-share">' + ICONS.share + 'Udostępnij</button>' : '') + '</div>' +
     '<div class="wk-stats"><div><span>Czas</span><b class="num" id="wk-elapsed">' + (active ? clockText(Date.now() - w.startedAt) : fmtDur(st.dur)) + '</b></div>' +
     (st.cardio && !st.sets ? (st.fl && !st.km ? '<div><span>Piętra</span><b class="num">' + fmt(st.fl, st.fl % 1 ? 1 : 0) + '</b></div>' : '<div><span>Dystans</span><b class="num">' + fmt(st.km, st.km % 1 ? 1 : 0) + '<small style="font-size:13px"> km</small></b></div>') : '<div><span>Serie</span><b class="num">' + st.sets + '</b></div>') + (st.cardio && !st.sets ? '<div><span>Czas kardio</span><b class="num">' + durText(st.cardioSec) + '</b></div>' : '<div><span>Objętość</span><b class="num">' + fmt(st.volume) + '<small style="font-size:13px"> kg</small></b></div>') + '</div></div>';
   w.items.forEach((it, ix) => { h += itemHTML(w, it, ix); });
@@ -4896,9 +4971,10 @@ function renderWorkout() {
 function cardioItemHTML(w, it, ix) {
   const ex = exById(it.ex), prof = profOf(it.ex), ak = prof.dist === 'fl' ? 'fl' : 'km', prev = prevSession(w, it.ex);
   let h = '<div class="wx' + (it.optional && !it.sets.some(s => s.done) ? ' opt' : '') + '" data-item="' + it.id + '"><div class="wx-head"><button type="button" class="wx-name" data-action="ex-info" data-ex="' + esc(it.ex) + '">' + esc(ex.name) + '</button>' +
-    '<div class="wx-tools">' + (ix > 0 ? '<button type="button" class="ico" data-action="it-up" data-item="' + it.id + '" aria-label="Przesuń wyżej">↑</button>' : '') +
+    '<div class="wx-tools">' + colBtn(w, it) + (ix > 0 ? '<button type="button" class="ico" data-action="it-up" data-item="' + it.id + '" aria-label="Przesuń wyżej">↑</button>' : '') +
     '<button type="button" class="ico danger" data-action="it-del" data-item="' + it.id + '" data-arm-label="Usunąć?" aria-label="Usuń ćwiczenie">' + ICONS.del + '</button></div>' +
-    '<div class="wx-sub">' + (it.optional ? '<span class="tag opt-tag">opcjonalne</span>' : '') + '<span>kardio · czas i ' + (ak === 'fl' ? 'piętra' : 'dystans') + '</span>' + (prev ? '' : '<span>pierwszy raz</span>') + '</div></div>';
+    '<div class="wx-sub">' + (it.optional ? '<span class="tag opt-tag">opcjonalne</span>' : '') + '<span>kardio · czas i ' + (ak === 'fl' ? 'piętra' : 'dystans') + '</span>' + (prev ? '' : '<span>pierwszy raz</span>') + colSum(w, it) + '</div></div>';
+  if (isCol(w, it)) return h + '</div>';
   it.sets.forEach((s, i) => {
     const hint = s.done ? null : setHint(w, it, i), sec = s.sec != null ? s.sec : hint && hint.sec, km = s[ak] != null ? s[ak] : hint && hint[ak];
     const f = (k, fid, label, text) => '<button type="button" class="cx-f' + (s[k] == null ? ' ph' : '') + '" data-action="set-open" data-item="' + it.id + '" data-si="' + i + '" data-f="' + fid + '"><span>' + label + '</span><b>' + (text || '–') + '</b></button>';
@@ -4909,6 +4985,14 @@ function cardioItemHTML(w, it, ix) {
   if (prev) h += '<div class="cx-prev">Ostatnio (' + shortDate(prev.date) + '): ' + esc(prev.sets.map(x => setText(x, 'c', it.ex)).join(' + ')) + '</div>';
   return h + '</div>';
 }
+// Collapsing an exercise during the workout (only the header stays, with how many sets are done); remembered for this session.
+const isCol = (w, it) => !w.endedAt && !!(ui.wxCol && ui.wxCol.has(it.id));
+const colBtn = (w, it) => w.endedAt ? '' : '<button type="button" class="ico wx-col" data-action="it-col" data-item="' + it.id + '" aria-expanded="' + !isCol(w, it) + '" aria-label="' + (isCol(w, it) ? 'Rozwiń' : 'Zwiń') + ' ćwiczenie" title="' + (isCol(w, it) ? 'Rozwiń' : 'Zwiń') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>';
+function colSum(w, it) {
+  if (!isCol(w, it)) return '';
+  const work = it.sets.filter(s => s.type !== 'w'), done = work.filter(s => s.done).length;
+  return '<span class="col-sum' + (work.length && done === work.length ? ' all' : '') + '">' + (exById(it.ex).type === 'c' ? (it.sets.some(s => s.done) ? '✓ zrobione' : 'nie zrobione') : '✓ ' + done + '/' + work.length + ' ' + (work.length === 1 ? 'seria' : 'serii')) + '</span>';
+}
 function itemHTML(w, it, ix) {
   const ex = exById(it.ex), prev = prevSession(w, it.ex), type = ex.type, planN = it.target ? it.target.sets : null;
   if (type === 'c') return cardioItemHTML(w, it, ix);
@@ -4916,11 +5000,12 @@ function itemHTML(w, it, ix) {
   const cls = type === 't' ? ' timeonly' : type === 'c' ? ' cardio' : '';
   const untouched = it.optional && !it.sets.some(s => s.done);
   let h = '<div class="wx' + (untouched ? ' opt' : '') + '" data-item="' + it.id + '"><div class="wx-head"><button type="button" class="wx-name" data-action="ex-info" data-ex="' + esc(it.ex) + '">' + esc(ex.name) + '</button>' +
-    '<div class="wx-tools">' + (ix > 0 ? '<button type="button" class="ico" data-action="it-up" data-item="' + it.id + '" aria-label="Przesuń wyżej">↑</button>' : '') +
+    '<div class="wx-tools">' + colBtn(w, it) + (ix > 0 ? '<button type="button" class="ico" data-action="it-up" data-item="' + it.id + '" aria-label="Przesuń wyżej">↑</button>' : '') +
     '<button type="button" class="ico danger" data-action="it-del" data-item="' + it.id + '" data-arm-label="Usunąć?" aria-label="Usuń ćwiczenie">' + ICONS.del + '</button></div>' +
     '<div class="wx-sub">' + (it.optional ? '<span class="tag opt-tag">opcjonalne</span>' : '') + (it.target ? '<span>plan ' + targetText(it.target) + (it.target.kg != null ? ' · ' + fmtW(it.target.kg) + ' kg' : '') + '</span>' : '') +
-    (prev ? '<span>ostatnio ' + shortDate(prev.date) + '</span>' : '<span>pierwszy raz</span>') + '</div></div>' +
-    '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span><span></span></div>';
+    (prev ? '<span>ostatnio ' + shortDate(prev.date) + '</span>' : '<span>pierwszy raz</span>') + colSum(w, it) + '</div></div>';
+  if (isCol(w, it)) return h + '</div>';
+  h += '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span><span></span></div>';
   let n = 0;
   const pvText = (ps, k) => esc(setText(ps, type, it.ex)) + (planN != null && k != null && k >= planN ? ' <i class="xtra" title="Ostatnio ponad plan">+</i>' : '');
   it.sets.forEach((s, i) => {
@@ -4944,36 +5029,70 @@ function itemHTML(w, it, ix) {
     '<label>Przerwa <select data-wk="rest" data-item="' + it.id + '">' + REST_OPTS.map(o => '<option value="' + o + '"' + (restFor(it) === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('') + '</select></label></div></div>';
   return h;
 }
+const QR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v.5M17 20.5h3.5V17"/></svg>';
 function startHTML() {
-  let h = '<div class="wk-start"><button type="button" class="btn primary big add-big" data-action="wk-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Pusty trening<small>ćwiczenia dodajesz na bieżąco</small></span></button></div>';
+  let h = '<div class="wk-start"><button type="button" class="btn primary big add-big" data-action="wk-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Pusty trening<small>ćwiczenia dodajesz na bieżąco</small></span></button>' +
+    '<button type="button" class="btn big add-big" data-action="fit-scan" data-for="join">' + QR_ICON + '<span class="add-txt">Skanuj, żeby dołączyć<small>kod QR z treningu drugiej osoby</small></span></button></div>';
   const plans = livePlans();
   h += '<h3 class="eyebrow" style="margin:0">Trening z planu</h3>';
   if (!plans.length) h += '<div class="empty">Nie masz jeszcze żadnych planów. <button type="button" class="btn sm" data-action="plan-new">+ Utwórz plan</button></div>';
-  else h += '<div class="plan-list">' + plans.map(p => planCardHTML(p, true)).join('') + '</div>';
-  const last = liveWorkouts(state).filter(w => w.endedAt).sort(workoutOrder)[0];
-  if (last) {
-    const st = wStats(last);
-    h += '<div class="wk-last"><div class="eyebrow">Ostatni trening · ' + dayTitle(last.date) + '</div><b>' + esc(last.name) + '</b><span class="muted">' + fmtDur(st.dur) + ' · ' + st.exercises + ' ćw. · ' + statsText(st) + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
-      '<div class="row"><button type="button" class="btn sm" data-action="wl-open" data-id="' + last.id + '">Zobacz</button><button type="button" class="btn sm" data-action="wk-repeat" data-id="' + last.id + '">Powtórz</button></div></div>';
-  }
+  else h += '<div class="pb-list">' + plans.map(p => '<button type="button" class="plan-btn" data-action="plan-view" data-plan="' + p.id + '"><span class="pb-name">' + esc(p.name || 'Plan') + '</span>' +
+    '<span class="pb-n">' + (p.items.length ? p.items.length + ' ćw.' : 'pusty') + ' ›</span><span class="pb-groups">' + groupChips(p.items.map(i => i.ex)) + '</span></button>').join('') + '</div>';
+  // Last week's workouts (Monday to Sunday), each with "Powtórz"; the ones already repeated this week are marked.
+  const mon = mondayOf(todayKey()), from = addDays(mon, -7), to = addDays(mon, -1);
+  const done = liveWorkouts(state).filter(w => w.endedAt), now = done.filter(w => w.date >= mon);
+  const exKey = w => [...new Set(w.items.map(i => i.ex))].sort().join('|');
+  const again = w => now.some(x => (w.planId && x.planId === w.planId) || (exKey(x) && exKey(x) === exKey(w)));
+  const lw = done.filter(w => w.date >= from && w.date <= to).sort((a, b) => workoutOrder(b, a));
+  h += '<h3 class="eyebrow" style="margin:4px 0 0">Zeszły tydzień · ' + shortDate(from) + ' – ' + shortDate(to) + '</h3>';
+  if (!lw.length) h += '<div class="muted small">W zeszłym tygodniu nie było treningów.</div>';
+  else h += '<div class="pb-list">' + lw.map(w => {
+    const d = parseKey(w.date);
+    return '<button type="button" class="plan-btn' + (again(w) ? ' was' : '') + '" data-action="lw-view" data-id="' + w.id + '"><span class="pb-name">' + esc(w.name || 'Trening') + '</span>' +
+      '<span class="pb-n">' + ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()] + ' ' + d.getDate() + ' · ' + w.items.length + ' ćw. ›</span><span class="pb-groups">' + (again(w) ? '<span class="tag">✓ w tym tygodniu</span>' : '') + groupChips(w.items.map(i => i.ex)) + '</span></button>';
+  }).join('') + '</div>';
   return h;
+}
+// Muscle groups of a list of exercises, in order of appearance (defs: exercise objects from a shared link)
+const exGroups = (ids, defs) => [...new Set(ids.map((id, k) => ((defs && defs[k]) || exById(id)).group))];
+const groupsText = (ids, defs) => exGroups(ids, defs).map(g => GROUP_L[g]).join(', ');
+const groupChips = (ids, defs) => exGroups(ids, defs).map(g => '<span class="pg">' + groupIcon(g) + GROUP_L[g] + '</span>').join('') || '<span class="pg">brak ćwiczeń</span>';
+// Plan / shared workout preview: exercises only (no sets), with Start / Udostępnij (plan) or Dołącz (a workout link).
+function openPlanView(o) {   // o = { eyebrow, title, items: [{ ex, def, optional }], actions (HTML) }
+  const defs = o.items.map(i => i.def || exById(i.ex));
+  $('pv-eyebrow').textContent = o.eyebrow;
+  $('pv-title').textContent = o.title;
+  $('pv-groups').innerHTML = groupChips(o.items.map(i => i.ex), defs);
+  $('pv-list').innerHTML = o.items.length ? o.items.map((it, k) => '<div class="pv-row">' + groupIcon(defs[k].group) + '<span class="nm">' + esc(defs[k].name) + (it.optional ? ' <span class="tag opt-tag">opcjonalne</span>' : '') + '</span><small>' + esc(EQUIP_L[defs[k].equip] || '') + '</small></div>').join('') : '<div class="empty">Ten plan nie ma ćwiczeń.</div>';
+  $('pv-actions').innerHTML = o.actions;
+  openDialog($('dlg-pview'));
+}
+function viewLastWeek(id) {   // a workout from last week: its exercises, "Powtórz" / "Szczegóły" (the workout with its sets)
+  const w = liveWorkouts(state).find(x => x.id === id); if (!w) return;
+  openPlanView({ eyebrow: longDate(w.date) + ' · ' + statsText(wStats(w)), title: w.name || 'Trening', items: w.items,
+    actions: '<button type="button" class="btn" data-action="pv-open" data-id="' + w.id + '">Szczegóły</button><button type="button" class="btn primary" data-action="pv-repeat" data-id="' + w.id + '">Powtórz</button>' });
+}
+function viewPlan(id) {
+  const p = livePlans().find(x => x.id === id); if (!p) return;
+  openPlanView({ eyebrow: 'Plan treningowy · ' + p.items.length + ' ćw.', title: p.name || 'Plan', items: p.items,
+    actions: '<button type="button" class="btn" data-action="pv-share" data-plan="' + p.id + '">Udostępnij</button><button type="button" class="btn primary" data-action="pv-start" data-plan="' + p.id + '"' + (p.items.length ? '' : ' disabled') + '>Rozpocznij</button>' });
 }
 
 /* Plans: one training day each */
 const livePlans = () => (state.plans || []).filter(p => !p.deleted).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 const planItemText = i => exById(i.ex).type === 'c' ? exById(i.ex).name : exById(i.ex).name + ' ' + i.sets + '×' + (repsText(i.rmin, i.rmax) || '') + (i.kg != null ? ' ' + fmtW(i.kg) + ' kg' : '') + (i.optional ? ' (opc.)' : '');
-function planCardHTML(p, startOnly) {
+function planCardHTML(p) {
   return '<div class="plan-card"><div class="pc-top"><h3>' + esc(p.name || 'Plan') + '</h3>' +
-    '<button type="button" class="btn sm' + (startOnly ? ' primary' : '') + '" data-action="plan-start" data-plan="' + p.id + '"' + (p.items.length ? '' : ' disabled') + '>Start</button></div>' +
+    '<button type="button" class="btn sm" data-action="plan-start" data-plan="' + p.id + '"' + (p.items.length ? '' : ' disabled') + '>Start</button></div>' +
     '<div class="pc-x">' + (p.items.length ? esc(p.items.map(planItemText).join(' · ')) : 'brak ćwiczeń') + '</div>' +
-    (startOnly ? '' : '<div class="pc-act"><button type="button" class="lnk" data-action="plan-edit" data-plan="' + p.id + '">Edytuj</button><button type="button" class="lnk" data-action="plan-share" data-plan="' + p.id + '">Udostępnij</button><button type="button" class="lnk" data-action="plan-dup" data-plan="' + p.id + '">Duplikuj</button></div>') + '</div>';
+    ('<div class="pc-act"><button type="button" class="lnk" data-action="plan-edit" data-plan="' + p.id + '">Edytuj</button><button type="button" class="lnk" data-action="plan-share" data-plan="' + p.id + '">Udostępnij</button><button type="button" class="lnk" data-action="plan-dup" data-plan="' + p.id + '">Duplikuj</button></div>') + '</div>';
 }
 function renderPlans() {
   const d = ui.planDraft;
   $('plan-editor').hidden = !d; $('plans-content').hidden = !!d; $('plans-head').hidden = !!d;
   if (d) { renderPlanEditor(); return; }
   const plans = livePlans();
-  $('plans-content').innerHTML = plans.length ? '<div class="plan-list">' + plans.map(p => planCardHTML(p, false)).join('') + '</div>' : '<div class="empty">Nie masz jeszcze żadnych planów.</div>';
+  $('plans-content').innerHTML = plans.length ? '<div class="plan-list">' + plans.map(p => planCardHTML(p)).join('') + '</div>' : '<div class="empty">Nie masz jeszcze żadnych planów.</div>';
 }
 const draftItem = i => ({ ex: i.ex, sets: i.sets, reps: repsText(i.rmin, i.rmax), kg: i.kg != null ? String(i.kg).replace('.', ',') : '', rest: i.rest, optional: !!i.optional });
 function openPlanEditor(p) {
@@ -5036,26 +5155,87 @@ function applyWorkoutToPlan(fork) {
 }
 /* Sharing a plan: <app>#plan=<code>. The link carries the plan (and definitions of custom exercises); whoever opens it can
    adjust sets and weights before saving it as their own plan. */
+const FIT_LINK_RE = /[#&](share|plan|join)=[A-Za-z0-9_-]+/;
+const appUrl = hash => location.origin + location.pathname + hash;
+// Plan and workout links carry exercise rows: [ex, sets, rmin, rmax, kg, rest, optional, custom exercise def | null, (workout:) had a plan target]
+function fitRow(exId, sets, rmin, rmax, kg, rest, optional, target) {
+  const x = exById(exId), r = [exId, sets, rmin, rmax, kg, rest, optional ? 1 : 0, x.builtin ? null : [x.name, x.group, x.equip, x.type, x.unit || null]];
+  if (target != null) r.push(target ? 1 : 0);
+  return r;
+}
 async function sharePlan(id) {
   const p = livePlans().find(x => x.id === id); if (!p) return;
-  const code = await encodeShare({ v: 1, t: 'plan', n: p.name, i: p.items.map(i => { const ex = exById(i.ex); return [i.ex, i.sets, i.rmin, i.rmax, i.kg, i.rest, i.optional ? 1 : 0, ex.builtin ? null : [ex.name, ex.group, ex.equip, ex.type, ex.unit || null]]; }) });
-  const url = location.origin + location.pathname + '#plan=' + code;
-  if (navigator.share) { try { await navigator.share({ title: 'Plan treningowy · ' + p.name, text: p.name + ': ' + p.items.map(i => exById(i.ex).name).slice(0, 4).join(', ') + (p.items.length > 4 ? '…' : ''), url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); flash('Skopiowano link do planu. Wyślij go komuś.'); }
-  catch (e) { window.prompt('Skopiuj link do planu:', url); }
+  const code = await encodeShare({ v: 1, t: 'plan', n: p.name, i: p.items.map(i => fitRow(i.ex, i.sets, i.rmin, i.rmax, i.kg, i.rest, i.optional)) });
+  showQR({ eyebrow: 'Udostępnij plan', heading: p.name || 'Plan', summary: p.items.length + ' ćw. · ' + groupsText(p.items.map(i => i.ex)), what: 'planu',
+    too: 'Ten plan ma za dużo ćwiczeń na kod QR. Udostępnij link.', help: 'Pokaż ten ekran drugiej osobie. W CalTracku: <b>Ćwicz → Plany → Skanuj plan</b>; zwykły aparat w telefonie też otworzy link.',
+    title: 'Plan treningowy · ' + p.name, text: p.name + ': ' + p.items.map(i => exById(i.ex).name).slice(0, 4).join(', ') + (p.items.length > 4 ? '…' : ''), url: appUrl('#plan=' + code),
+    data: (p.name || 'Plan') + '\n' + p.items.map(i => '• ' + planItemText(i)).join('\n') });
+}
+// Sharing the workout in progress: whoever scans it ("Skanuj, żeby dołączyć") starts the same exercises with the same number of working sets.
+async function shareWorkout() {
+  const w = curWorkout(); if (!w || w.endedAt) return;
+  if (!w.items.length) { flash('Najpierw dodaj ćwiczenia.'); return; }
+  const work = it => it.sets.filter(s => s.type !== 'w').length || 1;
+  const code = await encodeShare({ v: 1, t: 'wk', n: w.name, i: w.items.map(it => fitRow(it.ex, work(it), it.target ? it.target.rmin : null, it.target ? it.target.rmax : null, null, it.rest, it.optional, !!it.target)) });
+  const names = w.items.map(it => exById(it.ex).name);
+  showQR({ eyebrow: 'Udostępnij trening', heading: w.name || 'Trening', summary: w.items.length + ' ćw. · ' + groupsText(w.items.map(it => it.ex)), what: 'treningu',
+    too: 'Ten trening ma za dużo ćwiczeń na kod QR. Udostępnij link.', help: 'Pokaż ten ekran osobie, z którą ćwiczysz. W CalTracku: <b>Ćwicz → Trening → Skanuj, żeby dołączyć</b>; zwykły aparat w telefonie też otworzy link.',
+    title: 'Trening · ' + w.name, text: w.name + ': ' + names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : ''), url: appUrl('#join=' + code),
+    data: (w.name || 'Trening') + '\n' + w.items.map(it => '• ' + exById(it.ex).name + (exById(it.ex).type === 'c' ? '' : ': ' + plSerie(work(it)) + (it.target && repsText(it.target.rmin, it.target.rmax) ? ' × ' + repsText(it.target.rmin, it.target.rmax) : ''))).join('\n') });
+}
+// kind: 'plan' | 'wk' -> { name, items: [{ ex, def, sets, rmin, rmax, kg, rest, optional, target }] }
+async function decodeFitCode(code, kind) {
+  const bytes = unb64u(code.slice(1));
+  const text = code[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes);
+  const o = JSON.parse(text);
+  if (!o || o.v !== 1 || o.t !== kind || !Array.isArray(o.i)) throw new Error('format');
+  const items = o.i.slice(0, 60).filter(r => Array.isArray(r) && typeof r[0] === 'string').map(r => {
+    const def = Array.isArray(r[7]) ? normExercise({ id: r[0], name: String(r[7][0] || '').slice(0, 100), group: r[7][1], equip: r[7][2], type: r[7][3], unit: r[7][4] }) : null;
+    return { ex: r[0].slice(0, 80), def, sets: normTarget({ sets: r[1] }).sets, rmin: numOrNull(r[2]), rmax: numOrNull(r[3]), kg: numOrNull(r[4]), rest: numOrNull(r[5]), optional: !!r[6], target: r[8] == null || !!r[8] };
+  }).filter(i => i.def || EX_BUILTIN_MAP.has(i.ex));
+  if (!items.length) throw new Error('empty');
+  return { name: String(o.n || (kind === 'plan' ? 'Plan' : 'Trening')).slice(0, 80), items };
+}
+// A custom exercise from a link: reuse one with the same name, else create it. Returns the exercise id to use.
+function linkExercise(it, now) {
+  if (!it.def) return it.ex;
+  const same = exList().find(x => fold(x.name) === fold(it.def.name));
+  if (same) return same.id;
+  const id = 'x:' + uuid(); state.exercises.push(normExercise({ ...it.def, id, createdAt: now, updatedAt: now }));
+  return id;
+}
+// A shared link / QR code: meal, plan or workout. direct: a workout scanned with "Skanuj, żeby dołączyć" starts at once;
+// opened as a link it shows the exercises first.
+async function openLinkCode(kind, code, direct) {
+  if (kind === 'share') { openShareCode(code); return; }
+  if (kind === 'plan') { openPlanCode(code); return; }
+  let d; try { d = await decodeFitCode(code, 'wk'); } catch (e) { flash('Nieprawidłowy lub uszkodzony link do treningu.'); return; }
+  if (direct) { joinWorkout(d); return; }
+  ui.joinPending = d; ui.mode = 'fit'; ui.view = 'workout'; ui.wkId = null; render();
+  openPlanView({ eyebrow: 'Udostępniony trening · ' + d.items.length + ' ćw.', title: d.name, items: d.items,
+    actions: '<button type="button" class="btn" data-action="dlg-close">Anuluj</button><button type="button" class="btn primary" data-action="pv-join">Dołącz</button>' });
+}
+function joinWorkout(d) {
+  if (activeWorkout()) { startWorkout({}); return; }   // refuses with "Najpierw zakończ trwający trening."
+  const now = Date.now();
+  const items = d.items.map(it => { const n = newItem(linkExercise(it, now), { sets: it.sets, rmin: it.rmin, rmax: it.rmax, kg: null, optional: it.optional }, it.rest); if (!it.target) n.target = null; return n; });
+  if (startWorkout({ name: d.name, items })) flash('Dołączono do treningu „' + d.name + '”.');
+}
+function scannedFit(code) {
+  const link = /[#&](share|plan|join)=([A-Za-z0-9_-]+)/.exec(String(code));
+  closeDialog($('dlg-fscan'));
+  if (link) openLinkCode(link[1], link[2], true);
+}
+function openFitScan(what) {
+  $('fs-eyebrow').textContent = what === 'plan' ? 'Udostępniony plan' : 'Wspólny trening';
+  $('fs-title').textContent = what === 'plan' ? 'Skanuj plan' : 'Skanuj, żeby dołączyć';
+  openDialog($('dlg-fscan'));
+  Scanner.open('fit');
 }
 async function openPlanCode(code) {
   try {
-    const bytes = unb64u(code.slice(1));
-    const text = code[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes);
-    const o = JSON.parse(text);
-    if (!o || o.v !== 1 || o.t !== 'plan' || !Array.isArray(o.i)) throw new Error('format');
-    const items = o.i.slice(0, 60).filter(r => Array.isArray(r) && typeof r[0] === 'string').map(r => {
-      const def = Array.isArray(r[7]) ? normExercise({ id: r[0], name: String(r[7][0] || '').slice(0, 100), group: r[7][1], equip: r[7][2], type: r[7][3], unit: r[7][4] }) : null;
-      return { ex: r[0].slice(0, 80), def, sets: normTarget({ sets: r[1] }).sets, rmin: numOrNull(r[2]), rmax: numOrNull(r[3]), kg: numOrNull(r[4]), rest: numOrNull(r[5]), optional: !!r[6] };
-    }).filter(i => i.def || EX_BUILTIN_MAP.has(i.ex));
-    if (!items.length) throw new Error('empty');
-    ui.planImport = { name: String(o.n || 'Plan').slice(0, 80), items };
+    const d = await decodeFitCode(code, 'plan');
+    ui.planImport = d;
     ui.mode = 'fit'; ui.view = 'plans'; render();
     renderPlanImport(); openDialog($('dlg-planimp'));
   } catch (e) { flash('Nieprawidłowy lub uszkodzony link do planu.'); }
@@ -5075,12 +5255,7 @@ function savePlanImport(ev) {
   const pi = ui.planImport; if (!pi) return;
   const now = Date.now(), items = [];
   for (const it of pi.items) {
-    let ex = it.ex;
-    if (it.def) {   // custom exercise: reuse one with the same name, else create it
-      const same = exList().find(x => fold(x.name) === fold(it.def.name));
-      if (same) ex = same.id;
-      else { ex = 'x:' + uuid(); state.exercises.push(normExercise({ ...it.def, id: ex, createdAt: now, updatedAt: now })); }
-    }
+    const ex = linkExercise(it, now);
     items.push(normPlanItem({ ...it, ex, sets: Math.round(num(it.sets, 3)) || 1 }));
   }
   state.plans.push(normPlan({ id: uuid(), name: $('pi-name').value.trim() || pi.name, items, createdAt: now, updatedAt: now }));
@@ -5239,6 +5414,9 @@ function fitAction(a, t) {
       render(); scrollTop(); return true;
     }
     case 'wk-empty': startWorkout({}); return true;
+    case 'it-col': { const c = ui.wxCol = ui.wxCol || new Set(), id = t.dataset.item; if (c.has(id)) c.delete(id); else c.add(id); render(); return true; }
+    case 'wk-live': for (const d of document.querySelectorAll('dialog[open]')) closeDialog(d);
+      ui.mode = 'fit'; prefSet('mode', 'fit'); ui.view = 'workout'; prefSet('view:fit', 'workout'); ui.wkId = null; ui.wkSummary = null; render(); scrollTop(); return true;
     case 'wk-add-ex': openPicker('workout'); return true;
     case 'plan-start': startPlan(t.dataset.plan); return true;
     case 'xp-filter': { const k = t.dataset.k; ui.xp[k] = ui.xp[k] === t.dataset.v ? '' : t.dataset.v; if (k === 'group' && ui.xp.equip && !exList().some(x => x.group === ui.xp.group && x.equip === ui.xp.equip) && ui.xp.group) ui.xp.equip = ''; renderPicker(); return true; }
@@ -5292,6 +5470,15 @@ function fitAction(a, t) {
     case 'plan-edit': { const p = livePlans().find(x => x.id === t.dataset.plan); if (p) openPlanEditor(p); return true; }
     case 'plan-dup': { const p = livePlans().find(x => x.id === t.dataset.plan); if (p) { const now = Date.now(); state.plans.push(normPlan({ ...JSON.parse(JSON.stringify(p)), id: uuid(), name: p.name + ' (kopia)', createdAt: now, updatedAt: now })); commit(); flash('Utworzono kopię planu.'); } return true; }
     case 'plan-share': sharePlan(t.dataset.plan); return true;
+    case 'plan-view': viewPlan(t.dataset.plan); return true;
+    case 'lw-view': viewLastWeek(t.dataset.id); return true;
+    case 'pv-open': closeDialog($('dlg-pview')); ui.wkId = t.dataset.id; ui.wkSummary = null; ui.view = 'workout'; render(); scrollTop(); return true;
+    case 'pv-repeat': closeDialog($('dlg-pview')); return fitAction('wk-repeat', t);
+    case 'pv-start': closeDialog($('dlg-pview')); startPlan(t.dataset.plan); return true;
+    case 'pv-share': closeDialog($('dlg-pview')); sharePlan(t.dataset.plan); return true;
+    case 'pv-join': { const d = ui.joinPending; ui.joinPending = null; closeDialog($('dlg-pview')); if (d) joinWorkout(d); return true; }
+    case 'fit-scan': openFitScan(t.dataset.for); return true;
+    case 'wk-share': shareWorkout(); return true;
     case 'plan-apply': applyWorkoutToPlan(false); return true;
     case 'plan-fork': applyWorkoutToPlan(true); return true;
     case 'plan-keep': if (ui.wkSummary) ui.wkSummary.diff = null; render(); return true;
@@ -5333,6 +5520,7 @@ $('cex-form').addEventListener('submit', saveCex);
 $('pi-form').addEventListener('submit', savePlanImport);
 $('dlg-expick').addEventListener('close', () => { if (ui.xp && !$('dlg-cex').open) ui.xp = null; });
 setInterval(() => {   // live workout clock
+  renderLive();
   const el = $('wk-elapsed'), w = ui.view === 'workout' && !ui.wkId ? activeWorkout() : null;
   if (!el || !w) return;
   el.textContent = clockText(Date.now() - w.startedAt);
