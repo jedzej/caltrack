@@ -36,7 +36,7 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 
 | Ścieżka | Co to jest |
 |---|---|
-| `scripts/fetch_off.py` | pobiera i filtruje dane z Open Food Facts → `data/products_pl.json` |
+| `scripts/fetch_open_food_facts_db.py` | pobiera i filtruje dane z Open Food Facts → `data/products_pl.json` (`--refresh`: pobiera najnowszy eksport, nawet gdy jest zapisany) |
 | `scripts/fitatu_export.py` | pobiera dziennik i wagę prosto z Fitatu (biblioteka `fitatu-api`, bez Premium) → plik do importu w CalTracku |
 | `scripts/fitatu_to_caltrack.py` | to samo z plików CSV wyeksportowanych z Fitatu (+ opcjonalnie JSON z wagami) |
 | `scripts/hevy_to_caltrack.py` | treningi z eksportu CSV z Hevy → plik do importu w CalTracku (treningi + własne ćwiczenia) |
@@ -54,9 +54,10 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 Wymagany tylko Python 3 (biblioteka standardowa).
 
 ```bash
-python3 -I scripts/fetch_off.py      # pobiera eksport OFF (~1,5 GB, raz), filtruje polskie produkty
-python3 build.py                     # buduje dist/caltrack.html i dist/caltrack-artifact.html
-node tests/merge.test.mjs            # testy (Node 18+)
+python3 -I scripts/fetch_open_food_facts_db.py             # pobiera eksport OFF (~1,5 GB, raz), filtruje polskie produkty
+python3 -I scripts/fetch_open_food_facts_db.py --refresh   # to samo z najnowszym eksportem (aktualizacja bazy)
+python3 build.py                                           # buduje dist/caltrack.html i dist/caltrack-artifact.html
+node tests/merge.test.mjs                                  # testy (Node 18+)
 ```
 
 `build.py` bez `data/products_pl.json` użyje `data/sample.json` i wypisze ostrzeżenie. Wypisuje też rozmiary plików

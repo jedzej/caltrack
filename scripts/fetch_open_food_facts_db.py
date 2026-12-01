@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Fetch Polish products from Open Food Facts and build data/products_pl.json.
 
-Standard library only. Run:  python3 -I scripts/fetch_off.py [--api] [--no-fetch]
+Standard library only. Run:  python3 -I scripts/fetch_open_food_facts_db.py [--refresh] [--api] [--no-fetch]
+
+  --refresh   download the latest data even if a cached copy exists in data/raw/ (the cached
+              export stays in place until the new download is complete)
+  --api       use the search API instead of the CSV export (slow; see below)
+  --no-fetch  only rebuild data/products_pl.json from what is already in data/raw/
 
 Default source: the official full CSV export (~1.5 GB gzip, refreshed daily),
 downloaded once to data/raw/off_products.csv.gz and streamed (gzip + csv), keeping
@@ -10,7 +15,7 @@ search API silently caps page_size at 100 (=> ~400 pages for ~40k Polish product
 >45 min at the polite 10 req/min) and deep pages are frequently refused to anonymous
 users with HTTP 503 "Page temporarily unavailable".  --api keeps that path as a
 fallback (page_size=100, raw pages cached to data/raw/page_N.json).
-All files in data/raw/ are gitignored; reruns reuse them (delete to refresh).
+All files in data/raw/ are gitignored; reruns reuse them (--refresh downloads them again).
 Data: Open Food Facts, licensed ODbL.
 """
 import csv, gzip, html, json, os, re, sys, time, random, urllib.request, urllib.error
@@ -59,10 +64,10 @@ NUTR = ["energy-kcal_100g", "energy-kj_100g", "proteins_100g", "fat_100g",
         "carbohydrates_100g", "fiber_100g", "alcohol_100g"]
 
 
-def download_csv():
+def download_csv(refresh=False):
     os.makedirs(RAW, exist_ok=True)
-    if os.path.exists(CSV_PATH):
-        log("using cached " + CSV_PATH)
+    if os.path.exists(CSV_PATH) and not refresh:
+        log("using cached " + CSV_PATH + " (--refresh to download the latest export)")
         return
     tmp = CSV_PATH + ".part"
     for attempt in range(1, 6):
@@ -113,12 +118,12 @@ def read_csv():
     return products, len(products)
 
 
-def fetch_pages(no_fetch=False):
+def fetch_pages(no_fetch=False, refresh=False):
     os.makedirs(RAW, exist_ok=True)
     page, total_pages, products = 1, None, []
     while True:
         path = os.path.join(RAW, "page_%d.json" % page)
-        if os.path.exists(path):
+        if os.path.exists(path) and not refresh:
             with open(path, encoding="utf-8") as f:
                 d = json.load(f)
         elif no_fetch:
@@ -223,12 +228,14 @@ def process(products):
 
 
 def main():
-    no_fetch = "--no-fetch" in sys.argv
+    no_fetch, refresh = "--no-fetch" in sys.argv, "--refresh" in sys.argv
+    if no_fetch and refresh:
+        sys.exit("--refresh and --no-fetch exclude each other")
     if "--api" in sys.argv:
-        products, api_count = fetch_pages(no_fetch)
+        products, api_count = fetch_pages(no_fetch, refresh)
     else:
         if not no_fetch:
-            download_csv()
+            download_csv(refresh)
         products, api_count = read_csv()
     rows, st = process(products)
     out = {
