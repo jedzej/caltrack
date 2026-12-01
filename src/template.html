@@ -90,7 +90,7 @@ a { color: var(--accent); }
 /* Header */
 .top {
   flex: none; position: relative; z-index: 20;
-  background: var(--paper); border-bottom: 2px solid var(--ink);
+  background: var(--paper); border-bottom: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);   /* toned down, like the line under the meal names */
 }
 .standalone .top { padding-top: env(safe-area-inset-top, 0px); }
 .top .wrap { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding-block: 10px; min-width: 0; }
