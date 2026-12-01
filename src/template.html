@@ -3021,8 +3021,7 @@ function renderDiary() {
         '<button type="button" class="ico" data-action="share-meal" data-meal="' + m + '" title="Udostępnij" aria-label="Udostępnij ' + MEAL_LABELS[m] + '">' + ICONS.share + '</button>' +
         '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</span></div></div>';
   }
-  if (list.length) mh += '<div class="day-del"><button type="button" class="btn sm" data-action="plan-next">' + ICONS.to + ' ' + (k === todayKey() ? 'Zaplanuj jutro jak dziś' : 'Zaplanuj ' + dayTitle(addDays(k, 1)).toLowerCase() + ' jak ten dzień') + '</button>' +
-    '<button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
+  if (list.length) mh += '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
   $('dlegend').hidden = blind();
   $('day-meals').innerHTML = mh;
 }
@@ -5952,14 +5951,6 @@ document.addEventListener('click', (ev) => {
       const g = Math.round(entryGrams() * 10) / 10, u = entryUnitObj();
       if (g > 0 && g <= 10000) { e.grams = g; if (u.g === 1) delete e.portion; else e.portion = normPortion({ n: num($('entry-grams').value, 0), one: u.one, few: u.few, many: u.many, g: u.g }); }
       delete e.planned; e.updatedAt = Date.now(); ui.editing = null; closeDialog($('dlg-entry')); commit();
-      break;
-    }
-    case 'plan-next': {
-      const src = liveEntries(state, ui.date), to = addDays(ui.date, 1);
-      if (!src.length) break;
-      const ids = copyEntries(src, to, null, true);
-      commit();
-      flash('Zaplanowano ' + ids.length + ' poz. na ' + dayTitle(to).toLowerCase() + '. Odhaczysz je, gdy zjesz.', ids, true);
       break;
     }
     case 'fav-toggle': if (ui.product) { const on = toggleFav(ui.product); renderFavBtn(); flash(on ? 'Dodano do ulubionych.' : 'Usunięto z ulubionych.'); } break;
