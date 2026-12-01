@@ -3638,6 +3638,16 @@ function renderSettings() {
 /* ---------- Entry dialog ---------- */
 function openDialog(d) { try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
 function closeDialog(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+// Closing a dialog gives focus back to whatever had it (e.g. the tapped day bar), and iOS Safari then draws the focus ring
+// around it. After touch / mouse use drop that restored focus; keyboard users keep it.
+let lastPointer = false;
+document.addEventListener('pointerdown', () => { lastPointer = true; }, { capture: true, passive: true });
+document.addEventListener('keydown', () => { lastPointer = false; }, true);
+document.addEventListener('close', ev => {
+  if (!lastPointer || !(ev.target instanceof HTMLDialogElement)) return;
+  setTimeout(() => { const a = document.activeElement; if (a && a !== document.body && !a.closest('dialog[open]') && !a.matches('input, textarea, select')) a.blur(); }, 0);
+}, true);
+$('day-bar').addEventListener('click', () => { if (lastPointer) $('day-bar').blur(); });
 
 function openEntryDialog(product, entry, opts) {
   ui.entryBack = null;
