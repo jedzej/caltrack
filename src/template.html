@@ -45,6 +45,7 @@
   --font-body: "IBM Plex Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --nav-h: 64px;
   --needs: #8a4fd6;
+  --nogoal: #d1a514;   /* days without a goal (charts, calendars) */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -52,7 +53,7 @@
     --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
     --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
     --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
-    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
     --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -61,7 +62,7 @@
   --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
   --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
   --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
-    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
   --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   color-scheme: dark;
 }
@@ -303,7 +304,7 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .cal-grid button.today { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .cal-grid button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
 .cal-grid button i { position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--muted); }
-.cal-grid button i.ok { background: var(--ok); } .cal-grid button i.under { background: var(--under); } .cal-grid button i.over { background: var(--over); }
+.cal-grid button i.ok { background: var(--ok); } .cal-grid button i.under { background: var(--under); } .cal-grid button i.over { background: var(--over); } .cal-grid button i.nogoal { background: var(--nogoal); }
 #view-diary { touch-action: pan-y; overflow-x: clip; }
 .datenav .label button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 2px 6px; min-height: 28px; }
 
@@ -594,11 +595,12 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-wrap .b.ok { fill: var(--ok); }
 .chart-wrap .b.under { fill: var(--under); }
 .chart-wrap .b.over { fill: var(--over); }
+.chart-wrap .b.nogoal { fill: var(--nogoal); }
 .chart-wrap .b.today { stroke: var(--ink); stroke-width: 1.5; }
 .chart-wrap svg[data-tip] { touch-action: pan-y; cursor: crosshair; }
 .chart-tip { position: absolute; top: 4px; z-index: 3; pointer-events: none; background: var(--ink); color: var(--paper); padding: 4px 8px; border-radius: 4px; font-size: 12px; line-height: 1.3; white-space: nowrap; display: grid; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
-.chart-tip span.ok::before, .chart-tip span.under::before, .chart-tip span.over::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
-.chart-tip span.ok::before { background: var(--ok); } .chart-tip span.under::before { background: var(--under); } .chart-tip span.over::before { background: var(--over); }
+.chart-tip span.ok::before, .chart-tip span.under::before, .chart-tip span.over::before, .chart-tip span.nogoal::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.chart-tip span.ok::before { background: var(--ok); } .chart-tip span.under::before { background: var(--under); } .chart-tip span.over::before { background: var(--over); } .chart-tip span.nogoal::before { background: var(--nogoal); }
 .chart-tip.pinned { pointer-events: auto; }
 .chart-tip .tip-go { all: unset; cursor: pointer; margin-top: 5px; padding: 5px 10px; border-radius: 3px; background: var(--paper); color: var(--ink); font-weight: 700; font-size: 12.5px; text-align: center; }
 .chart-tip .tip-go:hover { background: var(--accent); color: #0d1110; }
@@ -3218,7 +3220,7 @@ function barChart(days, key, g, unit, W, H, aria, needs, needsUnc, compact) {
   const step = niceStep(compact ? maxV * 2.2 : maxV), top = Math.ceil(maxV / step) * step;   // compact: 2–3 grid lines
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   const bw = (W - padL - padR) / days.length;
-  const tips = days.map((d, i) => { const gi = goalOf(g, i); return [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t[key]) + ' ' + unit + (gi > 0 ? ' · ' + fmt(d.t[key] / gi * 100) + '% celu ' + fmt(gi) : ' · bez celu') + (needs && needs[i] ? ' · spalanie ≈' + fmt(needs[i]) + (needsUnc && needsUnc[i] ? ' (niepewne)' : '') : ''), goalStatus(d.t[key], gi), d.k]; });
+  const tips = days.map((d, i) => { const gi = goalOf(g, i); return [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), d.n === 0 ? 'brak wpisów' : fmt(d.t[key]) + ' ' + unit + (gi > 0 ? ' · ' + fmt(d.t[key] / gi * 100) + '% celu ' + fmt(gi) : ' · bez celu') + (needs && needs[i] ? ' · spalanie ≈' + fmt(needs[i]) + (needsUnc && needsUnc[i] ? ' (niepewne)' : '') : ''), goalStatus(d.t[key], gi) || (d.n ? 'nogoal' : ''), d.k]; });
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-sync="hist" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
   for (let v = 0; v <= top; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
   svg += '</g><g class="axis">';
@@ -3229,7 +3231,7 @@ function barChart(days, key, g, unit, W, H, aria, needs, needsUnc, compact) {
   days.forEach((d, i) => {
     const v = d.t[key];
     if (v <= 0) return;
-    const cls = 'b ' + goalStatus(v, goalOf(g, i)) + (d.k === end ? ' today' : '');
+    const cls = 'b ' + (goalStatus(v, goalOf(g, i)) || 'nogoal') + (d.k === end ? ' today' : '');
     svg += '<rect class="' + cls + '" x="' + (padL + bw * i + 2).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + Math.max(1, bw - 4).toFixed(1) + '" height="' + Math.max(1, y(0) - y(v)).toFixed(1) + '"><title>' + d.k + ': ' + fmt(v) + ' ' + unit + '</title></rect>';
   });
   svg += goalLineSVG(g, days.length, padL, bw, y);
@@ -3306,7 +3308,7 @@ function heatmapHTML(key, W, sel, offset) {   // offset: weeks back from the cur
   const ok = d => d.n > 0 && !d.partial;
   const mix = (c, p) => 'color-mix(in srgb, var(--' + c + ') ' + Math.round(p) + '%, var(--soft))';
   // strength of under / over: 45% just past the tolerance, full at 50% away from the goal
-  const fillOf = (v, gk) => { const st = goalStatus(v, gk); if (!st) return 'var(--hair)'; if (st === 'ok') return mix('ok', 85);
+  const fillOf = (v, gk) => { const st = goalStatus(v, gk); if (!st) return mix('nogoal', 85); if (st === 'ok') return mix('ok', 85);
     const dist = Math.abs(v / gk - 1); return mix(st, 45 + Math.min(1, dist / 0.5) * 55); };
   const sum = [0, 0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0, 0];
   let svg = '<svg class="heat" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kalendarz: ' + esc(unit) + ' na tle celu, ' + HEAT_WEEKS + ' tygodni">';
@@ -3336,7 +3338,7 @@ function heatmapHTML(key, W, sel, offset) {   // offset: weeks back from the cur
     '<button type="button" class="lnk" data-action="goto-day" data-date="' + sd.k + '">Zobacz dzień</button></div>' : '<div class="muted small">Dotknij dnia, żeby zobaczyć wartość.</div>';
   const sw = c => '<i style="background:' + c + '"></i>';
   const legend = '<div class="heat-leg">' + (tolPref() === 'below' ? '' : '<span>' + sw(mix('under', 45)) + sw(mix('under', 100)) + 'poniżej</span>') + '<span>' + sw(mix('ok', 85)) + 'w zakresie (' + tolLabel() + ')</span>' +
-    '<span>' + sw(mix('over', 45)) + sw(mix('over', 100)) + 'powyżej</span>' + (days.some(d => d.n && !(d.goal && d.goal[key] > 0)) ? '<span>' + sw('var(--hair)') + 'bez celu</span>' : '') +
+    '<span>' + sw(mix('over', 45)) + sw(mix('over', 100)) + 'powyżej</span>' + (days.some(d => d.n && !(d.goal && d.goal[key] > 0)) ? '<span>' + sw(mix('nogoal', 85)) + 'bez celu</span>' : '') +
     '<span class="muted">mocniejszy = dalej od celu · puste = brak wpisów</span></div>';
   return nav + '<div class="chart-wrap heat-wrap">' + svg + '</div>' + legend + info;
 }
@@ -3477,7 +3479,7 @@ function renderCal() {
   for (let i = 0; i < 42; i++, k = addDays(k, 1)) {
     const d = parseKey(k), list = liveEntries(state, k), out = d.getMonth() !== m;
     if (i >= 35 && out) break;
-    const st = list.length ? (blind() ? '' : goalStatus(sumEntries(list).kcal, (goalAt(state, k, gl) || {}).kcal)) : null;
+    const st = list.length ? (blind() ? '' : goalStatus(sumEntries(list).kcal, (goalAt(state, k, gl) || {}).kcal) || 'nogoal') : null;
     h += '<button type="button" data-action="cal-day" data-date="' + k + '" class="' + (out ? 'out' : '') + (k === today ? ' today' : '') + '" aria-pressed="' + (k === ui.date) + '" aria-label="' + esc(longDate(k)) + (list.length ? ', ' + list.length + ' ' + plWpis(list.length) : '') + '">' +
       d.getDate() + (st !== null ? '<i class="' + st + '"></i>' : '') + '</button>';
   }
