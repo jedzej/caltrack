@@ -328,14 +328,15 @@ test('needsFor: 14-day intake, 14-day weight averages two windows apart, a new v
   assert.equal(Math.round(needsFor(days2, weights, '2026-11-30').tdee), Math.round(2500 - 3 * 700 / 14 + 385));
   // no weigh-ins in the earlier window: trend through the last 4 weeks (two points are enough), flagged as low data
   const few = needsFor(days, [{ date: '2026-11-23', kg: 82.4 }, { date: '2026-11-30', kg: 82.0 }], '2026-11-30');
-  assert.equal(few.method, 'trend'); assert.ok(Math.abs(few.dKg + 0.4) < 1e-9); assert.equal(Math.round(few.tdee), 2940); assert.ok(few.low.length >= 2);
+  // two weigh-ins 0.4 kg apart are within day-to-day noise: the measured trend counts only a little
+  assert.equal(few.method, 'trend'); assert.ok(Math.abs(few.measured + 0.4) < 1e-9); assert.ok(few.dKg < 0 && few.dKg > -0.1); assert.ok(few.tdee > 2500 && few.tdee < 2620); assert.ok(few.low.length >= 2);
   assert.ok(needsFor(days, [{ date: '2026-11-10', kg: 83 }], '2026-11-30').err);   // nothing in the last 14 days
   assert.ok(needsFor(days, [{ date: '2026-11-30', kg: 83 }], '2026-11-30').err);   // one point, no earlier window
   assert.ok(needsFor(days.map(d => ({ ...d, n: 0 })), weights, '2026-11-30').err);   // no meals
   const swing = needsFor(days, [{ date: '2026-11-29', kg: 85 }, { date: '2026-11-30', kg: 82 }], '2026-11-30');
   assert.equal(swing.dKg, -1.5); assert.ok(swing.low.some(x => x.includes('ograniczona')));
 });
-test('autoGoal: this week\'s weigh-in decides cut / keep / bulk; macros from the chosen nutrient', () => {
+test('autoGoal: the latest weigh-in (last 7 days) decides cut / keep / bulk; macros from the chosen nutrient', () => {
   const today = '2026-11-30';
   const days = []; for (let k = '2026-11-01'; k < today; k = addDays(k, 1)) days.push({ k, kcal: 2500, n: 1 });
   const weights = []; let i = 0; for (let k = '2026-10-15'; k <= today; k = addDays(k, 1), i++) weights.push({ date: k, kg: Math.round((90 - 0.05 * i) * 100) / 100 });
@@ -344,7 +345,9 @@ test('autoGoal: this week\'s weigh-in decides cut / keep / bulk; macros from the
   const r = autoGoal(wg, days, weights, today), tdee = Math.round(needsFor(days, weights, today).tdee);
   assert.equal(r.meta.tdee, tdee); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.kg, kgNow);
   assert.equal(r.kcal, Math.round((tdee - 550) / 10) * 10); assert.equal(r.p, 160); assert.equal(r.f, 70); assert.equal(r.c, Math.round((r.kcal - 640 - 630) / 4));
-  const noWeighIn = autoGoal(wg, days, weights.filter(w => w.date < '2026-11-30'), today);
+  assert.equal(r.meta.wDate, today);   // the weigh-in the goal was worked out from
+  assert.ok(!autoGoal(wg, days, weights.filter(w => w.date < '2026-11-30'), today).err);   // yesterday's weigh-in is recent enough
+  const noWeighIn = autoGoal(wg, days, weights.filter(w => w.date <= '2026-11-23'), today);   // none in the last 7 days
   assert.ok(noWeighIn.err); assert.equal(noWeighIn.needWeight, true);
   assert.equal(normWGoal({ rate: 0.33 }).rate, 0.3); assert.equal(normWGoal({ rate: '0,7' }).rate, 0.7); assert.equal(normWGoal({ rate: 3 }).rate, 1.5); assert.equal(normWGoal({}).rate, 0.5);
   const keep = autoGoal({ ...wg, min: 87, max: 89 }, days, weights, today);
@@ -379,6 +382,25 @@ test('cardio: durations, distances and pace in each activity\'s units', () => {
   assert.deepEqual(workoutRecords(w1, w1.workouts[1], fx), [{ ex: 'e:stepper', kind: 'fl', value: 40 }]);
   assert.ok(workoutsCSV(w1, () => 'Stepper').includes(';600;;40'));
   assert.ok(!('fl' in normalizeState({ schema: 1, entries: [], workouts: [{ id: 'c', date: '2026-11-03', items: [{ ex: 'e:bieg', sets: [{ sec: 1, km: 1 }] }] }] }).workouts[0].items[0].sets[0]));
+});
+test('autoGoal: no kcal goal while the needs are uncertain (first 14 days of tracking)', () => {
+  const today = '2026-12-02', wg = normWGoal({ on: true, min: 80, max: 85, rate: 0.5, mode: 'c', p: 160, f: 80 });
+  const days = []; for (let k = addDays(today, -63); k <= today; k = addDays(k, 1)) days.push(k >= '2026-12-01' ? { k, kcal: 2800, n: 5, e: 5 } : { k, kcal: 0, n: 0, e: 0 });
+  const r = autoGoal(wg, days, [{ date: '2026-12-01', kg: 89.8 }, { date: today, kg: 90.3 }], today);
+  assert.ok(r.err); assert.ok(r.uncertain); assert.equal(r.kcal, undefined);
+});
+test('needsFor: a noisy short trend is damped by its uncertainty, a clear long one is not', () => {
+  const days = []; for (let k = '2026-11-01'; k <= '2026-11-30'; k = addDays(k, 1)) days.push({ k, kcal: 2800, n: 5 });
+  // stable weight, 8 noisy weigh-ins (±0.3 kg): the fitted slope (0.4 kg/week, about its own uncertainty) is mostly noise
+  const noisy = [89.8, 90.4, 89.7, 90.3, 90.0, 90.6, 89.9, 90.5].map((kg, i) => ({ date: addDays('2026-11-23', i), kg }));
+  const r = needsFor(days, noisy, '2026-11-30');
+  assert.equal(r.method, 'trend'); assert.ok(Math.abs(r.measured - 0.4) < 1e-9);
+  assert.ok(r.dKg > 0 && r.dKg < r.measured * 0.6);   // counts a good deal less
+  assert.ok(r.tdee > 2800 - 0.4 * 1100 + 150);   // undamped it would read ~2360 kcal
+  // a clear 0.5 kg/week loss over 4 weeks of daily weigh-ins (small scatter) is kept almost fully
+  const clear = []; for (let i = 0; i < 28; i++) clear.push({ date: addDays('2026-11-03', i), kg: Math.round((92 - i * 0.5 / 7 + (i % 3 - 1) * 0.2) * 10) / 10 });
+  const c = needsFor(days, clear, '2026-11-30');
+  assert.ok(c.dKg < -0.45 && c.dKg > -0.55);
 });
 test('needsSmart: start of tracking is uncertain, a cut holds the needs from before it for 14 days', () => {
   const K = '2026-11-30', span = (from, to, kcal) => { const o = []; for (let k = from; k <= to; k = addDays(k, 1)) o.push({ k, kcal, n: 3, e: 3 }); return o; };
