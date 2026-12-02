@@ -36,9 +36,9 @@ function renderMeasure() {
   const wCur = avgIn(curFrom, addDays(todayKey(), 1)), wPrev = avgIn(prevFrom, curFrom);
   const dm = d => { const x = parseKey(d); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
   let h = '<div class="wstats">' +
-    // the unit on the value's line; under the averages the days they cover (and the change against the 7 days before)
+    // the unit on the value's line; under the averages the days they cover
     '<div><span>' + esc(last.date === todayKey() ? 'Dziś' : last.date === addDays(todayKey(), -1) ? 'Wczoraj' : dm(last.date)) + '</span><b>' + fmtKg(last.kg) + '<i>kg</i></b></div>' +
-    '<div><span>Śr. 7 dni</span><b>' + (wCur ? fmtKg(wCur.v) + '<i>kg</i>' : '–') + '</b><small>' + dm(curFrom) + '–' + dm(todayKey()) + (wCur && wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') + '</small></div>' +
+    '<div><span>Śr. 7 dni</span><b>' + (wCur ? fmtKg(wCur.v) + '<i>kg</i>' : '–') + '</b><small>' + dm(curFrom) + '–' + dm(todayKey()) + '</small></div>' +
     '<div><span>Poprz. 7 dni</span><b>' + (wPrev ? fmtKg(wPrev.v) + '<i>kg</i>' : '–') + '</b><small>' + dm(prevFrom) + '–' + dm(addDays(curFrom, -1)) + '</small></div></div>';
   const wg = state.settings.wgoal;
   if (wg && wg.on && wg.min > 0) {   // weight goal status
@@ -101,7 +101,7 @@ function renderMeasure() {
     const fitW = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg })));
     // the legend shows / hides each series (remembered on this device)
     const hide = local.wHide || [], lg = (s, label) => '<button type="button" class="lg-' + s + '" data-action="wseries" data-s="' + s + '" aria-pressed="' + !hide.includes(s) + '" title="Pokaż / ukryj">' + label + '</button>';
-    h += '<div class="chart-wrap wchart' + hide.map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + lg('avg', 'śr. (pn–nd)') + (band ? lg('band', 'cel ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg') : '') + '</div></div>' +
+    h += '<div class="chart-wrap wchart' + hide.map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + lg('avg', 'śr. (pn–nd)') + (band ? lg('band', 'cel') : '') + '</div></div>' +
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + (fitW.slope < 0 ? 'down' : 'up') + '">' + fmtDiff(fitW.slope * 7) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
