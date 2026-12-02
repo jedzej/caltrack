@@ -12,8 +12,9 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .per100 b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .per100 span { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
 .per100 .cap { grid-column: 1 / -1; font-size: 10px; letter-spacing: .03em; text-align: right; margin-top: 1px; }
-.grams-row { display: grid; grid-template-columns: 110px auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
-.grams-input { font-family: var(--font-display); font-weight: 800; font-size: 20px !important; font-variant-numeric: tabular-nums; height: 44px; min-height: 44px !important; padding: 0 8px !important; border: 2px solid var(--ink) !important; width: 100%; }
+.grams-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
+.grams-input { font-family: var(--font-display); font-weight: 800; font-size: 20px !important; font-variant-numeric: tabular-nums; height: 44px; min-height: 44px !important; padding: 0 8px !important; border: 2px solid var(--ink) !important; }
+.grams-row .grams-input { width: calc(4ch + 20px); }   /* room for 4 digits ("1250", "0,25") */
 .unit { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
 /* the unit: as tall as the amount (44px), its own arrow (the native one sets its own height on iOS) */
 .unit-sel { width: auto !important; height: 44px; min-height: 44px !important; min-width: 56px; max-width: 170px; padding: 0 26px 0 10px !important; font-weight: 700; font-size: 16px; border: 2px solid var(--ink) !important; border-radius: 4px;
