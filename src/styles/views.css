@@ -13,10 +13,12 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .per100 span { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
 .per100 .cap { grid-column: 1 / -1; font-size: 10px; letter-spacing: .03em; text-align: right; margin-top: 1px; }
 .grams-row { display: grid; grid-template-columns: 110px auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
-.grams-input { font-family: var(--font-display); font-weight: 800; font-size: 24px !important; font-variant-numeric: tabular-nums; min-height: 44px !important; padding: 0 8px; border: 2px solid var(--ink) !important; width: 100%; }
+.grams-input { font-family: var(--font-display); font-weight: 800; font-size: 20px !important; font-variant-numeric: tabular-nums; height: 44px; min-height: 44px !important; padding: 0 8px !important; border: 2px solid var(--ink) !important; width: 100%; }
 .unit { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
-.unit-sel { width: auto !important; min-height: 48px !important; min-width: 64px; max-width: 170px; padding: 0 30px 0 14px !important; font-weight: 700; font-size: 16px; border: 2px solid var(--ink) !important; border-radius: 4px; }
-.unit-sel:disabled { opacity: 1; border-color: var(--hair) !important; color: var(--muted); background-image: none; -webkit-appearance: none; appearance: none; padding: 0 14px !important; }
+/* the unit: as tall as the amount (44px), its own arrow (the native one sets its own height on iOS) */
+.unit-sel { width: auto !important; height: 44px; min-height: 44px !important; min-width: 56px; max-width: 170px; padding: 0 26px 0 10px !important; font-weight: 700; font-size: 16px; border: 2px solid var(--ink) !important; border-radius: 4px;
+  -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888f94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; background-size: 11px 8px; }
+.unit-sel:disabled { opacity: 1; border-color: var(--hair) !important; color: var(--muted); background-image: none; -webkit-appearance: none; appearance: none; padding: 0 10px !important; }
 .dentry .dn small.pq, .pq { color: var(--accent); font-size: 11.5px; font-weight: 600; }
 .quick { display: flex; flex-wrap: wrap; gap: 5px; }
 .quick button { min-height: 32px; padding: 0 9px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 3px; cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
