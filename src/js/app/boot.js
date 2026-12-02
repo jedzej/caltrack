@@ -13,7 +13,8 @@ async function boot() {
     else state.settings.driveClientId = DEFAULT_CLIENT_ID;
     if (!state.deviceId) state.deviceId = uuid();
     const l = await Store.get('local');
-    if (l && typeof l === 'object') local = { fileId: l.fileId || null, connected: !!l.connected, lastSync: num(l.lastSync, 0) };
+    if (l && typeof l === 'object') local = { fileId: l.fileId || null, connected: !!l.connected, lastSync: num(l.lastSync, 0),
+      wHide: Array.isArray(l.wHide) ? l.wHide.filter(s => ['dot', 'roll', 'avg', 'band'].includes(s)) : [] };   // the weight chart's hidden series
   } catch (e) {
     console.error(e);
     if (e.readFailed) {   // don't overwrite data we merely failed to read: keep this session in memory only
