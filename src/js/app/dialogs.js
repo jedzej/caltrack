@@ -176,6 +176,7 @@ function mealOpen(k, m, items) {
   if (last > Math.max(ui.mealReset || 0, o ? o.at : 0)) return true;
   return o ? o.v : m === nowMeal();
 }
+const plPozycja = n => n === 1 ? 'pozycja' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'pozycje' : 'pozycji';
 function mealTwoLineHTML(m, items, sum, isNow, k) {
   const b = blind(), planned = items.filter(e => e.planned).length, open = !items.length || mealOpen(k, m, items);   // nothing to fold in an empty meal
   let ms = '';
@@ -184,7 +185,7 @@ function mealTwoLineHTML(m, items, sum, isNow, k) {
     else ms = '<span class="msum mgrid">' + macroLine(sum, fmt(sum.kcal)) + '</span>';
   }
   let h = '<div class="meal two' + (open ? '' : ' shut') + (items.length ? '' : ' bare') + (isNow ? ' now' : '') + '" data-meal="' + m + '"><div class="meal-head"><div class="mh-l"><h3>' + (items.length ? '<button type="button" class="mt" data-action="meal-toggle" data-meal="' + m + '" aria-expanded="' + open + '">' : '<span class="mt empty">') + '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + MEAL_LABELS[m] +
-    (isNow ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + (!open && items.length ? ' <span class="mcnt">' + items.length + '</span>' : '') + (items.length ? '</button>' : '</span>') + '</h3>' + ms + '</div><span class="mh-btns">' +
+    (isNow ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + (!open && items.length ? ' <span class="mcnt">' + items.length + ' ' + plPozycja(items.length) + '</span>' : '') + (items.length ? '</button>' : '</span>') + '</h3>' + ms + '</div><span class="mh-btns">' +
     (planned && k <= todayKey() ? '<button type="button" class="btn sm eaten-btn" data-action="meal-eaten" data-meal="' + m + '">✓ Zjedzone' + (planned > 1 ? ' (' + planned + ')' : '') + '</button>' : '') +
     '<button type="button" class="mh-ico add" data-action="add-to-meal" data-meal="' + m + '" title="Dodaj" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">' + ICONS.plus + '</button>' + mealMenuHTML(m, items.length) + '</span></div>';
   if (open) for (const e of items) {

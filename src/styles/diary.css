@@ -273,7 +273,8 @@
 .mgrid > span { text-align: right; }
 .dentry2 .l2, .meal.two .msum { font-size: 12.5px; color: var(--muted); }
 .dentry2 .l2 .mk { color: var(--ink); font-weight: 600; }
-.meal.two .mh-l { min-width: 0; display: grid; }
+.meal.two .mh-l { min-width: 0; display: grid; flex: 1 1 auto; position: relative; align-self: stretch; align-content: center; }   /* the whole row up to [⋮] folds the meal: */
+.meal.two button.mt::after { content: ''; position: absolute; inset: 0 -8px -3px 0; }   /* -8px: the gap before [⋮]; -3px: the head's bottom padding */   /* the name's button covers the name and the total */
 .meal.two .meal-head .msum { margin-top: 1px; font-weight: 400; }   /* the meal's total, under its name: light, not bold */
 .meal.two .meal-head .msum .mk { color: var(--ink); font-weight: 500; }
 .meal.two .meal-head .msum.plan .mk { font-style: italic; color: var(--muted); }
@@ -287,7 +288,7 @@
 .meal.two .mt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .meal.two .mt .chev { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; margin-left: -2px; transition: transform .15s; }
 .meal.two.shut .mt .chev { transform: rotate(-90deg); }
-.meal.two .mt .mcnt { font-family: var(--font-body, inherit); font-stretch: 100%; font-size: 12px; font-weight: 600; color: var(--muted); }
+.meal.two .mt .mcnt { font-family: var(--font-body, inherit); font-stretch: 100%; font-size: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--muted); }   /* "3 pozycje": the name's size, lighter */
 .meal.two.shut .meal-head { border-bottom-width: 0; }
 
 .entry .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
