@@ -36,9 +36,10 @@ function renderMeasure() {
   const wCur = avgIn(curFrom, addDays(todayKey(), 1)), wPrev = avgIn(prevFrom, curFrom);
   const dm = d => { const x = parseKey(d); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
   let h = '<div class="wstats">' +
-    '<div><span>' + esc(last.date === todayKey() ? 'Dziś' : last.date === addDays(todayKey(), -1) ? 'Wczoraj' : dm(last.date)) + '</span><b>' + fmtKg(last.kg) + '</b><small>kg</small></div>' +
-    '<div><span>Śr. 7 dni</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curFrom) + '–' + dm(todayKey())) + '</small></div>' +
-    '<div><span>Poprz. 7 dni</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg' : dm(prevFrom) + '–' + dm(addDays(curFrom, -1))) + '</small></div></div>';
+    // the unit on the value's line; under the averages the days they cover (and the change against the 7 days before)
+    '<div><span>' + esc(last.date === todayKey() ? 'Dziś' : last.date === addDays(todayKey(), -1) ? 'Wczoraj' : dm(last.date)) + '</span><b>' + fmtKg(last.kg) + '<i>kg</i></b></div>' +
+    '<div><span>Śr. 7 dni</span><b>' + (wCur ? fmtKg(wCur.v) + '<i>kg</i>' : '–') + '</b><small>' + dm(curFrom) + '–' + dm(todayKey()) + (wCur && wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') + '</small></div>' +
+    '<div><span>Poprz. 7 dni</span><b>' + (wPrev ? fmtKg(wPrev.v) + '<i>kg</i>' : '–') + '</b><small>' + dm(prevFrom) + '–' + dm(addDays(curFrom, -1)) + '</small></div></div>';
   const wg = state.settings.wgoal;
   if (wg && wg.on && wg.min > 0) {   // weight goal status
     const last = wCur ? wCur.v : list[list.length - 1].kg, auto =   // as the goal: the 7-day average
