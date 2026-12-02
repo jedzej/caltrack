@@ -1,7 +1,9 @@
 /* ---------- Month calendar (Dziennik date picker) ---------- */
 const MON_NOM = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 // "Anuluj" (or Esc) in the add sheet's day-and-meal modal: back to the day and meal it had when opened.
-function calWhenCancel() { const p = ui.calPick; if (p && p.orig && ui.multi) { p.obj.date = p.orig.date; p.obj.meal = p.orig.meal; if (p.obj === ui.multi.cp) p.obj.off = new Set(); renderMultiPickers(); } ui.calPick = null; }
+function calWhenCancel() { const p = ui.calPick;
+  if (p && p.orig && p.entry) { ui.entryDate = p.orig.date; ui.entryMeal = p.orig.meal; ui.calPick = null; renderEntryMeals(); return; }
+  if (p && p.orig && ui.multi) { p.obj.date = p.orig.date; p.obj.meal = p.orig.meal; if (p.obj === ui.multi.cp) p.obj.off = new Set(); renderMultiPickers(); } ui.calPick = null; }
 $('dlg-cal').addEventListener('cancel', () => { if (ui.calPick && ui.calPick.orig) calWhenCancel(); });
 function calMealMode(on) { $('cal-meal-box').hidden = $('cal-cancel-btn').hidden = !on; $('cal-close-btn').textContent = on ? 'Gotowe' : 'Zamknij'; $('cal-close-btn').classList.toggle('primary', on); $('cal-close-btn').classList.toggle('ghost', !on); }
 function renderCal() {

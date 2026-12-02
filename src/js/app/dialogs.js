@@ -16,8 +16,9 @@ function openEntryDialog(product, entry, opts) {
   ui.entryBack = null;
   ui.fromScan = !!(opts && opts.scan);
   ui.entryRecipe = !entry && !!(opts && opts.recipe);   // add to the recipe being edited instead of the diary
-  $('de-days').hidden = $('de-meals').hidden = ui.entryRecipe;
+  $('de-when').hidden = ui.entryRecipe;
   ui.product = product; ui.editing = entry || null;
+  $('de-when-l').textContent = entry ? 'Posiłek' : 'Dodaj do';
   $('de-eyebrow').hidden = !entry;
   ui.entryDate = entry ? entry.date : ui.date;
   $('de-title').firstChild ? $('de-title').firstChild.textContent = product.name + ' ' : null;
@@ -75,8 +76,9 @@ function recentGrams(p) {   // last 3 distinct amounts used for this product
   return out;
 }
 function renderEntryMeals() {
-  $('de-days').innerHTML = dayPickHTML(ui.entryDate, 'entry-day');
-  $('de-meals').innerHTML = mealPickHTML(ui.entryMeal, 'entry-meal', ui.entryDate);
+  $('de-when-txt').textContent = MEAL_LABELS[ui.entryMeal] + ' · ' + dayTitle(ui.entryDate).toLowerCase();
+  const p = ui.calPick;   // the day-and-meal modal is open over the dialog: its meals follow
+  if (p && p.entry && !$('cal-meal-box').hidden) $('cal-meals').innerHTML = mealPickHTML(ui.entryMeal, 'entry-meal', ui.entryDate);
   renderEntryLeft();
 }
 // Calories left on day k to reach its goal: { goal, eaten, left }, or null (no goal, blind mode). A future day counts its plan.

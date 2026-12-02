@@ -139,7 +139,11 @@ document.addEventListener('click', (ev) => {
     case 'copy-day': ui.copy.date = t.dataset.date; renderCopy(); break;
     case 'copy-meal': ui.copy.meal = t.dataset.meal; renderCopy(); break;
     case 'entry-meal': ui.entryMeal = t.dataset.meal; renderEntryMeals(); break;
-    case 'entry-day': ui.entryDate = t.dataset.date; renderEntryMeals(); break;
+    case 'entry-when': {   // the entry dialog's day and meal: the same calendar-with-meals modal as the add sheet's
+      ui.calPick = { sel: ui.entryDate, keep: true, entry: true, orig: { date: ui.entryDate, meal: ui.entryMeal }, set: k => { ui.entryDate = k; renderEntryMeals(); } };
+      $('cal-today-btn').textContent = 'Dziś'; calMealMode(true);
+      const d = parseKey(ui.entryDate); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); renderEntryMeals(); openDialog($('dlg-cal')); break;
+    }
     case 'weight-del': if (armed(t)) {   // every record of that day, or another one (e.g. from an import) would show up instead
       const w = (state.weights || []).find(x => x.id === t.dataset.id), now = Date.now();
       if (w) { for (const x of state.weights) if (x.date === w.date && !x.deleted) { x.deleted = true; x.updatedAt = now; } commit(); }
