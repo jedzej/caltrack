@@ -47,12 +47,13 @@ function renderLive() {
 
 // Bottom of the Diary: the day's balance, eaten minus the day's energy needs (needsFor); negative = deficit.
 // With a calorie goal, the planned balance (goal minus needs) follows it like a meter's goal: "−480/−500".
-const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v / 10) * 10));
+// Whole kcal, the same figures as the day summary's "Bilans dnia" (the sign from the rounded value: never "−0").
+const signed = v => { v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v)); };
 function balanceRow(k, r, eaten, goalKcal) {
   if (!r) return '';
   if (r.uncertain || !(r.tdee > 0)) return '<div class="db db-bal unk" title="Pierwsze 14 dni śledzenia (od ' + esc(dayTitle(r.uncertain).toLowerCase()) + '): za mało danych, żeby ocenić spalanie, więc bilans jest nieznany.">' +
     '<span class="db-h">Bilans</span><span class="db-t"><b>?</b></span><span class="db-s">nieznany</span></div>';
-  const burn = Math.round(r.tdee / 10) * 10, bal = eaten - burn, planned = goalKcal > 0 ? goalKcal - burn : null;
+  const burn = Math.round(r.tdee / 10) * 10, bal = Math.round(eaten - burn), planned = goalKcal > 0 ? goalKcal - burn : null;
   return '<div class="db db-bal ' + (bal > 0 ? 'plus' : 'minus') + '" title="' + (k === todayKey() ? 'Na razie: z' : 'Z') + 'jedzone ' + fmt(eaten) + ' kcal minus szacowane spalanie ok. ' + fmt(burn) + ' kcal (z ostatnich 14 dni)' + (r.low && r.low.length ? ', mało danych' : '') + '.' +
     (planned != null ? ' Planowany bilans: ' + signed(planned) + ' kcal (cel ' + fmt(goalKcal) + ' kcal minus spalanie).' : '') + ' Minus = deficyt, plus = nadwyżka.">' +
     '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b>' + (planned != null ? '<small>/' + signed(planned) + '</small>' : '') + '</span>' +
