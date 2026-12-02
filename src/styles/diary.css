@@ -264,6 +264,7 @@
 .meal.two .meal-actions .ma-ico { order: 0; margin: 0 0 0 auto; flex-wrap: nowrap; }   /* icons on the right, the meal's total on the left */
 .dentry2 { display: grid; gap: 1px; width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 6px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .dentry2:hover { background: var(--soft); } }
+.meal.two .dentry2:last-child { border-bottom: 0; }   /* the meal's last entry: no separator under it */
 .dentry2.planned { opacity: .62; }
 .dentry2.planned .dn { font-style: italic; }
 .dentry2 .l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
