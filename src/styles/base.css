@@ -80,9 +80,8 @@ a { color: var(--accent); }
 .top .wrap > .wk-live { grid-column: 3; justify-self: start; }
 .top .wrap > .gear { grid-column: 3; justify-self: end; }
 .top .wrap > .spacer { display: none; }
-/* A workout in progress: chip | JEDZ ĆWICZ (centred in what is left) | workout | settings, so the switch moves left */
-.top .wrap:has(> .wk-live:not([hidden])) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-.top .wrap:has(> .wk-live:not([hidden])) > .mode-seg { justify-self: center; }
+/* A workout in progress: chip | JEDZ ĆWICZ | workout | settings, spread evenly across the bar */
+.top .wrap:has(> .wk-live:not([hidden])) { grid-template-columns: repeat(4, auto); justify-content: space-between; }
 .top .wrap:has(> .wk-live:not([hidden])) > .wk-live { grid-column: 3; }
 .top .wrap:has(> .wk-live:not([hidden])) > .gear { grid-column: 4; }
 .top .spacer { flex: 1; }
