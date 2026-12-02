@@ -1,0 +1,226 @@
+/* ---------- Entry dialog ---------- */
+function openDialog(d) { try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+function closeDialog(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+// Closing a dialog gives focus back to whatever had it (e.g. the tapped day bar), and iOS Safari then draws the focus ring
+// around it. After touch / mouse use drop that restored focus; keyboard users keep it.
+let lastPointer = false;
+document.addEventListener('pointerdown', () => { lastPointer = true; }, { capture: true, passive: true });
+document.addEventListener('keydown', () => { lastPointer = false; }, true);
+document.addEventListener('close', ev => {
+  if (!lastPointer || !(ev.target instanceof HTMLDialogElement)) return;
+  setTimeout(() => { const a = document.activeElement; if (a && a !== document.body && !a.closest('dialog[open]') && !a.matches('input, textarea, select')) a.blur(); }, 0);
+}, true);
+$('day-bar').addEventListener('click', () => { if (lastPointer) $('day-bar').blur(); });
+
+function openEntryDialog(product, entry, opts) {
+  ui.entryBack = null;
+  ui.fromScan = !!(opts && opts.scan);
+  ui.entryRecipe = !entry && !!(opts && opts.recipe);   // add to the recipe being edited instead of the diary
+  $('de-days').hidden = $('de-meals').hidden = ui.entryRecipe;
+  ui.product = product; ui.editing = entry || null;
+  $('de-eyebrow').hidden = !entry;
+  ui.entryDate = entry ? entry.date : ui.date;
+  $('de-title').firstChild ? $('de-title').firstChild.textContent = product.name + ' ' : null;
+  renderFavBtn();
+  $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
+  const showN = !blind();
+  for (const el of document.querySelectorAll('#dlg-entry .nutri')) el.hidden = !showN;
+  $('de-per100').innerHTML = showN ? [['kcal', fmt(product.kcal)], ['B', fmt(product.p, 1)], ['T', fmt(product.f, 1)], ['W', fmt(product.c, 1)]].map(([l, v]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('') + '<div class="cap">/100 g</div>' : '';
+  const recent = recentGrams(product);
+  const units = product.units || [];
+  const lastP = entry ? entry.portion : lastPortionOf(product);
+  const uopts = unitsFor(product, lastP);
+  ui.entryUnits = uopts;
+  $('entry-unit').innerHTML = unitOptions(uopts);
+  $('entry-unit').disabled = uopts.length < 2;   // grams only: nothing to choose
+  let ui0 = 0, val;
+  if (entry) { if (entry.portion) { ui0 = uopts.findIndex(o => o.one === entry.portion.one); val = entry.portion.n; } else val = entry.grams; }
+  else if (lastP) { ui0 = uopts.findIndex(o => o.one === lastP.one); val = lastP.n; }
+  else if (!recent.length && units[0]) { ui0 = 1; val = 1; }
+  else val = recent[0] || product.serv || 100;
+  if (ui0 < 0) { ui0 = 0; val = entry ? entry.grams : 100; }
+  setEntryUnit(ui0, Math.round(val * 100) / 100);
+  const q = recent.map(g => ({ g, rec: true }));
+  const add = g => { if (g > 0 && !q.some(x => x.g === g) && q.length < 6) q.push({ g }); };
+  if (product.serv) add(Math.round(product.serv * 10) / 10);
+  if (!units.length) for (const g of (recent.length ? [100, 200] : [50, 100, 150, 200])) add(g);
+  $('de-quick').innerHTML = q.map(x => '<button type="button" data-action="quick" data-g="' + x.g + '"' + (x.rec ? ' class="rec" title="ostatnio"' : '') + '>' +
+    (x.g === product.serv && !x.rec ? 'porcja ' : '') + fmt(x.g, x.g % 1 ? 1 : 0) + ' g' + (x.rec && units[0] && piecesOf(x.g, units[0]) ? ' <small>' + piecesOf(x.g, units[0]) + '</small>' : '') + '</button>').join('');
+  let ph = '';
+  units.forEach((u, ui_) => {
+    const counts = ui_ === 0 ? (u.g >= 100 ? [0.5, 1, 2] : [1, 2, 3]) : [1, 2];
+    for (const n of counts) { const g = Math.round(n * u.g * 10) / 10; ph += '<button type="button" data-action="quick-unit" data-u="' + ui.entryUnits.findIndex(o => o.one === u.one) + '" data-n="' + n + '"><b>' + fmtCount(n) + ' ' + unitWord(u, n) + '</b> <small>' + fmt(g) + ' g</small></button>'; }
+  });
+  $('de-pieces').innerHTML = ph; $('de-pieces').hidden = !ph; $('de-quick').hidden = !q.length;
+  const meal = entry ? entry.meal : (ui.prefMeal || nowMeal());
+  ui.entryMeal = meal;
+  renderEntryMeals();
+  $('de-delete').hidden = !entry; disarm($('de-delete'));
+  $('de-eaten').hidden = !(entry && entry.planned);
+  $('de-save').textContent = entry ? 'Zapisz' : ui.entryRecipe ? 'Dodaj do przepisu' : 'Dodaj';
+  $('de-msg').textContent = '';
+  $('dlg-entry').querySelector('.dlg').scrollTop = 0;
+  updatePreview();
+  openDialog($('dlg-entry'));
+  $('entry-grams').focus(); selectAll($('entry-grams'));   // synchronously, inside the tap: iOS opens the keyboard only then (selectAll picks the value)
+}
+function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('de-fav'); b.innerHTML = STAR(on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'; }
+function setEntryUnit(i, val) { ui.entryUnit = i; $('entry-unit').value = String(i); $('entry-grams').value = numIn(val); }
+const entryUnitObj = () => (ui.entryUnits || [])[ui.entryUnit || 0] || { one: 'g', g: 1 };
+function entryGrams() { const v = num(String($('entry-grams').value).replace(',', '.'), NaN), u = entryUnitObj(); return v * u.g; }
+function recentGrams(p) {   // last 3 distinct amounts used for this product
+  const out = [];
+  const list = state.entries.filter(e => !e.deleted && (p.code ? e.code === p.code : p.customId && e.customId === p.customId)).sort((a, b) => b.createdAt - a.createdAt);
+  for (const e of list) { const g = Math.round(num(e.grams, 0) * 10) / 10; if (g > 0 && !out.includes(g)) out.push(g); if (out.length === 3) break; }
+  return out;
+}
+function renderEntryMeals() {
+  $('de-days').innerHTML = dayPickHTML(ui.entryDate, 'entry-day');
+  $('de-meals').innerHTML = mealPickHTML(ui.entryMeal, 'entry-meal', ui.entryDate);
+  renderEntryLeft();
+}
+// Calories left on day k to reach its goal: { goal, eaten, left }, or null (no goal, blind mode). A future day counts its plan.
+// excludeId: an entry being edited (its new amount is passed as `add` instead).
+function kcalLeft(k, excludeId) {
+  if (blind()) return null;
+  const g = goalAt(state, k); if (!g || !(g.kcal > 0)) return null;
+  const fut = k > todayKey(), list = liveEntries(state, k).filter(e => e.id !== excludeId).map(e => fut && e.planned ? { ...e, planned: false } : e);
+  const t = sumEntries(list);
+  const L = q => Math.round(g[q]) - Math.round(t[q]);   // rounded like the Diary tiles
+  return { goal: g, eaten: t, left: { kcal: L('kcal'), p: L('p'), f: L('f'), c: L('c') } };
+}
+// One line: "Zostało dziś: 650 kcal · B 40 · T 20 · W 80 g" (in the Diary under the goals and under the meal picker of the
+// add / edit dialogs). add: { kcal, p, f, c } being added (the line then shows what will be left after it), or null.
+function kcalLeftHTML(k, add, opts) {
+  const r = kcalLeft(k, opts && opts.excludeId); if (!r) return '';
+  const on = add && (add.kcal > 0 || !!(opts && opts.after)), edit = !!(opts && opts.excludeId);
+  const v = key => { const x = r.left[key] - (on ? add[key] || 0 : 0), o = Math.round(x) < 0; return '<b' + (o ? ' class="over"' : '') + '>' + (o ? '−' : '') + fmt(Math.abs(x)) + '</b>'; };
+  const macros = [['p', 'B'], ['f', 'T'], ['c', 'W']].filter(([key]) => r.goal[key] > 0).map(([key, l]) => l + ' ' + v(key));
+  const day = k === todayKey() ? 'dziś' : 'na ' + dayTitle(k).toLowerCase();
+  return (on ? (edit ? 'Po zmianie' : 'Po dodaniu') + ' zostanie ' + day : 'Zostało ' + day) + ': ' + v('kcal') + ' kcal' + (macros.length ? '<span class="km"><span class="sep"> · </span>' + macros.join(' · ') + ' g</span>' : '');
+}
+const per100Add = (p, g) => p && g > 0 ? { kcal: num(p.kcal, 0) * g / 100, p: num(p.p, 0) * g / 100, f: num(p.f, 0) * g / 100, c: num(p.c, 0) * g / 100 } : null;
+function renderEntryLeft() {
+  const el = $('de-left'); if (!el) return;
+  const add = per100Add(ui.product, entryGrams());
+  el.innerHTML = ui.entryRecipe ? '' : kcalLeftHTML(ui.entryDate, add, { excludeId: ui.editing && ui.editing.id });
+  el.hidden = !el.innerHTML;
+}
+function updatePreview() {
+  renderEntryLeft();
+  if (blind() || !ui.product) { $('de-preview').innerHTML = ''; return; }
+  const gv = entryGrams(), g = gv > 0 ? gv : 0, p = ui.product, k = g / 100, u = entryUnitObj();
+  const u0 = p.units && p.units[0], n = u.g === 1 && u0 && g > 0 ? Math.round(g / u0.g * 10) / 10 : 0;
+  const pc = u.g !== 1 ? (g ? '= ' + fmt(g, g % 1 ? 1 : 0) + ' g' : '') : n ? '≈ ' + (n === 0.5 ? '½' : fmt(n, n % 1 ? 1 : 0)) + ' ' + unitWord(u0, n) : '';
+  $('de-preview').innerHTML = (pc ? '<span class="pc">' + pc + '</span>' : '') + '<span><b class="num">' + fmt(p.kcal * k) + '</b> kcal</span><span class="num muted">B ' + fmt(p.p * k, 1) + ' · T ' + fmt(p.f * k, 1) + ' · W ' + fmt(p.c * k, 1) + '</span>';
+}
+function saveEntry() {
+  const g = Math.round(entryGrams() * 10) / 10, u = entryUnitObj();
+  if (!(g > 0) || g > 10000) { $('de-msg').textContent = u.g === 1 ? 'Podaj ilość w gramach (od 1 do 10 000).' : 'Podaj ilość (' + u.one + ').'; $('entry-grams').focus(); return; }
+  const portion = u.g === 1 ? null : normPortion({ n: num(String($('entry-grams').value).replace(',', '.'), 0), one: u.one, few: u.few, many: u.many, g: u.g });
+  ui.entryBack = null;
+  if (ui.entryRecipe) {
+    ui.entryRecipe = false; ui.fromScan = false;
+    closeDialog($('dlg-entry'));
+    draftAdd([recipeItem(ui.product, g, portion)], ui.product.name + ' ' + (portion ? portionText(portion) : fmt(g) + ' g'));
+    return;
+  }
+  const meal = ui.entryMeal || nowMeal();
+  const now = Date.now(), p = ui.product;
+  if (ui.editing) {
+    const e = state.entries.find(x => x.id === ui.editing.id);
+    if (e) { e.grams = g; e.meal = meal; e.date = ui.entryDate || e.date; e.updatedAt = now; if (portion) e.portion = portion; else delete e.portion; }
+  } else {
+    var added = { id: uuid(), date: ui.entryDate || ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
+      per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false, ...planFlag(ui.entryDate || ui.date), ...(portion ? { portion } : {}) };
+    state.entries.push(added);
+  }
+  const wasAdd = !ui.editing, fromScan = ui.fromScan; ui.fromScan = false;
+  ui.editing = null; ui.prefMeal = null;
+  closeDialog($('dlg-entry'));
+  if (wasAdd) { ui.date = added.date; ui.view = 'diary'; ui.daySum = false; }   // show the day it went to
+  commit();
+  if (fromScan && added) showToast(added);   // offers Zmień / Cofnij / Skanuj dalej
+  if (wasAdd) { const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
+}
+
+/* ---------- Two-step confirm ---------- */
+const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M11 13l9-9M14 4h6v6"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>', more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>', plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
+// Diary layout (per device): '2' = every entry on two lines (name + portion, then kcal · B · T · W); meal icons in the
+// header line, the meal's total next to "+ Dodaj". 'cols' = the original one-line rows under the g/kcal/B/T/W legend.
+const twoLine = () => (prefGet('dlayout') || '2') === '2';
+// The meal's "⋮": a modal with what can be done with the meal: copy from / to another day, save as recipe, share, delete
+// (all but the first need entries).
+const mealMenuHTML = m => '<button type="button" class="mh-ico" data-action="meal-menu" data-meal="' + m + '" aria-haspopup="dialog" title="Więcej" aria-label="Więcej: ' + MEAL_LABELS[m] + '">' + ICONS.more + '</button>';
+function openMealActions(m) {
+  const n = liveEntries(state, ui.date).filter(e => e.meal === m).length;
+  const it = (action, icon, label, extra) => '<button type="button" class="' + (action === 'delete-meal' ? 'danger' : '') + '" data-action="' + action + '" data-meal="' + m + '"' + (extra || '') + '>' + icon + '<span>' + label + '</span></button>';
+  $('ma-eyebrow').textContent = dayTitle(ui.date) + (n ? ' · ' + n + ' ' + plWpis(n) : '');
+  $('ma-title').textContent = MEAL_LABELS[m];
+  $('ma-list').innerHTML = it('copy-from', ICONS.from, 'Kopiuj z innego dnia') +
+    (n ? it('copy-to', ICONS.to, 'Kopiuj do innego dnia') + it('recipe-save', ICONS.recipe, 'Zapisz jako przepis') + it('share-meal', ICONS.share, 'Udostępnij') + it('delete-meal', ICONS.del, 'Usuń posiłek', ' data-arm-label="Stuknij jeszcze raz, żeby usunąć"') : '');
+  openDialog($('dlg-mact'));
+}
+// An option closes the modal before it runs (it may open another dialog); "Usuń posiłek" only on the second, confirming tap.
+$('ma-list').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.action !== 'delete-meal') closeDialog($('dlg-mact'));
+  else if (b.dataset.armed === '1') setTimeout(() => closeDialog($('dlg-mact')), 0);
+});
+const macroLine = (n, kcalHTML) => '<span class="mk">' + kcalHTML + '</span><span>' + fmt(n.p) + '</span><span>' + fmt(n.f) + '</span><span>' + fmt(n.c) + '</span>';   // only the values: the column names are in the day bar at the top
+// Collapsing: by default only the current meal (closest by time of day, as nowMeal()) is open; a tap on the name toggles it
+// (remembered per day and meal until the Diary is entered again, see render()); a meal opens by itself when an entry was
+// added to it since then and since the meal was last toggled.
+function mealOpen(k, m, items) {
+  const o = (ui.mealOpen || {})[k + '|' + m], last = items.reduce((a, e) => Math.max(a, e.createdAt || 0), 0);
+  if (last > Math.max(ui.mealReset || 0, o ? o.at : 0)) return true;
+  return o ? o.v : m === nowMeal();
+}
+function mealTwoLineHTML(m, items, sum, isNow, k) {
+  const b = blind(), planned = items.filter(e => e.planned).length, open = !items.length || mealOpen(k, m, items);   // nothing to fold in an empty meal
+  let ms = '';
+  if (!b) {   // an empty meal shows 0 0 0 0
+    if (items.length && items.every(e => e.planned)) { const ps = sumEntries(items.map(e => ({ ...e, planned: false }))); ms = '<span class="msum mgrid plan" title="Plan">' + macroLine(ps, fmt(ps.kcal)) + '</span>'; }
+    else ms = '<span class="msum mgrid">' + macroLine(sum, fmt(sum.kcal)) + '</span>';
+  }
+  let h = '<div class="meal two' + (open ? '' : ' shut') + (items.length ? '' : ' bare') + (isNow ? ' now' : '') + '" data-meal="' + m + '"><div class="meal-head"><div class="mh-l"><h3>' + (items.length ? '<button type="button" class="mt" data-action="meal-toggle" data-meal="' + m + '" aria-expanded="' + open + '">' : '<span class="mt empty">') + '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + MEAL_LABELS[m] +
+    (isNow ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + (!open && items.length ? ' <span class="mcnt">' + items.length + '</span>' : '') + (items.length ? '</button>' : '</span>') + '</h3>' + ms + '</div><span class="mh-btns">' +
+    (planned && k <= todayKey() ? '<button type="button" class="btn sm eaten-btn" data-action="meal-eaten" data-meal="' + m + '">✓ Zjedzone' + (planned > 1 ? ' (' + planned + ')' : '') + '</button>' : '') +
+    '<button type="button" class="mh-ico add" data-action="add-to-meal" data-meal="' + m + '" title="Dodaj" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">' + ICONS.plus + '</button>' + mealMenuHTML(m, items.length) + '</span></div>';
+  if (open) for (const e of items) {
+    const n = entryNutrition(e);
+    h += '<button type="button" class="dentry2' + (e.planned ? ' planned' : '') + '" data-action="edit-entry" data-id="' + esc(e.id) + '" title="' + esc(e.name + (e.brand ? ' · ' + e.brand : '') + (e.planned ? ' (zaplanowane)' : '')) + '">' +
+      '<span class="l1"><span class="dn">' + (e.planned ? '<span class="tag plan-tag">plan</span>' : '') + esc(e.name) + (e.brand ? ' <small>' + esc(e.brand) + '</small>' : '') + '</span>' +
+      '<span class="dq">' + (e.portion ? '<span class="pq">' + esc(portionText(e.portion)) + '</span> · ' : '') + fmt(e.grams) + ' g</span></span>' +
+      (b ? '' : '<span class="l2 mgrid">' + macroLine(n, fmt(n.kcal)) + '</span>') + '</button>';
+  }
+  h += '</div>';
+  return h;
+}
+function armed(btn) {
+  if (btn.dataset.armed === '1') { disarm(btn); return true; }
+  btn._orig = btn.innerHTML; btn.dataset.armed = '1'; btn.textContent = btn.dataset.armLabel || 'Na pewno? Kliknij ponownie';
+  clearTimeout(btn._t); btn._t = setTimeout(() => disarm(btn), 4000);
+  return false;
+}
+function disarm(btn) { if (btn.dataset.armed === '1' && btn._orig != null) { btn.innerHTML = btn._orig; } btn.dataset.armed = '0'; clearTimeout(btn._t); }
+
+/* ---------- Check goal (blind mode reveal) ---------- */
+function openCheck() {
+  const k = ui.date, t = dayTotals(k), g = goalAt(state, k) || { kcal: 0, p: 0, f: 0, c: 0 }, v = verdict(t.kcal, g.kcal);
+  $('dc-date').textContent = dayTitle(k) + ' · ' + longDate(k);
+  const box = $('dc-verdict'); box.dataset.v = v.status;
+  const labels = { below: 'Poniżej celu', within: 'W celu', above: 'Powyżej celu', nogoal: 'Brak celu' };
+  $('dc-v').textContent = labels[v.status];
+  $('dc-text').textContent = v.status === 'below' ? 'Możesz jeszcze zjeść około ' + fmt(v.diff) + ' kcal.' :
+    v.status === 'above' ? 'Cel przekroczony o około ' + fmt(v.diff) + ' kcal.' :
+      v.status === 'within' ? 'Jesteś w przedziale 90–105% celu kalorii.' : 'Ten dzień jest bez celu, tylko zliczasz. Zjedzone: ' + fmt(t.kcal) + ' kcal.';
+  const row = (nm, a, b, u) => '<div class="lb-row"><span class="nm">' + nm + '</span><span class="vl">' + fmt(a, u === 'kcal' ? 0 : 1) + ' <span>' + (b > 0 ? '/ ' + fmt(b) + ' ' : '') + u + '</span></span></div>';
+  $('dc-details').innerHTML = '<div class="label-box"><p class="lb-title" style="font-size:22px">Wartość odżywcza</p><div class="lb-sub">suma dnia</div>' +
+    row('Energia', t.kcal, g.kcal, 'kcal') + row('Białko', t.p, g.p, 'g') + row('Tłuszcz', t.f, g.f, 'g') + row('Węglowodany', t.c, g.c, 'g') + '</div>';
+  $('dc-details').hidden = true;
+  $('dc-more').hidden = false;
+  openDialog($('dlg-check'));
+}
+$('dlg-check').addEventListener('close', () => { $('dc-details').hidden = true; $('dc-details').innerHTML = ''; });
+

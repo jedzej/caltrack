@@ -1,9 +1,10 @@
 // Run: node tests/merge.test.mjs
-// Extracts the pure-helper block from src/template.html and tests mergeStates & friends.
+// Extracts the pure-helper block (src/js/pure/*.js, as src/index.html includes them) and tests mergeStates & friends.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const html = readFileSync(new URL('../src/template.html', import.meta.url), 'utf8');
+const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
+const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
 const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText };')();

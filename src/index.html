@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="pl" class="standalone">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111'/%3E%3Crect x='4' y='9' width='24' height='3' fill='%23fff'/%3E%3Crect x='4' y='15' width='24' height='1.5' fill='%23fff'/%3E%3Crect x='4' y='20' width='16' height='1.5' fill='%2334a853'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15181a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- Opaque status bar on purpose: with "black-translucent" iOS 26 draws the app under a blurred status bar and makes the
+     web view one status-bar height too short at the bottom (WebKit bug 301108). With "default" iOS reserves the top strip itself. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CalTrack">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!--FRAGMENT-START-->
+<title>CalTrack</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/*@include styles/base.css*/
+/*@include styles/diary.css*/
+/*@include styles/views.css*/
+/*@include styles/training.css*/
+</style>
+<!--HEAD-END-->
+</head>
+<body>
+<!--BODY-START-->
+<header class="top gutter">
+  <div class="wrap">
+    <h1 class="sr-only">CalTrack</h1>
+    <div class="seg mode-seg" role="group" aria-label="Tryb aplikacji" data-action="mode">
+      <button type="button" id="mode-eat" data-action="mode" data-mode="eat" aria-pressed="true">Jedz</button>
+      <button type="button" id="mode-fit" data-action="mode" data-mode="fit" aria-pressed="false">Ćwicz</button>
+    </div>
+    <button type="button" class="wk-live" id="wk-live" data-action="wk-live" title="Wróć do trwającego treningu" aria-label="Wróć do trwającego treningu" hidden><span class="wl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><span class="wl-t num" id="wk-live-t"></span></button>
+    <div class="spacer"></div>
+    <button type="button" class="chip" id="sync-chip" data-action="goto-sync" data-state="off" title="Synchronizacja"><span class="dot"></span><span id="sync-chip-text">Tylko lokalnie</span></button>
+    <button type="button" class="gear" id="nav-settings" data-action="nav" data-view="settings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+</header>
+
+<!-- outside <main>: a scrolling container is its own layer on iOS, so the header (z-index 20) would cover the banners -->
+  <div class="banner-stack" role="status">
+    <div id="banner-storage" class="banner" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
+    <div id="banner-db" class="banner err" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
+    <div id="banner-update" class="banner" hidden><span class="bt">Jest nowa wersja aplikacji.</span><button type="button" class="btn sm" id="update-reload">Odśwież</button></div>
+  </div>
+
+<main class="gutter">
+  <div class="wrap">
+
+    <section id="view-diary" class="view" aria-labelledby="h-diary">
+      <h2 id="h-diary" class="section" hidden>Dziennik</h2>
+      <div class="diary-head" id="diary-head">
+      <div class="datenav">
+        <button type="button" class="iconbtn" id="date-prev" data-action="date-prev" aria-label="Poprzedni dzień">&#8249;</button>
+        <div class="label"><button type="button" class="date-pick" data-action="cal-open" aria-haspopup="dialog" aria-label="Wybierz dzień z kalendarza"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <span class="cal-ico" aria-hidden="true">▾</span></button></div>
+        <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
+      </div>
+      <div class="drow dlegend" id="dlegend" aria-hidden="true"><span></span><span class="dg">g</span><span class="dk">kcal</span><span class="dm">B</span><span class="dm">T</span><span class="dm">W</span></div>
+      </div>
+      <div id="day-meals" class="view"></div>
+      <div id="day-sum" class="day-sum" hidden>
+        <div class="ds-head"><div class="eyebrow">Podsumowanie dnia</div></div>
+        <div class="dd-body" id="dd-body"></div>
+      </div>
+    </section>
+
+    <section id="view-recipes" class="view" aria-labelledby="h-recipes" hidden>
+      <div class="list-head" id="recipes-head"><h2 id="h-recipes" class="section" style="margin:0">Przepisy</h2><button type="button" class="btn primary" data-action="recipe-new">+ Nowy przepis</button></div>
+      <div id="recipe-editor" class="rcp-ed" hidden></div>
+      <div id="recipes-content" class="results"></div>
+      <div id="custom-section">
+        <div class="list-head"><h3 class="eyebrow" style="margin:0">Moje produkty (własne)</h3><button type="button" class="btn ghost" id="custom-new" data-action="custom-new">Nowy własny produkt</button></div>
+        <form id="custom-form" class="panel" hidden novalidate>
+          <div class="eyebrow">Własny produkt · wartości w 100 g</div>
+          <label class="f" for="cp-name">Nazwa<input type="text" id="cp-name" required maxlength="120"></label>
+          <div class="grid4">
+            <label class="f" for="cp-kcal">kcal<input type="text" id="cp-kcal" inputmode="decimal" autocomplete="off" required></label>
+            <label class="f" for="cp-p">Białko g<input type="text" id="cp-p" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="cp-f">Tłuszcz g<input type="text" id="cp-f" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="cp-c">Węglowodany g<input type="text" id="cp-c" inputmode="decimal" autocomplete="off"></label>
+          </div>
+          <div id="cp-msg" class="msg err" aria-live="polite"></div>
+          <div class="row"><button type="submit" class="btn primary" id="cp-save">Zapisz produkt</button><button type="button" class="btn ghost" id="cp-cancel" data-action="custom-cancel">Anuluj</button><button type="button" class="btn danger" id="cp-delete" data-action="custom-delete" hidden>Usuń produkt</button></div>
+        </form>
+        <div id="custom-list" class="results"></div>
+        </div>
+    </section>
+
+    <section id="view-history" class="view" aria-labelledby="h-history" hidden>
+      <h2 id="h-history" class="section">Historia</h2>
+      <div class="range" id="hist-range"></div>
+      <div class="history-box">
+        <div id="history-content" class="history-box"></div>
+        <div id="history-veil" class="veil" hidden>
+          <p style="margin:0;font-weight:600">Tryb w ciemno ukrywa historię kalorii.</p>
+          <button type="button" class="btn" id="history-reveal" data-action="history-reveal">Pokaż mimo to</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-measure" class="view" aria-labelledby="h-measure" hidden>
+      <h2 id="h-measure" class="section">Pomiar · waga ciała</h2>
+      <div id="meas-stats"></div>
+      <form id="weight-form" class="wform" novalidate>
+        <label class="f">Data<input type="date" id="w-date" required></label>
+        <label class="f">Waga (kg)<input type="text" id="w-kg" inputmode="decimal" autocomplete="off" placeholder="np. 78,4"></label>
+        <button type="submit" class="btn primary">Zapisz</button>
+      </form>
+      <div id="w-msg" class="msg err" aria-live="polite"></div>
+      <div class="range" id="meas-range"></div>
+      <div id="measure-content" class="view"></div>
+    </section>
+
+    <section id="view-workout" class="view" aria-labelledby="h-workout" hidden>
+      <h2 id="h-workout" class="section sr-only">Trening</h2>
+      <div id="workout-content" class="view"></div>
+    </section>
+
+    <section id="view-plans" class="view" aria-labelledby="h-plans" hidden>
+      <div class="plans-head" id="plans-head"><h2 id="h-plans" class="section" style="margin:0">Plany treningowe</h2><div class="lh-btns"><button type="button" class="btn" data-action="fit-scan" data-for="plan">Skanuj plan</button><button type="button" class="btn primary" data-action="plan-new">+ Nowy plan</button></div></div>
+      <div id="plan-editor" class="plan-ed" hidden></div>
+      <div id="plans-content" class="view"></div>
+    </section>
+
+    <section id="view-exercises" class="view" aria-labelledby="h-exercises" hidden>
+      <div class="list-head"><h2 id="h-exercises" class="section" style="margin:0">Ćwiczenia</h2><button type="button" class="btn ghost" data-action="cex-new">+ Własne</button></div>
+      <div id="exlib-filters" class="ex-filters"></div>
+      <input type="search" id="xl-search" autocomplete="off" spellcheck="false" placeholder="Szukaj ćwiczenia" enterkeyhint="search">
+      <div id="exlib-list" class="results"></div>
+    </section>
+
+    <section id="view-wlog" class="view" aria-labelledby="h-wlog" hidden>
+      <h2 id="h-wlog" class="section">Historia treningów</h2>
+      <div id="wlog-content" class="view"></div>
+    </section>
+
+    <section id="view-settings" class="view" aria-labelledby="h-settings" hidden>
+      <h2 id="h-settings" class="section">Ustawienia</h2>
+      <div class="stabs" role="tablist" aria-label="Sekcje ustawień" id="set-tabs">
+        <button type="button" role="tab" data-action="stab" data-tab="cele"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>Cele</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="posilki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/></svg><span>Posiłki</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="trening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11"/></svg><span>Trening</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="wyglad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg><span>Wygląd</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="dane"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7"/></svg><span>Dane</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span>Info</span></button>
+      </div>
+
+      <div class="set-group" data-stab="cele" id="goal-mode-set">
+        <h3 class="eyebrow" style="margin:0">Cel kalorii</h3>
+        <div class="fsel gmode" role="group" aria-label="Sposób liczenia">
+          <button type="button" data-action="goal-kind" data-kind="none" id="gk-none">Tylko zliczanie</button>
+          <button type="button" data-action="goal-kind" data-kind="kcal" id="gk-kcal">Cel kcal</button>
+          <button type="button" data-action="goal-kind" data-kind="weight" id="gk-weight">Cel wagowy</button>
+        </div>
+        <div class="muted small" id="gk-info"></div>
+      </div>
+
+      <form class="set-group" id="goals-form" data-stab="cele" novalidate>
+        <h3 class="eyebrow" style="margin:0" id="g-head">Cele dzienne</h3>
+        <div id="goal-fields" class="goals-pane">
+        <div class="seg" role="group" aria-label="Sposób ustawiania celów">
+          <button type="button" data-action="goals-mode" data-mode="g" id="gm-g" aria-pressed="true">Gramy B/T/W</button>
+          <button type="button" data-action="goals-mode" data-mode="pct" id="gm-pct" aria-pressed="false">Kalorie i %</button>
+        </div>
+        <div id="goals-g" class="goals-pane">
+          <div class="grid3">
+            <label class="f" for="g-p">Białko (g)<input type="text" id="g-p" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="g-f">Tłuszcz (g)<input type="text" id="g-f" inputmode="decimal" autocomplete="off"></label>
+            <label class="f" for="g-c">Węglow. (g)<input type="text" id="g-c" inputmode="decimal" autocomplete="off"></label>
+          </div>
+          <div class="goal-calc" id="g-calc-g" aria-live="polite"></div>
+        </div>
+        <div id="goals-pct" class="goals-pane" hidden>
+          <label class="f goal-kcal" for="g-kcal">Kalorie (kcal)<input type="number" id="g-kcal" inputmode="numeric" min="0" step="1"></label>
+          <div class="grid3">
+            <label class="f" for="g-pp">Białko %<input type="number" id="g-pp" inputmode="numeric" min="0" max="100" step="1"></label>
+            <label class="f" for="g-fp">Tłuszcz %<input type="number" id="g-fp" inputmode="numeric" min="0" max="100" step="1"></label>
+            <label class="f" for="g-cp">Węglow. %<input type="number" id="g-cp" inputmode="numeric" min="0" max="100" step="1"></label>
+          </div>
+          <div class="goal-calc" id="g-calc-pct" aria-live="polite"></div>
+        </div>
+        </div>
+        <label class="f g-from" for="g-from">Obowiązuje od<input type="date" id="g-from"></label>
+        <div class="row"><button type="submit" class="btn primary" id="g-save">Zapisz cele</button><button type="button" class="btn ghost" id="g-cancel" data-action="goal-cancel" hidden>Anuluj edycję</button><span id="g-msg" class="msg" aria-live="polite"></span></div>
+        <div class="muted small">Obowiązuje od wybranego dnia do następnej zmiany. Dni wcześniejsze zachowują swój cel.</div>
+      </form>
+
+      <div class="set-group" id="wgoal-set" data-stab="cele">
+        <h3 class="eyebrow" style="margin:0">Cel wagowy · cel kalorii dopasowywany co tydzień</h3>
+        <div id="wg-fields" class="goals-pane">
+          <div class="grid3">
+            <label class="f" for="wg-min">Waga od (kg)<input type="text" id="wg-min" inputmode="decimal" autocomplete="off" placeholder="np. 78"></label>
+            <label class="f" for="wg-max">do (kg)<input type="text" id="wg-max" inputmode="decimal" autocomplete="off" placeholder="np. 80"></label>
+            <label class="f" for="wg-rate">Tempo (kg/tydz.)<input type="text" id="wg-rate" inputmode="decimal" autocomplete="off" placeholder="0,5"></label>
+          </div>
+          <div class="f">Kalorie reguluje
+            <div class="seg" role="group" aria-label="Kalorie reguluje" id="wg-mode">
+              <button type="button" data-action="wg-mode" data-mode="c" aria-pressed="true">Węglowodany</button>
+              <button type="button" data-action="wg-mode" data-mode="f" aria-pressed="false">Tłuszcz</button>
+            </div>
+          </div>
+          <div class="grid3" id="wg-fixed"></div>
+          <div class="row"><button type="button" class="btn primary" data-action="wg-save" id="wg-save">Zapisz cel wagowy</button><button type="button" class="btn" data-action="wg-run" id="wg-run">Przelicz teraz</button><span id="wg-msg" class="msg" aria-live="polite"></span></div>
+          <div id="wg-status"></div>
+        </div>
+        <div class="muted small">Po pierwszym ważeniu w nowym tygodniu aplikacja liczy zapotrzebowanie: średnio zjedzone kcal z 14 dni i zmiana wagi (średnia z ostatnich 14 dni wobec 14 dni wcześniej, a przy braku wcześniejszych ważeń trend). Przy małej liczbie danych cel jest orientacyjny i aplikacja o tym informuje. Gdy waga z tego ważenia jest powyżej przedziału, cel = zapotrzebowanie minus deficyt dla wybranego tempa (7700 kcal na kg); poniżej przedziału: nadwyżka; w przedziale: utrzymanie. Nowy cel trafia do historii celów (oznaczony „auto”), nigdy nie mniej niż 1200 kcal.</div>
+      </div>
+
+      <div class="set-group" data-stab="cele" id="goal-hist-set">
+        <div id="goal-hist" class="goal-hist"></div>
+      </div>
+
+      <div class="set-group" id="meals-set" data-stab="posilki">
+        <h3 class="eyebrow" style="margin:0">Posiłki</h3>
+        <div class="muted small">Widoczne posiłki i ich pory. Przy dodawaniu domyślnie wybiera się posiłek, którego pora jest najbliżej aktualnej godziny.</div>
+        <div id="meal-rows" class="meal-rows"></div>
+        <div id="meal-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group" data-stab="cele">
+        <h3 class="eyebrow" style="margin:0">Tolerancja celów</h3>
+        <div class="seg" role="group" aria-label="Tolerancja celów" id="tol-seg"></div>
+        <div class="chart-legend"><span class="ok">w zakresie</span><span class="under">poniżej</span><span class="over">powyżej</span></div>
+        <div class="muted small" id="tol-info"></div>
+      </div>
+
+      <div class="set-group" id="fit-set" data-stab="trening">
+        <h3 class="eyebrow" style="margin:0">Trening</h3>
+        <div class="grid3 fit-set">
+          <label class="f" for="fs-rest">Domyślna przerwa<select id="fs-rest" data-fitpref="rest"></select></label>
+          <label class="f" for="fs-step">Skok ciężaru<select id="fs-step" data-fitpref="step"><option value="1">1 kg</option><option value="1.25">1,25 kg</option><option value="2.5">2,5 kg</option><option value="5">5 kg</option></select></label>
+          <label class="f" for="fs-alert">Koniec przerwy<select id="fs-alert" data-fitpref="alert"><option value="both">Dźwięk i wibracja</option><option value="vibrate">Tylko wibracja</option><option value="sound">Tylko dźwięk</option><option value="none">Bez sygnału</option></select></label>
+        </div>
+        <div class="row"><button type="button" class="btn sm" data-action="rest-test">Testuj sygnał</button><span class="muted small">Na iPhonie dźwięk gra tylko przy wyłączonym wyciszeniu (przełącznik z boku) i gdy aplikacja jest otwarta.</span></div>
+        <div class="muted small">Ustawienia tego urządzenia. Przerwę można też zmienić osobno dla każdego ćwiczenia w treningu i w planie.</div>
+      </div>
+
+      <div class="set-group" data-stab="cele">
+        <h3 class="eyebrow" style="margin:0">Tryb w ciemno</h3>
+        <div class="row"><span class="grow muted small">Ukrywa kalorie, makro i historię. Przez cały dzień tylko dodajesz, a wynik sprawdzasz przyciskiem „Sprawdź cel”.</span><button type="button" class="btn" id="set-blind" data-action="toggle-blind">Włącz</button></div>
+      </div>
+
+      <div class="set-group" data-stab="wyglad">
+        <h3 class="eyebrow" style="margin:0">Motyw</h3>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Motyw">
+            <button type="button" id="theme-system" data-action="theme" data-theme-val="system">System</button>
+            <button type="button" id="theme-light" data-action="theme" data-theme-val="light">Jasny</button>
+            <button type="button" id="theme-dark" data-action="theme" data-theme-val="dark">Ciemny</button>
+          </div>
+        </div>
+        <h3 class="eyebrow" style="margin:6px 0 0">Układ dziennika</h3>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Układ dziennika">
+            <button type="button" id="dlayout-2" data-action="dlayout" data-v="2">Dwie linie</button>
+            <button type="button" id="dlayout-cols" data-action="dlayout" data-v="cols">Kolumny</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-group" data-stab="dane" id="import-section">
+        <h3 class="eyebrow" style="margin:0">Import</h3>
+        <p class="small muted" style="margin:0">Plik JSON wyeksportowany z CalTracka. Dane zostaną scalone z tymi, które już są.</p>
+        <div class="data-btns"><label class="btn imp-btn" for="imp-file">Importuj z pliku (JSON)</label></div>
+        <input type="file" id="imp-file" class="sr-only" accept="application/json,.json">
+        <div id="imp-msg" class="msg" aria-live="polite"></div>
+        <details class="howto">
+          <summary>…albo wklej JSON</summary>
+          <label class="f" for="imp-text">JSON z CalTracka<textarea id="imp-text" placeholder='{"schema":1, ...}'></textarea></label>
+          <div class="row"><button type="button" class="btn" id="imp-paste" data-action="import-paste">Importuj wklejony JSON</button></div>
+        </details>
+      </div>
+
+      <div class="set-group" data-stab="dane">
+        <h3 class="eyebrow" style="margin:0">Eksport</h3>
+        <div class="data-btns">
+          <button type="button" class="btn" id="exp-json" data-action="export-json">Eksportuj wszystkie dane (JSON)</button>
+          <button type="button" class="btn" id="exp-csv" data-action="export-csv">Eksportuj dziennik (CSV)</button>
+          <button type="button" class="btn" id="exp-wcsv" data-action="export-wcsv">Eksportuj treningi (CSV)</button>
+        </div>
+        <div id="exp-box" class="panel" hidden>
+          <label class="f" for="exp-text">Kopia danych (JSON)<textarea id="exp-text" readonly></textarea></label>
+          <div class="row"><button type="button" class="btn" id="exp-copy" data-action="export-copy">Kopiuj do schowka</button><button type="button" class="btn ghost" id="exp-hide" data-action="export-hide">Zamknij</button><span id="exp-msg" class="msg"></span></div>
+        </div>
+      </div>
+
+      <div class="set-group" id="sync-section" data-stab="dane">
+        <h3 class="eyebrow" style="margin:0">Synchronizacja z Google Drive</h3>
+        <p class="small muted" style="margin:0">Opcjonalna. Dane trafiają do jednego pliku <b>caltrack-data.json</b> na Twoim Dysku Google (aplikacja widzi tylko pliki, które sama utworzyła). Bez synchronizacji wszystko działa w tej przeglądarce.</p>
+        <details class="howto" id="sync-howto">
+          <summary>Jak połączyć z Google Drive (jednorazowo, ok. 10 minut)</summary>
+          <p>Potrzebujesz własnego identyfikatora klienta OAuth z Google Cloud. Jest darmowy i nie jest tajny.</p>
+          <ol>
+            <li>Otwórz <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> i utwórz nowy projekt, np. „CalTrack”.</li>
+            <li>Wejdź w <b>APIs &amp; Services → Library</b>, wyszukaj <b>Google Drive API</b> i kliknij <b>Enable</b>.</li>
+            <li>Wejdź w <b>Google Auth Platform</b> (dawniej <b>OAuth consent screen</b>):
+              <ul>
+                <li><b>Branding</b>: podaj nazwę aplikacji i swój e-mail.</li>
+                <li><b>Audience</b>: typ <b>External</b>, a w <b>Test users</b> dodaj swój adres Gmail. W trybie testowym logować się mogą tylko dodani użytkownicy, do prywatnego użytku to wystarczy.</li>
+                <li><b>Data access</b>: dodaj zakres <code>…/auth/drive.file</code> (dostęp tylko do plików utworzonych przez aplikację).</li>
+              </ul>
+            </li>
+            <li>W <b>Clients</b> (lub <b>Credentials → Create credentials → OAuth client ID</b>) utwórz klienta typu <b>Web application</b>.</li>
+            <li>W <b>Authorized JavaScript origins</b> dodaj adres, pod którym otwierasz aplikację. Dla tej kopii to:
+              <div class="row origin-row"><code id="howto-origin" class="origin">—</code><button type="button" class="btn ghost" id="howto-copy" data-action="howto-copy">Kopiuj</button></div>
+              <div id="howto-origin-warn" class="msg err" hidden></div>
+              Wpisz sam adres, bez ścieżki i ukośnika na końcu. Redirect URI nie jest potrzebne.
+            </li>
+            <li>Zapisz i skopiuj <b>Client ID</b> (kończy się na <code>.apps.googleusercontent.com</code>).</li>
+            <li>Wklej go w pole poniżej i kliknij <b>Połącz z Google Drive</b>. Zezwól na okno logowania Google.</li>
+          </ol>
+          <p>Na innym urządzeniu wpisz ten sam Client ID i połącz się z tym samym kontem Google. Dane zostaną scalone.</p>
+          <p class="muted">Token Google wygasa po ok. godzinie. Wtedy w nagłówku pojawi się „Zaloguj ponownie”, wystarczy jedno kliknięcie.</p>
+        </details>
+        <div id="sync-status" class="status-line">Synchronizacja wyłączona. Dane są zapisane tylko w tej przeglądarce.</div>
+        <div id="sync-env" class="banner" hidden></div>
+        <label class="f" for="client-id">OAuth Client ID (Google Cloud) albo link konfiguracyjny<input type="text" id="client-id" autocomplete="off" spellcheck="false" placeholder="123456789-abc.apps.googleusercontent.com"></label>
+        <div id="drive-link-box" class="small" hidden>
+          <div class="muted">Link do konfiguracji innego urządzenia (otwórz go tam albo wklej w to pole):</div>
+          <div class="row origin-row"><code id="drive-link" class="origin"></code><button type="button" class="btn ghost" data-action="drive-link-copy">Kopiuj</button></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn primary" id="sync-connect" data-action="sync-connect">Połącz z Google Drive</button>
+          <button type="button" class="btn" id="sync-now" data-action="sync-now" hidden>Synchronizuj teraz</button>
+          <button type="button" class="btn" id="sync-relogin" data-action="sync-relogin" hidden>Zaloguj ponownie</button>
+          <button type="button" class="btn danger" id="sync-disconnect" data-action="sync-disconnect" hidden>Rozłącz</button>
+        </div>
+        <div id="sync-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group wipe" id="wipe-section" data-stab="dane">
+        <h3 class="eyebrow" style="margin:0">Wyczyść wszystko</h3>
+        <div class="muted small">Usuwa cały dziennik, pomiary wagi, własne produkty i przepisy, treningi, plany i własne ćwiczenia oraz przywraca domyślne cele i ustawienia tego urządzenia. Jeśli synchronizacja z Google Drive jest włączona, dane znikną też z Dysku i z innych urządzeń. Zrób wcześniej eksport, jeśli chcesz mieć kopię.</div>
+        <div class="row"><button type="button" class="btn danger" id="wipe-open" data-action="wipe-open">Wyczyść wszystko…</button></div>
+        <div class="wipe-confirm panel" id="wipe-confirm" hidden>
+          <div id="wipe-summary"></div>
+          <label class="f" for="wipe-text">Aby potwierdzić, wpisz <b>USUŃ</b><input type="text" id="wipe-text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          <div class="row"><button type="button" class="btn danger" id="wipe-go" data-action="wipe-go" disabled>Usuń wszystkie dane</button><button type="button" class="btn ghost" data-action="wipe-cancel">Anuluj</button></div>
+        </div>
+        <div id="wipe-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group about" id="about" data-stab="info">
+        <div id="about-db">Baza produktów: wczytywanie…</div>
+        <div>Dane produktów: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licencja <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Wartości mogą zawierać błędy, sprawdzaj etykietę.</div>
+        <div id="about-storage"></div>
+        <div id="about-build"></div>
+        <div id="about-layout" class="muted small"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="add-bar gutter" id="add-bar"><div class="wrap">
+  <div class="day-bar" id="day-bar" role="button" tabindex="0" data-action="day-info" aria-label="Podsumowanie dnia: szczegóły"></div>
+  <button type="button" class="btn big add-big" id="day-sum-back" data-action="day-sum-close" hidden><span class="add-txt">Wróć do dziennika</span></button>
+  <button type="button" class="btn primary big add-big" id="add-open" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj<small id="add-to"></small></span></button>
+</div></div>
+
+<div class="rest-bar gutter" id="rest-bar" hidden><div class="wrap">
+  <div class="rest-in" role="timer" aria-live="off">
+    <div class="rest-txt"><span class="eyebrow" id="rest-label">Przerwa</span><b id="rest-time" class="num">1:30</b></div>
+    <i class="rest-prog" aria-hidden="true"><s id="rest-prog"></s></i>
+    <button type="button" class="btn sm" data-action="rest-add" data-s="-15">−15</button>
+    <button type="button" class="btn sm" data-action="rest-add" data-s="15">+15</button>
+    <button type="button" class="btn sm primary" data-action="rest-skip">Pomiń</button>
+  </div>
+</div></div>
+
+<nav class="nav gutter" aria-label="Nawigacja">
+  <div class="wrap">
+    <button type="button" id="nav-diary" data-action="nav" data-view="diary" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Dziennik</button>
+    <button type="button" id="nav-recipes" data-action="nav" data-view="recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>Przepisy</button>
+    <button type="button" id="nav-history" data-action="nav" data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Historia</button>
+    <button type="button" id="nav-measure" data-action="nav" data-view="measure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 9a5 5 0 0 1 8 0"/><path d="M12 9l1.5-2"/></svg>Pomiar</button>
+    <button type="button" id="nav-workout" data-action="nav" data-view="workout" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Trening</button>
+    <button type="button" id="nav-plans" data-action="nav" data-view="plans" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="1"/><path d="M8 2v4M16 2v4M4 10h16M8 14h3M8 17h6"/></svg>Plany</button>
+    <button type="button" id="nav-exercises" data-action="nav" data-view="exercises" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Ćwiczenia</button>
+    <button type="button" id="nav-wlog" data-action="nav" data-view="wlog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Historia</button>
+  </div>
+</nav>
+
+<dialog id="dlg-entry" class="dlg-top" aria-labelledby="de-title">
+  <form class="dlg de" id="entry-form" method="dialog" novalidate>
+    <div class="pick pick-day" id="de-days" role="radiogroup" aria-label="Dzień"></div>
+    <div class="pick pick-meal" id="de-meals" role="radiogroup" aria-label="Posiłek"></div>
+    <div class="de-top">
+      <div class="de-head">
+        <div class="eyebrow" id="de-eyebrow" hidden>Edycja</div>
+        <h2 id="de-title">Produkt <button type="button" class="fav-btn" id="de-fav" data-action="fav-toggle" aria-pressed="false" aria-label="Ulubiony"></button></h2>
+        <div class="muted small" id="de-brand"></div>
+      </div>
+      <div class="per100 nutri" id="de-per100" aria-label="Wartości na 100 g"></div>
+    </div>
+    <div class="grams-row">
+      <label class="sr-only" for="entry-grams">Ilość (g / ml)</label>
+      <input type="text" id="entry-grams" class="grams-input" inputmode="decimal" autocomplete="off">
+      <select id="entry-unit" class="unit-sel" aria-label="Jednostka"></select>
+      <div class="preview nutri" id="de-preview" aria-live="polite"></div>
+    </div>
+    <div class="quick pieces" id="de-pieces" hidden></div>
+    <div class="quick" id="de-quick"></div>
+    <div id="de-msg" class="msg err"></div>
+    <div class="kleft" id="de-left" aria-live="polite" hidden></div>
+    <div class="de-actions">
+      <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń</button>
+      <button type="button" class="btn sm" id="de-eaten" data-action="entry-eaten" hidden>✓ Zjedzone</button>
+      <button type="button" class="btn ghost sm" id="de-cancel" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm" id="de-save">Dodaj</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-multi" class="dlg-top" aria-labelledby="dm-title">
+  <form class="dlg de" id="multi-form" method="dialog" novalidate>
+    <h2 id="dm-title" class="sr-only">Dodaj do dziennika</h2>
+    <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
+      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg><span>Skopiuj</span></button>
+    </div>
+    <div class="dm-body">
+    <button type="button" class="dm-when" id="dm-when" data-action="multi-when" aria-haspopup="dialog"><span class="dw-l">Dodaj do</span><b id="dm-when-txt"></b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    <div id="dm-copy-pane" hidden>
+      <div class="dcp-swap"><div class="dcp-arrows" aria-hidden="true"></div><button type="button" class="dcp-swap-btn" id="dm-cp-swap" data-action="mcp-swap" title="Zamień: skąd ↔ dokąd" aria-label="Zamień, skąd i dokąd kopiować"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button></div>
+      <button type="button" class="dm-when" id="dm-cp-when" data-action="multi-when" data-which="cp" aria-haspopup="dialog"><span class="dw-l">Skąd</span><b id="dm-cp-when-txt"></b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+      <div class="in-meal dcp-list" id="dm-cp-list"></div>
+    </div>
+    <div id="dm-scan-pane" hidden></div>
+    <div id="dm-search-pane" hidden>
+      <label class="sr-only" for="dm-search">Szukaj produktu lub przepisu</label>
+      <input type="search" id="dm-search" autocomplete="off" spellcheck="false" placeholder="Szukaj: nazwa, marka, kod, przepis" enterkeyhint="search">
+      <div class="muted small" id="dm-search-info"></div>
+      <div class="results dm-results" id="dm-results"></div>
+    </div>
+    <div id="dm-multi-pane">
+    <label class="sr-only" for="multi-text">Co zjadłeś? Wpisz lub podyktuj, oddzielając przecinkami</label>
+    <textarea id="multi-text" rows="2" autofocus autocomplete="off" spellcheck="false" placeholder="np. garść borówek, 100 g skyra, 3 łyżki płatków owsianych"></textarea>
+    <div class="in-meal dcp-list" id="dm-list" hidden></div>
+    <div class="muted small" id="dm-skip" hidden></div>
+    </div>
+    </div>
+    <div class="de-actions" id="dm-actions">
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
+      <button type="submit" class="btn primary sm" id="dm-ok" disabled>Dodaj</button>
+      <label class="btn primary sm" for="scan-photo" id="dm-photo" hidden>Zrób zdjęcie kodu</label>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-alt" class="dlg-full" aria-labelledby="da-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow">Wybierz produkt</div><h2 id="da-title"></h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <input type="search" id="da-search" autocomplete="off" spellcheck="false" placeholder="Szukaj innego produktu" enterkeyhint="search">
+    <div class="da-list" id="da-list" role="listbox" aria-labelledby="da-title"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-qr" class="dlg-full" aria-labelledby="qr-title">
+  <div class="da qr">
+    <div class="da-head">
+      <div><div class="eyebrow" id="qr-eyebrow">Udostępnij posiłek</div><h2 id="qr-title"></h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div class="muted small" id="qr-sum"></div>
+    <div class="qr-box" id="qr-box"></div>
+    <div class="qr-help" id="qr-help">Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>; zwykły aparat w telefonie też otworzy link.</div>
+    <div class="qr-actions">
+      <button type="button" class="btn" data-action="qr-share-data">Udostępnij dane</button>
+      <button type="button" class="btn primary" data-action="qr-share-link">Udostępnij link</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-cal" class="dlg-top" aria-labelledby="cal-title">
+  <div class="dlg cal">
+    <div class="cal-head"><button type="button" data-action="cal-prev" aria-label="Poprzedni miesiąc">&#8249;</button><b id="cal-title"></b><button type="button" data-action="cal-next" aria-label="Następny miesiąc">&#8250;</button></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-meal" id="cal-meal-box" hidden><div class="dcp-sub">Posiłek</div><div class="pick pick-meal" id="cal-meals" role="radiogroup" aria-label="Posiłek"></div></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm cal-cancel" data-action="cal-cancel" id="cal-cancel-btn" hidden>Anuluj</button><button type="button" class="btn ghost sm" data-action="cal-today" id="cal-today-btn">Przejdź do dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close" id="cal-close-btn">Zamknij</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-copy" class="dlg-top" aria-labelledby="dcp-title">
+  <form class="dlg de" id="copy-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow" id="dcp-eyebrow"></div><h2 id="dcp-title">Kopiuj</h2></div>
+    <div class="dcp-sub" id="dcp-sub"></div>
+    <div class="pick pick-day" id="dcp-days" role="radiogroup" aria-label="Dzień"></div>
+    <div class="pick pick-meal" id="dcp-meals" role="radiogroup" aria-label="Posiłek"></div>
+    <div class="in-meal dcp-list" id="dcp-list"></div>
+    <div id="dcp-msg" class="msg err"></div>
+    <div class="de-actions">
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm" id="dcp-ok">Kopiuj</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-recipe" class="dlg-top" aria-labelledby="dr-title">
+  <form class="dlg de" id="recipe-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow" id="dr-eyebrow"></div><h2 id="dr-title">Zapisz jako przepis</h2></div>
+    <div class="rd-top"><label class="f" for="dr-name">Nazwa przepisu<input type="text" id="dr-name" maxlength="120" autocomplete="off" placeholder="np. Owsianka z borówkami"></label>
+    <label class="f" for="dr-portions">Porcje<input type="number" id="dr-portions" inputmode="numeric" min="1" max="50" step="1" value="1"></label></div>
+    <div class="in-meal dcp-list" id="dr-list"></div>
+    <div id="dr-msg" class="msg err" aria-live="polite"></div>
+    <div class="de-actions">
+      <button type="button" class="btn danger sm" id="dr-delete" data-action="recipe-delete" hidden>Usuń</button>
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm" id="dr-ok">Zapisz</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-expick" class="dlg-full" aria-labelledby="xp-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow" id="xp-eyebrow">Dodaj do treningu</div><h2 id="xp-title">Wybierz ćwiczenia</h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div id="xp-filters" class="ex-filters"></div>
+    <input type="search" id="xp-search" autocomplete="off" spellcheck="false" placeholder="Szukaj ćwiczenia" enterkeyhint="search">
+    <div class="da-list" id="xp-list"></div>
+    <div class="xp-foot"><button type="button" class="btn ghost sm" data-action="cex-new">+ Własne ćwiczenie</button><button type="button" class="btn primary" id="xp-ok" data-action="xp-ok" disabled>Dodaj</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-stype" class="dlg-top" aria-labelledby="st-title">
+  <div class="dlg de">
+    <div class="de-head"><div class="eyebrow" id="st-eyebrow">Seria 1</div><h2 id="st-title">Ćwiczenie</h2></div>
+    <div class="st-list" id="st-list" role="group" aria-label="Rodzaj serii"></div>
+    <div class="de-actions">
+      <button type="button" class="btn danger sm" data-action="st-delete">Usuń serię</button>
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-mact" class="dlg-top" aria-labelledby="ma-title">
+  <div class="dlg de">
+    <div class="de-head"><div class="eyebrow" id="ma-eyebrow"></div><h2 id="ma-title">Posiłek</h2></div>
+    <div class="ma-list" id="ma-list" role="group" aria-label="Co zrobić z posiłkiem"></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-set" class="dlg-top" aria-labelledby="ds-title">
+  <form class="dlg de" id="set-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow" id="ds-eyebrow">Seria 1</div><h2 id="ds-title">Ćwiczenie</h2><div class="muted small" id="ds-prev"></div></div>
+    <div class="seg ds-type" role="group" aria-label="Rodzaj serii" id="ds-type"></div>
+    <div id="ds-fields" class="ds-fields"></div>
+    <div id="ds-msg" class="msg err"></div>
+    <div class="de-actions">
+      <button type="button" class="btn danger sm" id="ds-delete" data-action="set-delete">Usuń</button>
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="button" class="btn sm" id="ds-save" data-action="set-save">Zapisz</button>
+      <button type="submit" class="btn primary sm" id="ds-done">✓ Zrobione</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-exinfo" class="dlg-full" aria-labelledby="xi-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow" id="xi-eyebrow"></div><h2 id="xi-title"></h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div class="xi-body" id="xi-body"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-fscan" class="dlg-full" aria-labelledby="fs-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow" id="fs-eyebrow">Kod QR</div><h2 id="fs-title">Skanuj</h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div id="fs-pane"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-pview" class="dlg-full" aria-labelledby="pv-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow" id="pv-eyebrow">Plan treningowy</div><h2 id="pv-title"></h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div class="pv-groups" id="pv-groups"></div>
+    <div class="pv-list" id="pv-list"></div>
+    <div class="qr-actions" id="pv-actions"></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-planimp" class="dlg-top" aria-labelledby="pi-title">
+  <form class="dlg de" id="pi-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow">Udostępniony plan treningowy</div><h2 id="pi-title">Dodaj plan</h2><div class="muted small">Dopasuj liczbę serii i ciężar, potem zapisz plan u siebie.</div></div>
+    <label class="f" for="pi-name">Nazwa planu<input type="text" id="pi-name" maxlength="80" autocomplete="off"></label>
+    <div id="pi-list" class="pi-list"></div>
+    <div class="de-actions">
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm">Zapisz plan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-cex" class="dlg-top" aria-labelledby="cx-title">
+  <form class="dlg de" id="cex-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow">Własne ćwiczenie</div><h2 id="cx-title">Nowe ćwiczenie</h2></div>
+    <label class="f" for="cx-name">Nazwa<input type="text" id="cx-name" maxlength="100" autocomplete="off" placeholder="np. Wyciskanie na maszynie Hammer"></label>
+    <div class="grid2">
+      <label class="f" for="cx-group">Partia<select id="cx-group"></select></label>
+      <label class="f" for="cx-equip">Sprzęt<select id="cx-equip"></select></label>
+    </div>
+    <label class="f" for="cx-type">Co zapisujesz<select id="cx-type"></select></label>
+    <label class="f" for="cx-unit" id="cx-unit-f">Jednostka kardio<select id="cx-unit"></select></label>
+    <div id="cx-msg" class="msg err"></div>
+    <div class="de-actions">
+      <button type="button" class="btn danger sm" id="cx-delete" data-action="cex-delete" hidden>Usuń</button>
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm">Zapisz</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast gutter" role="status" hidden>
+  <div class="toast-in"><span id="toast-text"></span>
+    <button type="button" class="toast-btn" id="toast-edit" data-action="toast-edit">Zmień</button>
+    <button type="button" class="toast-btn" id="toast-undo" data-action="toast-undo">Cofnij</button>
+    <button type="button" class="toast-btn" id="toast-scan" data-action="scan-again">Skanuj dalej</button>
+  </div>
+</div>
+
+<div id="scan-park" hidden>
+    <div id="scan-body" class="scan-body">
+    <div class="scan-view" id="scan-view" hidden><video id="scan-video" playsinline muted autoplay></video><div class="scan-frame" aria-hidden="true"></div></div>
+    <div id="scan-msg" class="msg" aria-live="polite"></div>
+    <div class="row">
+      <label class="btn" for="scan-photo" id="scan-photo-label">Zrób zdjęcie kodu</label>
+      <input type="file" id="scan-photo" class="sr-only" accept="image/*" capture="environment">
+    </div>
+    </div>
+</div>
+
+<dialog id="dlg-check" aria-labelledby="dc-title">
+  <div class="dlg">
+    <div>
+      <div class="eyebrow" id="dc-date">Dziś</div>
+      <h2 id="dc-title">Sprawdź cel</h2>
+    </div>
+    <div class="verdict" id="dc-verdict" data-v="within"><div class="v" id="dc-v">W celu</div><div id="dc-text"></div></div>
+    <div id="dc-details" hidden></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" id="dc-more" data-action="check-details">Pokaż szczegóły</button>
+      <div class="rightside"><button type="button" class="btn primary" id="dc-close" data-action="dlg-close">Zamknij i ukryj</button></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/*@include js/config.js*/
+/*@include js/pure/core.js*/
+/*@include js/pure/training.js*/
+/*@include js/pure/goals.js*/
+/*@include js/pure/qr.js*/
+/*@include js/app/state.js*/
+/*@include js/app/db.js*/
+/*@include js/app/render.js*/
+/*@include js/app/recipes.js*/
+/*@include js/app/weight.js*/
+/*@include js/app/pickers.js*/
+/*@include js/app/dialogs.js*/
+/*@include js/app/scanner.js*/
+/*@include js/app/multi-add.js*/
+/*@include js/app/copy.js*/
+/*@include js/app/sync.js*/
+/*@include js/app/training-workout.js*/
+/*@include js/app/training-plans.js*/
+/*@include js/app/training-library.js*/
+/*@include js/app/goals.js*/
+/*@include js/app/events.js*/
+/*@include js/app/boot.js*/
+</script>
+<!--FRAGMENT-END-->
+<script>
+/* PWA: service worker for offline use + install (standalone build only).
+   Updates: iOS resumes an installed app without reloading it, so check for a new version whenever the app comes back
+   to the foreground (and every 30 min). A new service worker takes over at once; then reload, unless the user is in
+   the middle of something (open dialog, typing, recipe editor) - in that case offer a "Odśwież" banner. */
+if ('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reg = null, reloading = false;
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; }).catch(e => console.warn('SW', e)); });
+  const check = () => { if (reg) reg.update().catch(() => { }); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  setInterval(check, 30 * 60 * 1000);
+  const reload = () => { if (reloading) return; reloading = true; location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;   // first install, the page is already current
+    const ed = document.getElementById('recipe-editor'), pe = document.getElementById('plan-editor'), ae = document.activeElement;
+    const busy = document.querySelector('dialog[open]') || (ed && !ed.hidden) || (pe && !pe.hidden) || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName));
+    if (!busy && document.visibilityState === 'visible') { reload(); return; }
+    const b = document.getElementById('banner-update'); if (b) b.hidden = false;
+  });
+  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#update-reload')) reload(); });
+}
+</script>
+</body>
+</html>

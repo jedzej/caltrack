@@ -1,0 +1,307 @@
+// ==PURE-START== (pure helpers; extracted by tests/merge.test.mjs, no DOM access here)
+const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja'];
+const MEAL_SHORT = { sniadanie: 'Śniad.', drugie: 'II śn.', obiad: 'Obiad', podwieczorek: 'Podw.', kolacja: 'Kolacja' };
+const MEAL_LABELS = { sniadanie: 'Śniadanie', drugie: 'II śniadanie', obiad: 'Obiad', podwieczorek: 'Podwieczorek', kolacja: 'Kolacja' };
+const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };
+
+function fold(s) {
+  return String(s == null ? '' : s).toLowerCase().replace(/ł/g, 'l').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}%]+/gu, ' ').trim();
+}
+/* Free-text food list parser: "garść borówek, 100g skyra, 3 łyżki płatków owsianych"
+   -> [{ raw, qty, unit, grams, name }]. unit is a folded unit key (e.g. 'lyzka', 'garsc', 'szt'); grams is set for weight/volume units. */
+const QTY_WORDS = { jeden: 1, jedna: 1, jedno: 1, jednej: 1, jednego: 1, dwa: 2, dwie: 2, dwoch: 2, dwoma: 2, trzy: 3, trzech: 3, cztery: 4, czterech: 4, piec: 5, pieciu: 5,
+  szesc: 6, siedem: 7, osiem: 8, dziewiec: 9, dziesiec: 10, pol: 0.5, polowa: 0.5, polowka: 0.5, polowe: 0.5, polowki: 0.5, poltora: 1.5, poltorej: 1.5, cwierc: 0.25,
+  cala: 1, caly: 1, cale: 1, calej: 1, calego: 1 };
+// ordinal denominators: "jedna trzecia" = 1/3, "dwie trzecie" = 2/3, "jedna druga" = 1/2
+const FRACTION_WORDS = { druga: 2, drugie: 2, drugich: 2, trzecia: 3, trzecie: 3, trzecich: 3, czwarta: 4, czwarte: 4, czwartych: 4, piata: 5, piate: 5, piatych: 5,
+  szosta: 6, szoste: 6, szostych: 6, osma: 8, osme: 8, osmych: 8 };
+const WHOLE_WORDS = new Set(['cala', 'caly', 'cale', 'calej', 'calego', 'cala']);
+const UNIT_WORDS = (() => {
+  const m = {};
+  const add = (key, words, mult) => words.split(' ').forEach(w => { m[w] = { key, mult: mult || 0 }; });
+  add('g', 'g gr gram grama gramy gramow', 1); add('g', 'dag dkg deko dekagram dekagramy dekagramow', 10); add('g', 'kg kilo kilogram kilograma kilogramy kilogramow', 1000);
+  add('g', 'ml mililitr mililitry mililitrow', 1); add('g', 'l litr litra litry litrow', 1000);
+  add('lyzka', 'lyzka lyzki lyzek lyzke lyzkami'); add('lyzeczka', 'lyzeczka lyzeczki lyzeczek lyzeczke');
+  add('garsc', 'garsc garsci garscie'); add('szklanka', 'szklanka szklanki szklanek szklanke');
+  add('kromka', 'kromka kromki kromek kromke'); add('plaster', 'plaster plastry plastrow plastra plasterek plasterki plasterkow');
+  add('szt', 'szt sztuka sztuki sztuk sztuke'); add('kostka', 'kostka kostki kostek kostke'); add('zabek', 'zabek zabki zabkow zabka');
+  add('kubek', 'kubek kubki kubkow kubka'); add('puszka', 'puszka puszki puszek puszke'); add('opakowanie', 'opakowanie opakowania opakowan');
+  add('kawalek', 'kawalek kawalki kawalkow kawalka'); add('porcja', 'porcja porcje porcji');
+  add('talerz', 'talerz talerze talerzy talerzem'); add('kulka', 'kulka kulki kulek kulke'); add('galka', 'galka galki galek galke');
+  add('butelka', 'butelka butelki butelek butelke'); add('kieliszek', 'kieliszek kieliszki kieliszkow kieliszka'); add('kufel', 'kufel kufle kufli kufla');
+  add('arkusz', 'arkusz arkusze arkuszy');
+  return m;
+})();
+/* Portions: an entry keeps the amount as entered ("3 łyżki") next to its grams. portion = { n, one, few, many, g }: count,
+   the unit's Polish forms for 1 / 2–4 / 5+ and grams per unit; grams stays the source of truth for nutrition. */
+const UNIT_FORMS = { lyzka: ['łyżka', 'łyżki', 'łyżek'], lyzeczka: ['łyżeczka', 'łyżeczki', 'łyżeczek'], garsc: ['garść', 'garście', 'garści'],
+  szklanka: ['szklanka', 'szklanki', 'szklanek'], kromka: ['kromka', 'kromki', 'kromek'], plaster: ['plaster', 'plastry', 'plastrów'], szt: ['szt.', 'szt.', 'szt.'],
+  kostka: ['kostka', 'kostki', 'kostek'], zabek: ['ząbek', 'ząbki', 'ząbków'], kubek: ['kubek', 'kubki', 'kubków'], puszka: ['puszka', 'puszki', 'puszek'],
+  opakowanie: ['opakowanie', 'opakowania', 'opakowań'], kawalek: ['kawałek', 'kawałki', 'kawałków'], porcja: ['porcja', 'porcje', 'porcji'] };
+// Polish forms of a unit name ("łyżka", "sztuka", "plasterek"…) via the parser's unit words; unknown names keep one form.
+function unitForms(name) {
+  const f = fold(name);
+  if (f === 'sztuka' || f === 'sztuki' || f === 'sztuk') return ['sztuka', 'sztuki', 'sztuk'];
+  const w = UNIT_WORDS[f];
+  return w && UNIT_FORMS[w.key] ? UNIT_FORMS[w.key] : [String(name), String(name), String(name)];
+}
+function normPortion(p) {
+  if (!p || typeof p !== 'object') return null;
+  const n = num(p.n, 0), g = num(p.g, 0), one = String(p.one == null ? '' : p.one).trim().slice(0, 40);
+  if (!(n > 0) || !(g > 0) || !one) return null;
+  const forms = p.few ? [one, String(p.few).slice(0, 40), String(p.many || p.few).slice(0, 40)] : unitForms(one);
+  return { n: Math.round(n * 1000) / 1000, one: forms[0], few: forms[1], many: forms[2], g: Math.round(g * 100) / 100 };
+}
+function portionWord(p, n) {
+  if (n !== Math.floor(n)) return p.few;
+  if (n === 1) return p.one;
+  const d = n % 10, h = n % 100;
+  return d >= 2 && d <= 4 && !(h >= 12 && h <= 14) ? p.few : p.many;
+}
+function portionText(p) {
+  const n = p.n, nt = n === 0.5 ? '½' : String(Math.round(n * 100) / 100).replace('.', ',');
+  const fixed = p.one === p.few && p.few === p.many && !/\.$/.test(p.one);   // unknown forms: "2 × mała sztuka"
+  return n !== 1 && fixed ? nt + ' × ' + p.one : nt + ' ' + portionWord(p, n);
+}
+const scalePortion = (p, f) => p && f !== 1 ? { ...p, n: Math.round(p.n * f * 100) / 100 } : p;
+function parseFoodList(text) {
+  const norm = s => String(s).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/(\d)([a-z])/g, '$1 $2').replace(/\s*\/\s*/g, '/').replace(/[^a-z0-9.%\/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const isQty = t => /^\d+(\.\d+)?$/.test(t) || /^\d+\/\d+$/.test(t) || t in QTY_WORDS;
+  const qtyOf = t => /^\d+\/\d+$/.test(t) ? (+t.split('/')[1] ? t.split('/')[0] / t.split('/')[1] : null) : /^\d/.test(t) ? parseFloat(t) : QTY_WORDS[t];
+  const chunks = String(text || '').replace(/(\d)\s*,\s*(\d)/g, '$1.$2').split(/[,;\n]+|\s+(?:i|oraz|plus|a takze|a także)\s+/i);
+  const out = [];
+  for (const chunk of chunks) {
+    const toks = norm(chunk).split(' ').filter(Boolean).map(t => t.replace(/\.$/, ''));
+    if (!toks.length) continue;
+    // split dictated runs without commas: a new item starts at a quantity (or a bare unit word) that follows a name word
+    const segs = [[]];
+    toks.forEach((t, i) => {
+      const prev = toks[i - 1], prevIsQ = prev != null && (isQty(prev) || prev in FRACTION_WORDS);
+      const startsNew = i > 0 && segs[segs.length - 1].length && !prevIsQ && (isQty(t) || (UNIT_WORDS[t] && UNIT_WORDS[t].key !== 'g' && !(prev in UNIT_WORDS)));
+      if (startsNew) segs.push([]);
+      segs[segs.length - 1].push(t);
+    });
+    for (const seg of segs) {
+      let qty = null, unit = null, i = 0, j = seg.length;
+      if (isQty(seg[0])) {
+        qty = qtyOf(seg[0]); i = 1;
+        if (seg[i] && FRACTION_WORDS[seg[i]]) { qty = qty / FRACTION_WORDS[seg[i]]; i++; }   // "jedna trzecia", "dwie trzecie"
+        while (seg[i] && WHOLE_WORDS.has(seg[i])) i++;                                     // "jedna cała cebula"
+        if (seg[i] && UNIT_WORDS[seg[i]]) { unit = UNIT_WORDS[seg[i]]; i++; }
+      }
+      else if (UNIT_WORDS[seg[0]] && UNIT_WORDS[seg[0]].key !== 'g') { qty = 1; unit = UNIT_WORDS[seg[0]]; i = 1; }   // "garść borówek"; a lone unit word attaches to the previous item
+      if (qty == null && j - i >= 2) {   // trailing quantity: "płatki owsiane 3 łyżki", "jabłka 2"
+        if (UNIT_WORDS[seg[j - 1]] && isQty(seg[j - 2])) { qty = qtyOf(seg[j - 2]); unit = UNIT_WORDS[seg[j - 1]]; j -= 2; }
+        else if (isQty(seg[j - 1])) { qty = qtyOf(seg[j - 1]); j -= 1; }
+      }
+      const name = seg.slice(i, j).join(' ').trim();
+      const item = { raw: seg.join(' '), qty, unit: unit ? unit.key : null, grams: unit && unit.mult ? qty * unit.mult : null, name };
+      if (!name) {   // quantity without a name belongs to the previous item ("płatki 3 łyżki" dictated as two runs)
+        const last = out[out.length - 1];
+        if (last && last.qty == null) Object.assign(last, { qty: item.qty, unit: item.unit, grams: item.grams, raw: last.raw + ' ' + item.raw });
+        continue;
+      }
+      out.push(item);
+    }
+  }
+  return out;
+}
+// Least-squares line through [{x, y}] -> { slope, intercept, n, variance, sd } where variance is of the values around the line.
+function linFit(pts) {
+  const n = pts.length; if (n < 2) return null;
+  const mx = pts.reduce((a, p) => a + p.x, 0) / n, my = pts.reduce((a, p) => a + p.y, 0) / n;
+  let sxx = 0, sxy = 0;
+  for (const p of pts) { sxx += (p.x - mx) ** 2; sxy += (p.x - mx) * (p.y - my); }
+  const slope = sxx ? sxy / sxx : 0, intercept = my - slope * mx;
+  const ss = pts.reduce((a, p) => a + (p.y - (intercept + slope * p.x)) ** 2, 0);
+  const variance = n > 2 ? ss / (n - 2) : 0;
+  return { slope, intercept, n, variance, sd: Math.sqrt(variance), sxx };
+}
+// Weekly balance (Mon–Sun) of eaten kcal against the daily goal, counting only days with entries.
+// days: [{ k: 'YYYY-MM-DD', kcal, n }] (consecutive). -> [{ from, to, logged, kcal, balance }] oldest first.
+function weekBalance(days, goal) {
+  const out = []; let cur = null;
+  for (const d of days) {
+    const wd = (parseKey(d.k).getDay() + 6) % 7;   // 0 = Monday
+    const from = addDays(d.k, -wd);
+    if (!cur || cur.from !== from) { cur = { from, to: addDays(from, 6), logged: 0, kcal: 0, balance: 0, goalDays: 0, goalSum: 0 }; out.push(cur); }
+    if (d.n > 0) {
+      cur.logged++; cur.kcal += d.kcal;
+      const gd = d.g != null ? d.g : goal;   // per-day goal when the day carries one; days without a goal add nothing to the balance
+      if (gd > 0) { cur.balance += d.kcal - gd; cur.goalDays++; cur.goalSum += gd; }
+    }
+  }
+  return out;
+}
+// Energy needs from data: average eaten kcal minus the energy of the weight trend (7700 kcal per kg).
+// intake: [{ k, kcal, n }], weights: [{ date, kg }] over the same period. Needs >= 7 logged days and >= 3 weigh-ins over >= 10 days.
+function estimateTDEE(intake, weights) {
+  const logged = intake.filter(d => d.n > 0);
+  if (logged.length < 7 || weights.length < 3) return null;
+  const xs = weights.map(w => parseKey(w.date).getTime() / 864e5);
+  if (Math.max(...xs) - Math.min(...xs) < 10) return null;
+  const fit = linFit(weights.map((w, i) => ({ x: xs[i], y: w.kg })));
+  const avg = logged.reduce((a, d) => a + d.kcal, 0) / logged.length;
+  return { intake: avg, kgPerWeek: fit.slope * 7, tdee: avg - fit.slope * 7700, days: logged.length, points: weights.length };
+}
+function foodStem(w, shrink = 0) {
+  let b = w.length <= 3 ? w : w.length === 4 ? w.replace(/[aeiouy]$/, '') : w.slice(0, Math.max(4, w.length - (w.length >= 8 ? 3 : 2)));
+  return b.slice(0, Math.max(3, b.length - shrink));
+}
+// A number for a form field: at most 2 decimals, a decimal comma, no thousands separator ('' for none).
+const numIn = x => x == null || x === '' || !Number.isFinite(+x) ? '' : String(Math.round(+x * 100) / 100).replace('.', ',');
+function num(x, def) { const n = typeof x === 'number' ? x : parseFloat(String(x).replace(',', '.')); return Number.isFinite(n) ? n : def; }
+const DEFAULT_MEAL_TIMES = { sniadanie: '07:00', drugie: '10:00', obiad: '13:00', podwieczorek: '16:00', kolacja: '20:00' };
+function defaultMealCfg() { const o = {}; for (const m of MEALS) o[m] = { time: DEFAULT_MEAL_TIMES[m], on: true }; return o; }
+function normMealCfg(c) {   // { meal: { time: 'HH:MM', on } } for every meal; at least one meal stays visible
+  const o = defaultMealCfg();
+  if (c && typeof c === 'object') for (const m of MEALS) {
+    const x = c[m]; if (!x || typeof x !== 'object') continue;
+    if (typeof x.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)) o[m].time = x.time;
+    if (x.on === false) o[m].on = false;
+  }
+  if (!MEALS.some(m => o[m].on)) for (const m of MEALS) o[m].on = true;
+  return o;
+}
+const hhmmToMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+// Current meal = the visible meal whose set time is closest to now (on a 24 h circle, so 23:30 is close to a 0:30 meal); a tie goes to the earlier meal.
+function mealForTime(minutes, cfg) {
+  const c = normMealCfg(cfg);
+  let best = null, bd = Infinity;
+  for (const m of MEALS) {
+    if (!c[m].on) continue;
+    const d0 = Math.abs(minutes - hhmmToMin(c[m].time)), d = Math.min(d0, 1440 - d0);
+    if (d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+function dateKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function parseKey(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); }
+function addDays(k, n) { const d = parseKey(k); d.setDate(d.getDate() + n); return dateKey(d); }
+function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
+function entryNutrition(e) {
+  const k = num(e.grams, 0) / 100, p = e.per100 || {};
+  return { kcal: num(p.kcal, 0) * k, p: num(p.p, 0) * k, f: num(p.f, 0) * k, c: num(p.c, 0) * k };
+}
+function sumEntries(list) {
+  const t = { kcal: 0, p: 0, f: 0, c: 0 };
+  for (const e of list) { if (e.planned) continue; const n = entryNutrition(e); t.kcal += n.kcal; t.p += n.p; t.f += n.f; t.c += n.c; }   // planned (not yet eaten) entries don't count
+  return t;
+}
+function liveEntries(state, date) { return state.entries.filter(e => !e.deleted && (date == null || e.date === date)); }
+function eatenEntries(state, date) { return liveEntries(state, date).filter(e => !e.planned); }
+const planFlag = date => date > todayKey() ? { planned: true } : {};   // entries for a future day are a plan until ticked off
+function verdict(kcal, goal) {
+  goal = num(goal, 0);
+  if (!(goal > 0)) return { status: 'nogoal', ratio: 0, diff: 0 };
+  const r = kcal / goal;
+  if (r < 0.9) return { status: 'below', ratio: r, diff: Math.round(goal - kcal) };
+  if (r <= 1.05) return { status: 'within', ratio: r, diff: Math.round(goal - kcal) };
+  return { status: 'above', ratio: r, diff: Math.round(kcal - goal) };
+}
+function macroGramsFromPct(kcal, pp, fp, cp) {
+  return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
+}
+function defaultState(deviceId) {
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
+}
+function normalizeState(s) {
+  if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
+  if (s.schema !== 1) throw new Error('Nieobsługiwana wersja danych (schema ' + s.schema + ').');
+  if (!Array.isArray(s.entries)) throw new Error('Brak listy wpisów (entries).');
+  const base = defaultState(s.deviceId);
+  const st = s.settings && typeof s.settings === 'object' ? s.settings : {};
+  const g = st.goals || {};
+  base.settings = {
+    goals: { kcal: num(g.kcal, DEFAULT_GOALS.kcal), p: num(g.p, DEFAULT_GOALS.p), f: num(g.f, DEFAULT_GOALS.f), c: num(g.c, DEFAULT_GOALS.c) },
+    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
+  };
+  base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({
+    id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'kolacja', code: e.code || null, customId: e.customId || null,
+    name: String(e.name || ''), brand: String(e.brand || ''), grams: num(e.grams, 0),
+    per100: { kcal: num(e.per100 && e.per100.kcal, 0), p: num(e.per100 && e.per100.p, 0), f: num(e.per100 && e.per100.f, 0), c: num(e.per100 && e.per100.c, 0) },
+    createdAt: num(e.createdAt, 0), updatedAt: num(e.updatedAt, 0), deleted: !!e.deleted, ...(e.planned ? { planned: true } : {}),
+    ...(normPortion(e.portion) ? { portion: normPortion(e.portion) } : {})
+  }));
+  base.customProducts = (Array.isArray(s.customProducts) ? s.customProducts : []).filter(p => p && typeof p.id === 'string').map(p => ({
+    id: p.id, name: String(p.name || ''), kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0),
+    updatedAt: num(p.updatedAt, 0), deleted: !!p.deleted
+  }));
+  base.weights = (Array.isArray(s.weights) ? s.weights : []).filter(w => w && typeof w.id === 'string' && typeof w.date === 'string').map(w => ({
+    id: w.id, date: w.date, kg: num(w.kg, 0), createdAt: num(w.createdAt, 0), updatedAt: num(w.updatedAt, 0), deleted: !!w.deleted
+  }));
+  base.recipes = (Array.isArray(s.recipes) ? s.recipes : []).filter(r => r && typeof r.id === 'string').map(r => ({
+    id: r.id, name: String(r.name || ''),
+    items: (Array.isArray(r.items) ? r.items : []).filter(i => i && typeof i.name === 'string').map(i => ({
+      code: i.code || null, customId: i.customId || null, name: String(i.name), brand: String(i.brand || ''), grams: num(i.grams, 0),
+      per100: { kcal: num(i.per100 && i.per100.kcal, 0), p: num(i.per100 && i.per100.p, 0), f: num(i.per100 && i.per100.f, 0), c: num(i.per100 && i.per100.c, 0) },
+      ...(normPortion(i.portion) ? { portion: normPortion(i.portion) } : {})
+    })),
+    portions: Math.max(1, Math.round(num(r.portions, 1))),
+    createdAt: num(r.createdAt, 0), updatedAt: num(r.updatedAt, 0), deleted: !!r.deleted
+  }));
+  // Favourites: id = product key ("c:<code>", "u:<customId>", "n:<name|brand>", "r:<recipeId>") with a snapshot to show and add it
+  base.favorites = (Array.isArray(s.favorites) ? s.favorites : []).filter(f => f && typeof f.id === 'string').map(f => ({
+    id: f.id, name: String(f.name || ''), brand: String(f.brand || ''), code: f.code || null, customId: f.customId || null, recipeId: f.recipeId || null,
+    per100: { kcal: num(f.per100 && f.per100.kcal, 0), p: num(f.per100 && f.per100.p, 0), f: num(f.per100 && f.per100.f, 0), c: num(f.per100 && f.per100.c, 0) },
+    createdAt: num(f.createdAt, 0), updatedAt: num(f.updatedAt, 0), deleted: !!f.deleted
+  }));
+  base.goalLog = (Array.isArray(s.goalLog) ? s.goalLog : []).filter(g => g && typeof g.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.date)).map(normGoalRec);
+  base.workouts = (Array.isArray(s.workouts) ? s.workouts : []).filter(w => w && typeof w.id === 'string' && typeof w.date === 'string').map(normWorkout);
+  base.plans = flatPlans(Array.isArray(s.plans) ? s.plans : []).map(normPlan);
+  base.exercises = (Array.isArray(s.exercises) ? s.exercises : []).filter(x => x && typeof x.id === 'string').map(normExercise);
+  return base;
+}
+// Per-record last-writer-wins by updatedAt; on a tie a tombstone wins, otherwise the first argument wins.
+function mergeRecords(a, b) {
+  const map = new Map();
+  for (const r of a || []) map.set(r.id, r);
+  for (const r of b || []) {
+    const cur = map.get(r.id);
+    if (!cur) { map.set(r.id, r); continue; }
+    const tc = cur.updatedAt || 0, tr = r.updatedAt || 0;
+    if (tr > tc || (tr === tc && r.deleted && !cur.deleted)) map.set(r.id, r);
+  }
+  return [...map.values()].map(r => JSON.parse(JSON.stringify(r)))
+    .sort((x, y) => ((x.createdAt || 0) - (y.createdAt || 0)) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+}
+// One weight per day: the app saves a day's weigh-in as 'w:DATE', the Fitatu import as 'fitatu-w-DATE' (and other devices
+// may hold either), so a day can have several live records. The newest change wins; sorted by date.
+function dayWeights(weights) {
+  const by = new Map();
+  for (const w of weights || []) { if (w.deleted || !(w.kg > 0)) continue; const o = by.get(w.date); if (!o || (w.updatedAt || 0) > (o.updatedAt || 0)) by.set(w.date, w); }
+  return [...by.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+const RECORD_KEYS = ['entries', 'customProducts', 'weights', 'recipes', 'favorites', 'goalLog', 'workouts', 'plans', 'exercises'];
+// "Wyczyść wszystko" removes every record and keeps only settings.wipedAt: merging (Google Drive, other devices) then drops
+// any record not changed after it, so the old data does not come back from the Drive file.
+function importForWipe(local, incoming, now) {   // an import after a wipe: the file's records are new to this device
+  const wipe = (local.settings && local.settings.wipedAt) || 0; if (!wipe) return;
+  for (const k of RECORD_KEYS) { const mine = new Set((local[k] || []).map(x => x.id)); for (const x of incoming[k] || []) if (!mine.has(x.id) && (x.updatedAt || 0) <= wipe) x.updatedAt = now; }
+}
+function mergeStates(a, b) {
+  if (!a) return b ? JSON.parse(JSON.stringify(b)) : null;
+  if (!b) return JSON.parse(JSON.stringify(a));
+  const sa = a.settings || {}, sb = b.settings || {};
+  const settings = JSON.parse(JSON.stringify((sb.updatedAt || 0) > (sa.updatedAt || 0) ? sb : sa));
+  const wipe = Math.max(sa.wipedAt || 0, sb.wipedAt || 0);   // the latest wipe on any device
+  if (wipe) settings.wipedAt = wipe;
+  const out = { schema: 1, deviceId: a.deviceId || b.deviceId || '', settings };
+  for (const k of RECORD_KEYS) out[k] = mergeRecords(a[k], b[k]).filter(x => !wipe || (x.updatedAt || 0) > wipe);
+  return out;
+}
+function plNum(x, dec) { return (Math.round(x * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec).replace('.', ','); }
+function toCSV(state) {
+  const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [['data', 'posiłek', 'produkt', 'marka', 'gramy', 'kcal', 'białko_g', 'tłuszcz_g', 'węglowodany_g', 'ilość'].join(';')];
+  const list = eatenEntries(state).slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : MEALS.indexOf(x.meal) - MEALS.indexOf(y.meal) || x.createdAt - y.createdAt);
+  for (const e of list) {
+    const n = entryNutrition(e);
+    lines.push([e.date, MEAL_LABELS[e.meal] || e.meal, q(e.name), q(e.brand), plNum(e.grams, Number.isInteger(e.grams) ? 0 : 1), plNum(n.kcal, 0), plNum(n.p, 1), plNum(n.f, 1), plNum(n.c, 1), q(normPortion(e.portion) ? portionText(normPortion(e.portion)) : '')].join(';'));
+  }
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}

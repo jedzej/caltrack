@@ -1,0 +1,317 @@
+/* ---------- Multi-add from free text / dictation ---------- */
+const UNIT_FALLBACK_G = { lyzka: 15, lyzeczka: 5, garsc: 30, szklanka: 250, kromka: 60, plaster: 15, kostka: 5, zabek: 5, kubek: 150, puszka: 300, opakowanie: 200, kawalek: 50, talerz: 300, kulka: 125, galka: 50, butelka: 500, kieliszek: 100, kufel: 500, arkusz: 275 };
+const FOOD_STOP = new Set(['z', 'ze', 'w', 'na', 'do', 'od', 'dla', 'troche', 'jakis', 'jakies', 'jakiegos', 'okolo', 'ok', 'tego', 'ten', 'ta', 'to']);
+const prodKey = p => p.recipeId ? 'r:' + p.recipeId : p.code ? 'c:' + p.code : p.customId ? 'u:' + p.customId : 'n:' + fold(p.name) + '|' + fold(p.brand || '');
+// -> { p, basic, tier: 'all' | 'first' | 'db', cands } ; basic = best generic product (lends piece weights), cands = alternatives to pick from
+function matchFood(name, history) {
+  const words = name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w) && !/^\d/.test(w));
+  if (!words.length) return null;
+  const all = [0, 1].map(sh => words.map(w => foodStem(w, sh)));
+  const first = words.length > 1 ? [0, 1].map(sh => [foodStem(words[0], sh)]) : [];
+  const starts = (hay, st) => hay.split(' ').some(w => w.startsWith(st) && w.length <= st.length + 4);   // stem starts a word of similar length
+  const local = stems => {   // history + basic products, every stem must start a word; sorted best first
+    const found = [];
+    const consider = (p, isHist, rank) => {
+      const n = fold(p.name), hay = n + ' ' + fold(p.brand || '') + ' ' + (p.norm || '');
+      if (!starts(n + ' ' + (p.norm || ''), stems[0]) || !stems.every(st => starts(hay, st))) return;
+      const extra = n.split(' ').filter(w => !stems.some(st => w.startsWith(st))).length;
+      // Several products whose name starts with the typed word: the one eaten most recently wins (history comes newest first),
+      // ahead of recipes, favourites and basic products. A name that only contains the word ("Masło do chleba" for "chleb")
+      // keeps the usual order.
+      const head = n.startsWith(stems[0]);
+      found.push({ p, isHist, score: isHist && head ? -2000 + rank : (head ? 0 : 10) + extra * 2 + (isHist ? 0 : 1) });
+    };
+    history.forEach((p, i) => consider(p, true, i));
+    for (const b of BASIC) consider(b, false);
+    const nr = found.length;
+    for (const r of liveRecipes()) if (r.items.length && fold(r.name).startsWith(stems[0])) consider(recipeAsProduct(r), false);   // a recipe only when its name starts with the first word
+    for (let i = nr; i < found.length; i++) found[i].score -= 1000;
+    const nf = found.length;
+    for (const f of liveFavs()) { if (f.recipeId) continue; const fp = favToProduct(f); if (fp) consider(fp, false); }
+    for (let i = nf; i < found.length; i++) found[i].score -= 500;   // priority: recipes, favourites, basic products / history, then the OFF database
+    return found.sort((x, y) => x.score - y.score);
+  };
+  const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => !p.basic && starts(fold(p.name), stems[0]) && stems.every(st => starts(fold(p.name + ' ' + (p.brand || '')), st)));
+  const pack = (list, tier, stems) => {
+    const seen = new Set(), cands = [];
+    for (const p of [...list, ...db(stems)]) { const k = prodKey(p); if (!seen.has(k)) { seen.add(k); cands.push(p); } if (cands.length >= 12) break; }
+    return cands;
+  };
+  const tries = [...all.map(s => [s, 'all']), ...first.map(s => [s, 'first'])];
+  for (const [stems, tier] of tries) {
+    const l = local(stems);
+    if (l.length) { const basic = l.find(x => !x.isHist && x.p.basic); return { p: l[0].p, basic: basic && basic.p, tier, cands: pack(l.map(x => x.p), tier, stems) }; }
+  }
+  for (const [stems] of tries) { const d = db(stems); if (d.length) return { p: d[0], basic: null, tier: 'db', cands: pack([], 'db', stems) }; }
+  return null;
+}
+// The amount as typed ("3 łyżki", "2 jabłka", "pół szklanki") as a portion, or null when it was given in g/ml or for a recipe.
+function portionFor(item, p, basic, grams) {
+  if (item.grams || p.recipe || !(grams > 0)) return null;
+  const units = (p.units && p.units.length ? p.units : basic && basic.units) || [];
+  const q = item.qty == null ? 1 : item.qty;
+  if (!(q > 0)) return null;
+  let u = item.unit ? units.find(x => fold(x.one) === item.unit) : null;
+  if (!u && (item.unit === 'szt' || item.unit === 'porcja' || !item.unit)) u = units[0] || (p.serv ? { one: 'porcja', few: 'porcje', many: 'porcji' } : { one: 'szt.', few: 'szt.', many: 'szt.' });
+  if (!u && item.unit && UNIT_FORMS[item.unit]) { const f = UNIT_FORMS[item.unit]; u = { one: f[0], few: f[1], many: f[2] }; }
+  if (!u) return null;
+  if (!item.unit && item.qty != null && item.qty > 20) return null;   // "150 jogurtu": grams, not pieces
+  return normPortion({ n: q, one: u.one, few: u.few, many: u.many, g: grams / q });
+}
+function gramsFor(item, p, basic) {
+  if (item.grams) return item.grams;
+  const units = p.recipe ? [] : (p.units && p.units.length ? p.units : basic && basic.units) || [];   // a recipe: 1 portion = its whole weight (p.serv)
+  if (item.unit) {
+    const u = units.find(u => fold(u.one) === item.unit);
+    const q = item.qty == null ? 1 : item.qty;
+    if (u) return q * u.g;
+    if (item.unit === 'szt' || item.unit === 'porcja') return q * (units[0] ? units[0].g : p.serv || 100);
+    return q * (UNIT_FALLBACK_G[item.unit] || 100);
+  }
+  if (item.qty != null) {
+    if (item.qty <= 20 && units[0]) return item.qty * units[0].g;
+    if (item.qty <= 20 && p.serv) return item.qty * p.serv;
+    if (item.qty <= 20) return item.qty * 100;
+    return item.qty;
+  }
+  return (units[0] && units[0].g) || p.lastGrams || p.serv || 100;
+}
+let multiTimer = null;
+// cp: the "Kopiuj" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
+function openMulti(date, meal, mode, target, cp) {
+  ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || nowMeal(), rows: [], skipped: [], found: [], target: target || null, ...(cp ? { cp: { ...cp, off: new Set() } } : {}) };
+  $('dm-when').hidden = $('dmm-copy').hidden = target === 'recipe';
+  document.querySelector('#dlg-multi .dm-mode').classList.toggle('no-copy', target === 'recipe');
+  $('multi-text').value = ''; $('dm-search').value = '';
+  renderMultiPickers(); renderMultiList();
+  openDialog($('dlg-multi'));
+  setMultiMode(mode || 'multi');   // always starts on "Dodaj wiele"
+}
+// Popup modes: "Dodaj wiele" (free-text list), "Skanuj kod" (barcode scanner), search inside the popup (no tab: shown when a scanned code is unknown),
+// "Kopiuj" (a meal from another day, items picked one by one; not when adding to a recipe).
+function setMultiMode(mode) {
+  const m = ui.multi; if (!m) return;
+  const was = m.mode;
+  m.mode = mode;
+  for (const k of ['multi', 'scan', 'copy']) $('dmm-' + k).setAttribute('aria-selected', String(k === mode));   // no tab for 'search': it only opens when a scanned code is not in the database
+  $('dm-search-pane').hidden = mode !== 'search';
+  $('dm-multi-pane').hidden = mode !== 'multi';
+  $('dm-scan-pane').hidden = mode !== 'scan';
+  $('dm-copy-pane').hidden = mode !== 'copy';
+  $('dm-ok').hidden = mode !== 'multi' && mode !== 'copy';
+  $('dm-photo').hidden = mode !== 'scan';
+  renderMultiLeft();
+  if (mode === 'scan') { if (was !== 'scan') { hideToast(); Scanner.open(); } return; }
+  if (was === 'scan') Scanner.stop();
+  if (mode === 'copy') { if (!m.cp) m.cp = { date: copySourceDay(m.date, m.meal), meal: m.meal, off: new Set() }; renderMultiCopy(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
+  updateMultiOk();
+  if (mode === 'search') renderMultiSearch();
+  // focus synchronously inside the tap handler: iOS only raises the keyboard for focus() during a user gesture
+  const el = mode === 'search' ? $('dm-search') : $('multi-text'); el.focus();
+  setTimeout(() => { if (document.activeElement !== el && $('dlg-multi').open) el.focus(); }, 60);
+}
+// A code read inside the popup: found -> entry dialog for the popup's day/meal (or the recipe being edited);
+// not found -> stay in the popup and switch to search with the code typed in.
+function scannedInPopup(code) {
+  const m = ui.multi; if (!m) return;
+  const link = /[#&](share|plan|join)=([A-Za-z0-9_-]+)/.exec(String(code));   // a QR code with a shared meal / plan / workout link
+  if (link) {
+    closeDialog($('dlg-multi')); ui.multi = null;
+    openLinkCode(link[1], link[2], link[1] === 'join');
+    return;
+  }
+  const digits = String(code).replace(/\D/g, '') || String(code), idx = lookupCode(digits);
+  if (idx == null) {
+    setMultiMode('search'); $('dm-search').value = digits; renderMultiSearch();
+    $('dm-search-info').textContent = 'Kodu ' + digits + ' nie ma w bazie. Wyszukaj produkt po nazwie.';
+    return;
+  }
+  ui.lastScan = { date: m.date, meal: m.meal, target: m.target };
+  const back = popupBack(m);
+  closeDialog($('dlg-multi')); ui.multi = null;
+  if (m.target === 'recipe') openEntryDialog(rowToProduct(idx), null, { recipe: true });
+  else { ui.date = m.date; ui.prefMeal = m.meal; openEntryDialog(rowToProduct(idx), null, { scan: true }); }
+  ui.entryBack = back;
+}
+// Cancelling the entry dialog opened from the popup goes back to the popup as it was (mode, query, day, meal).
+const popupBack = m => ({ date: m.date, meal: m.meal, target: m.target, mode: m.mode, q: $('dm-search').value });
+function reopenPopup(b) {
+  openMulti(b.date, b.meal, b.mode, b.target);
+  if (b.mode === 'search' && b.q) { $('dm-search').value = b.q; renderMultiSearch(); }
+}
+function renderMultiSearch() {
+  const m = ui.multi; if (!m) return;
+  const q = $('dm-search').value.trim();
+  let recs, items, info;
+  const toRecipe = m.target === 'recipe', own = toRecipe && ui.recipeDraft && ui.recipeDraft.id;
+  if (!q) { recs = liveRecipes(); items = recentProducts(toRecipe ? null : m.meal); info = items.length || recs.length ? (toRecipe ? 'Przepisy i ostatnio używane' : 'Przepisy i ostatnio używane: ' + MEAL_LABELS[m.meal].toLowerCase()) : 'Wpisz nazwę produktu.'; }
+  else {
+    const r = searchProducts(q); recs = searchRecipes(q); items = r.items;
+    info = r.total + recs.length ? (r.total > items.length ? 'Pokazano ' + items.length + ' z ' + fmt(r.total) + '. Dopisz słowo, aby zawęzić.' : 'Wyników: ' + (r.total + recs.length)) : 'Brak wyników.';
+  }
+  if (own) recs = recs.filter(r => r.id !== own);
+  // favourites first: favourite recipes + favourite products, then the rest without repeats
+  const favs = (q ? searchFavs(q) : liveFavs()).map(favToProduct).filter(p => p && !(own && p.recipeId === own));
+  const favKeys = new Set(favs.map(favKey));
+  const favRecs = favs.filter(p => p.recipe).map(p => p.recipe), favProds = favs.filter(p => !p.recipe);
+  recs = recs.filter(r => !favKeys.has('r:' + r.id));
+  items = favProds.concat(items.filter(p => !favKeys.has(favKey(p))));
+  m.found = items;
+  if (!q && favs.length) info = 'Ulubione, przepisy i ostatnio używane';
+  $('dm-search-info').textContent = info;
+  const pb = (p, i) => productButton(p, i).replace('data-action="pick"', 'data-action="dm-pick"');
+  $('dm-results').innerHTML = favRecs.map(recipeButton).join('') + favProds.map(pb).join('') + recs.map(recipeButton).join('') +
+    items.slice(favProds.length).map((p, i) => pb(p, i + favProds.length)).join('') +
+    (q && !items.length && !recs.length && !favRecs.length ? '<button type="button" class="btn" data-action="custom-new-from-search">Dodaj „' + esc(q) + '” jako własny produkt</button>' : '');
+}
+function renderMultiPickers() {
+  $('dm-when-txt').textContent = MEAL_LABELS[ui.multi.meal] + ' · ' + dayTitle(ui.multi.date).toLowerCase();
+  const p = ui.calPick;   // the "when" modal is open: its meals follow the day and meal it edits (the target, or the "Kopiuj" source)
+  if (!$('cal-meal-box').hidden && p && p.obj) $('cal-meals').innerHTML = mealPickHTML(p.obj.meal, p.obj === ui.multi.cp ? 'mcp-meal' : 'multi-meal', p.obj.date);
+  renderMultiLeft();
+  if (ui.multi.mode === 'copy') renderMultiCopy();
+}
+// A list of items with a checkbox each (all ticked to start with); unticked ones are left out. off = Set of unticked keys.
+function pickRowsHTML(items, off, attr) {
+  return items.map((e, i) => '<label class="ck-row' + (off.has(i) ? ' off' : '') + '"><input type="checkbox" ' + attr + '="' + i + '"' + (off.has(i) ? '' : ' checked') + ' aria-label="' + esc(e.name) + '">' +
+    '<span class="nmw"><span class="en">' + esc(e.name) + '</span>' + (e.brand ? '<span class="eb">' + esc(e.brand) + '</span>' : '') + '</span><span class="eg">' + esc(qtyLabel(e)) + (blind() ? '' : '<small>' + fmt(entryNutrition(e).kcal) + ' kcal</small>') + '</span></label>').join('');
+}
+const pickHead = (title, items, off) => { const on = items.filter((e, i) => !off.has(i)), sum = sumEntries(on);
+  return '<div class="im-head"><b>' + title + '</b><span class="muted small num">' + (items.length ? (on.length < items.length ? on.length + ' z ' : '') + items.length + ' poz.' + (blind() ? '' : ' · <span id="dcp-tot">' + fmt(sum.kcal) + '</span> kcal') : '') + '</span></div>'; };
+function renderMultiCopy() {
+  const m = ui.multi, cp = m && m.cp; if (!cp) return;
+  $('dm-cp-when-txt').textContent = MEAL_LABELS[cp.meal] + ' · ' + dayTitle(cp.date).toLowerCase();
+  const items = mealItems(cp.date, cp.meal);
+  $('dm-cp-list').innerHTML = pickHead('Pozycje', items, cp.off) +
+    (items.length ? pickRowsHTML(items, cp.off, 'data-mcp-on') : '<div class="im-empty">Brak wpisów w tym posiłku.</div>');
+  renderMultiLeft();
+  updateMultiOk();
+}
+function updateMultiOk() {
+  const m = ui.multi; if (!m) return;
+  if (m.mode === 'copy') {
+    const n = mealItems(m.cp.date, m.cp.meal).filter((e, i) => !m.cp.off.has(i)).length, same = m.cp.date === m.date && m.cp.meal === m.meal;
+    $('dm-ok').disabled = !n || same; $('dm-ok').textContent = same ? 'To ten sam posiłek' : 'Kopiuj' + (n ? ' (' + n + ')' : '');
+  } else { const n = (m.rows || []).length; $('dm-ok').textContent = 'Dodaj' + (n ? ' (' + n + ')' : ''); $('dm-ok').disabled = !n; }
+}
+function renderMultiLeft() {
+  const m = ui.multi, el = $('dm-left'); if (!m || !el) return;
+  const add = m.mode === 'multi' ? (m.rows || []).reduce((a, r) => { const x = per100Add(r.p, r.grams); for (const q in x) a[q] += x[q]; return a; }, { kcal: 0, p: 0, f: 0, c: 0 }) : null;
+  // "Kopiuj": what is left once the ticked items are copied (nothing added when copying a meal onto itself)
+  const cp = m.mode === 'copy' && m.cp, same = cp && cp.date === m.date && cp.meal === m.meal;
+  el.innerHTML = m.target === 'recipe' || m.mode === 'scan' ? '' : cp   // nothing left to count in the scanner
+    ? kcalLeftHTML(m.date, sumEntries(same ? [] : mealItems(cp.date, cp.meal).filter((e, i) => !cp.off.has(i)).map(e => ({ ...e, planned: false }))), { after: true })
+    : kcalLeftHTML(m.date, add);
+  el.hidden = !el.innerHTML;
+}
+function parseMulti() {
+  const history = recentProducts(null, 300);
+  const rows = [], skipped = [];
+  const picks = ui.multi.picks || (ui.multi.picks = {});
+  const add = (it, m) => {
+    const chosen = picks[it.raw] && m.cands.find(c => prodKey(c) === picks[it.raw]);
+    const p = chosen || m.p;
+    const basic = p.basic ? p : m.basic, grams = Math.max(1, Math.round(gramsFor(it, p, basic)));
+    rows.push({ p, item: it, basic, cands: m.cands, raw: it.raw, grams, portion: portionFor(it, p, basic, grams) });
+  };
+  for (const it of parseFoodList($('multi-text').value)) {
+    const words = it.name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w));
+    let m = matchFood(it.name, history);
+    // "por cebula marchewka", "kromka chleba pszennego z masłem": nothing matches the whole phrase -> split it greedily into the
+    // longest runs of words that each match one known product ("chleba pszennego" stays together), merging repeats of the same product.
+    if (words.length > 1 && (!m || m.tier !== 'all')) {
+      const parts = [];
+      for (let i = 0; i < words.length;) {
+        let found = null, len = 0;
+        for (let j = words.length; j > i; j--) { const r = matchFood(words.slice(i, j).join(' '), history); if (r && r.tier === 'all') { found = r; len = j - i; break; } }
+        if (!found) { parts.length = 0; break; }
+        const prev = parts[parts.length - 1];
+        if (prev && prodKey(prev.m.p) === prodKey(found.p)) prev.words.push(...words.slice(i, i + len));
+        else parts.push({ m: found, words: words.slice(i, i + len) });
+        i += len;
+      }
+      if (parts.length > 1) {
+        parts.forEach((pt, k) => add({ ...it, raw: k ? pt.words.join(' ') : it.raw.split(' ').filter(t => !parts.slice(1).some(q => q.words.includes(t))).join(' ').replace(/(\s+(z|ze|i|oraz|w|na))+$/, ''), name: pt.words.join(' '),
+          ...(k ? { qty: null, unit: null, grams: null } : {}) }, pt.m));
+        continue;
+      }
+      if (parts.length === 1) m = parts[0].m;
+    }
+    if (!m) { skipped.push(it.raw); continue; }
+    add(it, m);
+  }
+  ui.multi.rows = rows; ui.multi.skipped = skipped; ui.multi.open = null;
+  renderMultiList();
+}
+function renderMultiList() {
+  const m = ui.multi, rows = m.rows;
+  $('dm-list').hidden = !rows.length;
+  const tot = rows.reduce((a, r) => a + num(r.p.kcal, 0) * r.grams / 100, 0);
+  $('dm-list').innerHTML = rows.length ? '<div class="im-head"><b>Do dodania</b><span class="muted small num">' + rows.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot) + ' kcal') + '</span></div>' +
+    rows.map((r, i) => '<div class="dm-row">' + (r.cands.length > 1
+        ? '<button type="button" class="nm alt-btn" data-action="multi-alt" data-i="' + i + '" aria-haspopup="dialog">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + ' <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt, ' + r.cands.length + ' pasujących)</span></button>'
+        : '<span class="nm">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + '</span>') +
+      '<span class="g"><input type="text" inputmode="decimal" data-multi-g="' + i + '" value="' + numIn(r.grams) + '" aria-label="Gramy: ' + esc(r.p.name) + '">g</span>' +
+      (blind() ? '<span class="k"></span>' : '<span class="k" id="dm-k' + i + '">' + fmt(num(r.p.kcal, 0) * r.grams / 100) + ' kcal</span>') +
+      '<button type="button" class="btn ghost sm x" data-action="multi-del" data-i="' + i + '" aria-label="Usuń ' + esc(r.p.name) + '">✕</button>' +
+      '<span class="src">„' + esc(r.raw) + '”' + (r.portion ? ' <span class="pq" id="dm-pq' + i + '">= ' + esc(portionText(r.portion)) + '</span>' : '') + '</span>' +
+      '</div>').join('') : '';
+  $('dm-skip').hidden = !m.skipped.length;
+  $('dm-skip').textContent = m.skipped.length ? 'Pominięto (nie znaleziono): ' + m.skipped.join(', ') : '';
+  $('dm-ok').disabled = !rows.length;
+  $('dm-ok').textContent = 'Dodaj' + (rows.length ? ' (' + rows.length + ')' : '');
+  renderMultiLeft();
+}
+function openAlt(i) {
+  const r = ui.multi.rows[i]; if (!r) return;
+  ui.alt = { i, list: r.cands.slice() };
+  $('da-title').textContent = '„' + r.raw + '”';
+  $('da-search').value = '';
+  renderAlt();
+  openDialog($('dlg-alt'));
+  $('da-list').scrollTop = 0;
+}
+function renderAlt() {
+  const r = ui.multi.rows[ui.alt.i], cur = r ? prodKey(r.p) : '';
+  $('da-list').innerHTML = ui.alt.list.length ? ui.alt.list.map((c, j) => '<button type="button" class="res" role="option" aria-selected="' + (prodKey(c) === cur) + '" data-action="multi-pick" data-j="' + j + '">' +
+    '<span class="rn">' + (c.recipe ? '<span class="tag rcp-tag">przepis</span>' : c.basic ? '<span class="tag basic">podst.</span>' : '') + esc(c.name) + '</span>' + (blind() ? '' : '<span class="rk">' + fmt(c.kcal) + '<small>kcal / 100 g</small></span>') +
+    '<span class="rb">' + (esc([c.brand, c.qty].filter(Boolean).join(' · ')) || '&nbsp;') + '</span></button>').join('') : '<div class="empty">Brak wyników.</div>';
+}
+function confirmMulti(ev) {
+  ev.preventDefault();
+  const m = ui.multi; if (!m) return;
+  if (m.mode === 'copy') {
+    const items = mealItems(m.cp.date, m.cp.meal).filter((e, i) => !m.cp.off.has(i));
+    if (!items.length || (m.cp.date === m.date && m.cp.meal === m.meal)) return;
+    const ids = copyEntries(items, m.date, m.meal);
+    closeDialog($('dlg-multi'));
+    ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
+    commit();
+    { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
+    flash('Skopiowano ' + ids.length + ' poz. → ' + MEAL_LABELS[m.meal].toLowerCase() + (m.date > todayKey() ? ' (plan)' : ''), ids, true);
+    return;
+  }
+  if (m.mode !== 'multi' || !m.rows.length) return;
+  if (m.target === 'recipe') {
+    const items = [];
+    for (const r of m.rows) {
+      if (r.p.recipe) { const f = r.p.total > 0 ? r.grams / r.p.total : 1; items.push(...r.p.recipe.items.map(i => recipeItem(i, i.grams * f))); }
+      else items.push(recipeItem(r.p, r.grams, r.portion));
+    }
+    closeDialog($('dlg-multi')); ui.multi = null;
+    draftAdd(items);
+    return;
+  }
+  const now = Date.now();
+  let n = 0;
+  m.rows.forEach((r, i) => { const p = r.p;
+    if (p.recipe) { n += addRecipeItems(p.recipe, m.date, m.meal, p.total > 0 ? r.grams / p.total : 1, now + i * 100).length; return; }
+    n++; state.entries.push({ id: uuid(), date: m.date, meal: m.meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: r.grams,
+    per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now + i * 100, updatedAt: now + i * 100, deleted: false, ...planFlag(m.date), ...(r.portion ? { portion: r.portion } : {}) }); });
+  closeDialog($('dlg-multi'));
+  ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
+  commit();
+  { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
+  flash('Dodano ' + n + ' poz. → ' + MEAL_LABELS[m.meal].toLowerCase());
+}
+

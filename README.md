@@ -43,8 +43,12 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 | `data/products_pl.json` | baza produktów (format opisany niżej) |
 | `data/basic_pl.json` | ~140 produktów podstawowych (pieczywo, warzywa, owoce, mięso, mąki, nabiał…) z wagą sztuki / kromki / łyżki; w wyszukiwarce zawsze na górze |
 | `data/sample.json` | ~30 przykładowych produktów, używane gdy brak prawdziwej bazy |
-| `src/template.html` | cała aplikacja (HTML + CSS + JS, bez frameworków) z miejscem na bazę |
-| `build.py` | wkleja bazę (gzip + base64) do szablonu i zapisuje `dist/` |
+| `src/index.html` | szkielet aplikacji: HTML i linie `/*@include ścieżka*/`, które `build.py` zastępuje plikami z `src/` |
+| `src/styles/*.css` | style (podstawy, Dziennik, widoki i okna, ĆWICZ) |
+| `src/js/config.js` | stałe i miejsca na bazę produktów i wersję |
+| `src/js/pure/*.js` | czyste funkcje bez DOM (scalanie stanu, treningi, cele, kod QR), testowane w `tests/` |
+| `src/js/app/*.js` | reszta aplikacji, po jednym pliku na obszar (Dziennik, przepisy, skaner, synchronizacja, trening, zdarzenia…) |
+| `build.py` | skleja `src/` w jeden plik, wkleja bazę (gzip + base64) i zapisuje `dist/` |
 | `dist/caltrack.html` | gotowa aplikacja, samodzielny dokument HTML |
 | `dist/caltrack-artifact.html` | ta sama aplikacja jako fragment do artefaktu claude.ai |
 | `tests/merge.test.mjs` | testy funkcji scalania danych i innych czystych funkcji |
@@ -117,7 +121,7 @@ Instrukcja konfiguracji (Google Cloud, OAuth Client ID, adres do wpisania w *Aut
 jest w samej aplikacji: **Ustawienia → Synchronizacja z Google Drive → „Jak połączyć z Google Drive”**.
 Aplikacja pokazuje tam od razu właściwy adres dla otwartej kopii.
 
-Client ID możesz też wpisać na stałe w `src/template.html` (`const DEFAULT_CLIENT_ID = '…'`) i przebudować.
+Client ID możesz też wpisać na stałe w `src/js/config.js` (`const DEFAULT_CLIENT_ID = '…'`) i przebudować.
 
 Jak działa synchronizacja:
 - przy starcie aplikacji (ciche odnowienie tokenu; jeśli się nie uda, pojawia się „Zaloguj ponownie”, bez wyskakujących okien),

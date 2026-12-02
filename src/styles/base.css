@@ -1,0 +1,285 @@
+/* Layout: one narrow column like a kitchen-scale readout; the day summary is drawn as the Polish
+   "Wartość odżywcza" package label (heavy ink rules, condensed black type, tabular numbers). */
+:root {
+  --paper: #eef0ec;
+  --card: #ffffff;
+  --ink: #15181a;
+  --muted: #5a625d;
+  --hair: #cfd4ce;
+  --soft: #e2e6e0;
+  --field: #ffffff;
+  --accent: #0a6b4d;
+  --accent-ink: #ffffff;
+  --accent-soft: #d5ebe1;
+  --ok: #1d7a44;
+  --warn: #9c5f00;
+  --over: #b02a20;
+  --under: #2367c4;
+  --focus: #1f6fd1;
+  --m-p: #2f6fb5; --m-f: #c88a12; --m-c: #0a6b4d;
+  --meal-sniadanie: #257de0; --meal-drugie: #f47230; --meal-obiad: #00b894; --meal-podwieczorek: #f2a600; --meal-kolacja: #ee7fac;
+  --shadow: 0 1px 0 rgba(20, 24, 26, .06), 0 8px 24px rgba(20, 24, 26, .08);
+  --font-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --nav-h: 64px;
+  --needs: #8a4fd6;
+  --nogoal: #d1a514;   /* days without a goal (charts, calendars) */
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1112; --sep: #0b0d0e; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
+    --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
+    --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
+    --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1112; --sep: #0b0d0e; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
+  --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
+  --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
+  --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+/* App shell: header and nav stay put, only <main> scrolls (no iOS rubber-band jumps of the bars). */
+html { -webkit-text-size-adjust: 100%; height: 100%; box-sizing: border-box; overscroll-behavior: none; background: var(--card); }   /* header and bottom bar are both --card, so overscroll at either end matches */
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 15px/1.45 var(--font-body);
+  position: fixed; inset: 0; height: auto; overflow: hidden; overscroll-behavior: none;
+}
+body {
+  display: flex; flex-direction: column;
+}
+.num, .tab { font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+a { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 640px; margin: 0 auto; }
+
+/* Header */
+.top {
+  flex: none; position: relative; z-index: 20;
+  background: var(--card); border-bottom: 1px solid var(--bar-line);   /* thin and soft, the same as the bottom nav's */
+}
+.standalone .top { padding-top: env(safe-area-inset-top, 0px); }
+.top .wrap { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding-block: 10px; min-width: 0; }
+/* Sync chip on the left, the JEDZ | ĆWICZ switch in the middle, settings (and a live workout) on the right */
+.top .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.top .wrap > * { grid-row: 1; }
+.top .wrap > .chip { grid-column: 1; justify-self: start; }
+.top .wrap > .mode-seg { grid-column: 2; }
+.top .wrap > .wk-live { grid-column: 3; justify-self: start; }
+.top .wrap > .gear { grid-column: 3; justify-self: end; }
+.top .wrap > .spacer { display: none; }
+.top .spacer { flex: 1; }
+/* Workout in progress: a pulsing button next to the mode switch, back to the workout from anywhere */
+.wk-live { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px 0 4px; border: 2px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); cursor: pointer; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.wk-live[hidden] { display: none; }
+.wk-live .wl-ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.wk-live .wl-ico::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: wk-ping 1.6s ease-out infinite; }
+.wk-live svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; animation: wk-lift 1.6s ease-in-out infinite; }
+@keyframes wk-ping { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes wk-lift { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
+@media (max-width: 330px) { .wk-live { padding: 0 4px; } .wk-live .wl-t { display: none; } }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
+  border: 1px solid var(--hair); background: var(--card); border-radius: 999px;
+  font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; min-width: 0; flex: 0 1 auto;
+}
+.chip #sync-chip-text { overflow: hidden; text-overflow: ellipsis; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair); flex: none; }
+.chip[data-state="ok"] .dot { background: var(--ok); }
+.chip[data-state="syncing"] .dot { background: var(--warn); }
+.chip[data-state="error"] .dot, .chip[data-state="relogin"] .dot { background: var(--over); }
+.chip[data-state="offline"] .dot { background: var(--muted); }
+@media (max-width: 480px) { :root { --nav-h: 56px; } .top .wrap { padding-block: 6px; } .chip { min-height: 32px; } main { padding-block: 10px 24px !important; } }
+@media (max-width: 380px) { .top .wrap { gap: 6px; } }
+
+/* Settings: round button in the header (settings cover both eating and training) */
+.gear { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--hair); background: var(--card); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.gear svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gear:hover { border-color: var(--ink); }
+.gear[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+@media (max-width: 480px) {
+  .gear { width: 36px; height: 36px; }
+  /* narrow screens: the sync chip shrinks to a round status dot (its text stays in the tooltip and in Settings) */
+  .top .chip { width: 36px; height: 36px; min-height: 36px; padding: 0; justify-content: center; flex: none; }
+  .top .chip #sync-chip-text { display: none; }
+  .top .chip .dot { width: 12px; height: 12px; }
+}
+
+/* Banners */
+.banner { margin-top: 12px; padding: 10px 12px; border-left: 4px solid var(--warn); background: var(--card); font-size: 14px; }
+.banner.err { border-left-color: var(--over); }
+/* notices float above everything (in the page flow the sticky diary head would cover them) */
+.banner-stack { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 12px; right: 12px; max-width: 616px; margin: 0 auto; display: grid; gap: 8px; pointer-events: none; }
+.banner-stack .banner { margin: 0; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: var(--shadow); border: 1px solid var(--hair); border-left: 4px solid var(--warn); }
+.banner-stack .banner.err { border-left-color: var(--over); }
+.banner-stack .banner[hidden] { display: none; }
+.banner .bx { flex: none; width: 36px; height: 36px; margin: -6px -4px -6px 0; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+
+main {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+  padding-block: 16px 32px;
+}
+/* Desktop browsers draw a classic grey scrollbar with arrows (looks disabled in the dark theme): thin, in the theme's colours. */
+::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 55%, transparent); border-radius: 3px; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+@supports not selector(::-webkit-scrollbar) { html, main, dialog, dialog * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 60%, transparent) transparent; } }
+.view { display: grid; gap: 18px; }
+/* Diary: the date bar sticks to the top of the scroll area (background extends into the gutters); the day totals live in the bottom bar. */
+.diary-head { position: sticky; top: -16px; z-index: 5; background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(-16px -100vmax 0 -100vmax); margin-top: -16px; padding-top: 16px; }
+@media (max-width: 480px) { .diary-head { top: -10px; margin-top: -10px; padding-top: 10px; } }
+@media (pointer: coarse) { html.kb .nav, html.kb .toast { display: none; } }
+
+h2.section {
+  margin: 0; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 22px;
+  text-transform: uppercase; letter-spacing: .01em; text-wrap: balance;
+}
+.eyebrow { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer;
+  font-weight: 600; font-size: 14.5px; text-decoration: none;
+}
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: var(--hair); }
+.btn.danger { border-color: var(--over); color: var(--over); }
+.btn.danger[data-armed="1"] { background: var(--over); color: var(--card); }
+/* Diary: "Dodaj" bar pinned between the scrolling content and the bottom nav */
+.add-bar { flex: none; position: relative; z-index: 24; background: var(--paper); padding-block: 8px; border-top: 1px solid var(--hair); }
+.add-bar .wrap { display: grid; gap: 6px; }
+.add-bar .add-big { min-height: 46px; }
+/* Day totals: 4 compact meters (value / goal + thin progress bar in the goal-status colour) */
+.day-bar { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 10px; font-variant-numeric: tabular-nums; }
+.day-bar.has-bal { grid-template-columns: 1.5fr .85fr .85fr .85fr 1fr; gap: 8px; }
+.day-bar .db { display: grid; gap: 2px; min-width: 0; }
+.day-bar .db-bal { padding-left: 8px; border-left: 1px solid var(--hair); }
+.kleft { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -2px; }
+.day-bar .wg-tip { grid-column: 1 / -1; font-size: 12px; line-height: 1.3; color: var(--muted); padding: 5px 8px; border-left: 3px solid var(--accent); background: var(--accent-soft); }
+.day-bar .wg-tip b { color: var(--accent); }
+.day-bar .kleft { grid-column: 1 / -1; margin: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kleft b { color: var(--ink); } .kleft .over { color: var(--over); }
+.day-bar .db-bal .db-s { font-size: 10.5px; line-height: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.day-bar .db-bal.minus b { color: var(--under); } .day-bar .db-bal.plus b { color: var(--over); } .day-bar .db-bal.unk b { color: var(--muted); }
+.day-bar .db-h + .db-t { margin-top: -3px; }
+.day-bar .db-h { font-size: 8.5px; line-height: 1.1; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-bar .db-h .ls { display: none; }
+@media (max-width: 430px) { .day-bar .db-h .lf { display: none; } .day-bar .db-h .ls { display: inline; } }
+@media (max-width: 380px) { .day-bar .db-h { font-size: 8px; letter-spacing: .03em; } }
+.day-bar .blind-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--paper); padding: 8px 10px; font-size: 13px; line-height: 1.3; }
+.day-bar .blind-bar b { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 15px; text-transform: uppercase; margin-right: 4px; }
+.day-bar .blind-bar span { flex: 1; min-width: 0; opacity: .9; }
+.day-bar .blind-bar .btn { flex: none; background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.day-bar .db-t { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; font-size: 12px; color: var(--muted); overflow: hidden; }
+.day-bar .db-t b { font-size: 15px; color: var(--ink); font-weight: 700; }
+.day-bar .db-k .db-t b { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
+.day-bar .db i { display: block; height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
+.day-bar .db i s { display: block; height: 100%; background: var(--accent); text-decoration: none; }
+.day-bar .ok b { color: var(--ok); } .day-bar .ok i s { background: var(--ok); }
+.day-bar .under b { color: var(--under); } .day-bar .under i s { background: var(--under); }
+.day-bar .over b { color: var(--over); } .day-bar .over i s { background: var(--over); }
+.day-bar .db-t small { font-size: inherit; }
+.day-bar .db-d { font-size: 13px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 1px; }
+.day-bar .db-d { display: flex; align-items: center; gap: 2px; }
+.day-bar .db-d .fk { width: 12px; height: 12px; flex: none; transform: rotate(30deg); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.day-bar .ok .db-d { color: var(--ok); } .day-bar .under .db-d { color: var(--under); } .day-bar .over .db-d { color: var(--over); }
+@media (max-width: 380px) { .day-bar { gap: 6px; grid-template-columns: 1.15fr 1fr 1fr 1fr; } .day-bar.has-bal { gap: 5px; grid-template-columns: 1.55fr .8fr .8fr .8fr 1fr; } .day-bar .db-t { font-size: 10.5px; gap: 2px; } .day-bar .db-t b { font-size: 14px; } .day-bar .db-k .db-t b { font-size: 16px; } .day-bar .db-t .u { display: none; } }
+@media (pointer: coarse) { html.kb .add-bar { display: none; } }
+html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76px) + 10px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
+.add-big { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.add-big .add-txt { display: grid; line-height: 1.05; text-align: left; }
+.add-big .add-txt small { font-family: var(--font-body); font-weight: 600; font-stretch: normal; font-size: 12px; text-transform: none; letter-spacing: .01em; opacity: .8; }
+.add-big .add-txt small:empty { display: none; }
+.add-big svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+/* Two-line Diary layout: the day's totals in the sticky head; "Dodaj" lower, its text on one line, from the left */
+:root { --line: color-mix(in srgb, var(--ink) 22%, transparent); --bar-line: color-mix(in srgb, var(--ink) 14%, transparent); --mcols: 58px repeat(3, 48px); --mgap: 12px; }   /* the KCAL / B / T / W columns, shared by the legend, the day's totals and the meals */
+/* Two-line layout: the day's totals sit in the sticky head under the KCAL B T W legend, each figure in its column
+   (eaten, "/goal", bar, left to eat, stacked and right-aligned); the balance to the side as before. */
+.diary-head .day-bar, .diary-head .day-bar.has-bal { grid-template-columns: var(--mcols) minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 var(--mgap); margin-top: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--hair);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.diary-head .day-bar .db:not(.db-bal) { justify-items: end; text-align: right; gap: 1px; }
+.diary-head .day-bar .db:not(.db-bal) .db-h { display: none; }   /* named by the legend above */
+.diary-head .day-bar .db:not(.db-bal) .db-t { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.1; }
+.diary-head .day-bar .db:not(.db-bal) .db-t small { font-size: 11px; }
+.diary-head .day-bar .db:not(.db-bal) i { justify-self: stretch; height: 3px; margin-top: 2px; }
+.diary-head .day-bar .db-k .db-t b { font-size: 17px; }
+.diary-head .day-bar .dbl { grid-row: 1; text-align: right; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); padding-bottom: 3px; }
+.diary-head .day-bar .db:not(.db-bal) { grid-row: 2; }
+.diary-head .day-bar .db-bal { grid-column: 5; grid-row: 1 / span 2; justify-self: end; align-self: stretch; align-content: start; }   /* from the top, its separator the bar's full height */
+.diary-head .day-bar .wg-tip, .diary-head .day-bar .kleft { grid-row: 3; }
+.diary-head .day-bar .blind-bar { grid-column: 1 / 6; grid-row: 1 / span 2; }
+html[data-dl="2"] .add-bar:not(:has(#day-sum-back:not([hidden]))) { padding-block: 0; border-top: 0; }   /* empty unless the day summary's "Wróć do dziennika" shows */
+html[data-dl="2"] .add-bar #add-open { display: none; }   /* no big "Dodaj": every meal has its own [+] */
+.btn.big { min-height: 56px; font-size: 17px; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; letter-spacing: .03em; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row > .grow { flex: 1 1 160px; min-width: 0; }
+
+/* Fields */
+label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+input[type="text"], input[type="number"], input[type="search"], input[type="date"], select, textarea {
+  width: 100%; min-height: 44px; padding: 8px 10px; background: var(--field); border: 1.5px solid var(--hair);
+  border-radius: 3px; color: var(--ink); font-size: 16px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--ink); }
+textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
+@media (pointer: coarse) { textarea { font-size: 16px; } }   /* iOS zooms into focused fields under 16px */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.goal-kcal { max-width: 200px; }
+.goals-pane { display: grid; gap: 8px; }
+.goals-pane[hidden] { display: none; }
+.goals-pane.off { opacity: .5; }
+.wg-low { display: block; color: var(--warn); font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+.wg-line .wg-ask { color: var(--warn); font-weight: 600; font-size: 13.5px; }
+.wg-line { display: grid; gap: 2px; border-left: 4px solid var(--accent); background: var(--card); padding: 8px 12px; margin-top: 8px; font-size: 14px; }
+.g-from { max-width: 220px; }
+.goal-hist { display: grid; }
+.gh-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
+.gh-row .gd { font-weight: 700; }
+.gh-row .gv { grid-column: 1; font-size: 13px; color: var(--muted); }
+.gh-row .gm { grid-column: 1; font-size: 12px; color: var(--muted); }
+.gh-row .ga { grid-row: 1 / span 3; grid-column: 2; display: flex; gap: 12px; }
+.gh-row .ga button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 34px; font-size: 13.5px; }
+.gh-row .ga button.danger { color: var(--over); }
+.gh-row.cur .gd::after { content: " · obowiązuje"; color: var(--ok); font-weight: 600; font-size: 12.5px; }
+.gh-row.edit { background: var(--accent-soft); }
+label.chk { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-weight: 600; }
+label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+#wg-mode { justify-self: start; margin-top: 2px; }
+.day-bar .db i.nogoal { background: none; }
+.range { display: grid; gap: 6px; }
+.range-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.range-dates label { min-width: 0; }
+.range-dates input { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; min-height: 40px; padding-inline: 8px; font-size: 16px; display: block; }
+.range-presets { justify-self: start; }
+.range-presets button { min-height: 34px; padding: 0 10px; font-size: 13px; }
+#goals-form .seg, #tol-seg { justify-self: start; }
+.wipe-confirm { display: grid; gap: 10px; border-color: var(--over); }
+.wipe h3 { color: var(--over) !important; }
+.goal-calc { font-size: 14px; font-variant-numeric: tabular-nums; }
+.goal-calc .muted { font-size: 12px; }
+.goal-calc.err { color: var(--over); }
+@media (max-width: 420px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.panel { background: var(--card); border: 1px solid var(--hair); padding: 16px; display: grid; gap: 12px; }
+

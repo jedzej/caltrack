@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build CalTrack: embed the product DB (gzip + base64) into src/template.html.
+"""Build CalTrack: assemble src/index.html (its /*@include path*/ lines replaced by the files under src/)
+and embed the product DB (gzip + base64).
 
 Outputs:
   dist/caltrack.html           standalone HTML document (also copied to dist/index.html for GitHub Pages)
@@ -10,11 +11,14 @@ import datetime
 import subprocess
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-TEMPLATE = ROOT / "src" / "template.html"
+SRC = ROOT / "src"
+INDEX = SRC / "index.html"
+INCLUDE = re.compile(r"^/\*@include (\S+)\*/\n", re.M)
 DATA = ROOT / "data" / "products_pl.json"
 SAMPLE = ROOT / "data" / "sample.json"
 DIST = ROOT / "dist"
@@ -41,6 +45,17 @@ def load_db():
     return src, db, compact
 
 
+def assemble() -> str:
+    """src/index.html with every line `/*@include path*/` replaced by that file (path relative to src/), in place."""
+    def include(m):
+        path = SRC / m.group(1)
+        if not path.is_file():
+            sys.exit(f"Błąd: brak pliku {path.relative_to(ROOT)} (include w {INDEX.relative_to(ROOT)})")
+        text = path.read_text(encoding="utf-8")
+        return text if text.endswith("\n") else text + "\n"
+    return INCLUDE.sub(include, INDEX.read_text(encoding="utf-8"))
+
+
 def extract_fragment(html: str) -> str:
     try:
         head = html.split("<!--FRAGMENT-START-->", 1)[1].split("<!--HEAD-END-->", 1)[0]
@@ -51,7 +66,7 @@ def extract_fragment(html: str) -> str:
 
 
 def main():
-    template = TEMPLATE.read_text(encoding="utf-8")
+    template = assemble()
     count = template.count(PLACEHOLDER)
     if count != 1:
         sys.exit(f"Błąd: placeholder {PLACEHOLDER} występuje {count} razy (oczekiwano 1)")

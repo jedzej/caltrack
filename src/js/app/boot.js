@@ -1,0 +1,40 @@
+/* ---------- Boot ---------- */
+async function boot() {
+  applyTheme();
+  if (prefGet('mode') === 'fit') { ui.mode = 'fit'; const v = prefGet('view:fit'); ui.view = FIT_VIEWS.includes(v) ? v : 'workout'; }
+  render();
+  const storeP = Store.open();   // start IndexedDB before the CPU-heavy DB decode so its callbacks are not starved
+  const dbP = loadDB();
+  await storeP;
+  if (Store.mode === 'mem') showStorageBanner('Przeglądarka nie pozwala zapisywać danych (tryb prywatny lub zablokowane dane witryny). Wpisy znikną po zamknięciu karty. Użyj eksportu, aby je zachować.');
+  try {
+    const saved = await Store.get('state');
+    if (saved) state = normalizeState(saved);
+    else state.settings.driveClientId = DEFAULT_CLIENT_ID;
+    if (!state.deviceId) state.deviceId = uuid();
+    const l = await Store.get('local');
+    if (l && typeof l === 'object') local = { fileId: l.fileId || null, connected: !!l.connected, lastSync: num(l.lastSync, 0) };
+  } catch (e) {
+    console.error(e);
+    if (e.readFailed) {   // don't overwrite data we merely failed to read: keep this session in memory only
+      Store.mode = 'mem';
+      showStorageBanner('Nie udało się odczytać zapisanych danych (' + e.message + '). Ta sesja działa tylko w pamięci, aby niczego nie nadpisać. Odśwież stronę; zmiany z tej sesji zachowaj eksportem.');
+    } else showStorageBanner('Zapisane dane są nieczytelne (' + e.message + '). Zaczynam od pustego dziennika.');
+  }
+  { const r = runAutoGoal(false); if (r && r.pendingSaved) { saveState(); Sync.schedule(); } if (r && !r.err && !r.kept) { saveState(); Sync.schedule(); if (r.changed) setTimeout(() => flash('Nowy cel kalorii: ' + fmt(r.kcal) + ' kcal (' + WHY_L[r.meta.why] + ')' + (r.meta.low ? '. Mało danych, cel orientacyjny.' : '.')), 600); } }
+  render();
+  Rest.load();
+  await dbP;
+  render();
+  handleShareHash();
+  if (local.connected) { Sync.set('idle'); Sync.run('start'); }
+  // Day rollover: keep "today" fresh if the app stays open past midnight.
+  let lastToday = todayKey();
+  let lastMeal = nowMeal();
+  setInterval(() => {   // keep "today" and the current-meal clock fresh while the app stays open
+    const t = todayKey(), nm = nowMeal();
+    if (t !== lastToday) { if (ui.date === lastToday) ui.date = t; lastToday = t; lastMeal = nm; const r = runAutoGoal(false); if (r && (!r.err || r.pendingSaved)) { syncCurrentGoal(); saveState(); Sync.schedule(); } render(); }
+    else if (nm !== lastMeal) { lastMeal = nm; if (ui.view === 'diary' || ui.view === 'settings') render(); }
+  }, 60000);
+}
+boot();
