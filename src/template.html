@@ -613,7 +613,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .verdict[data-v="above"] .v { color: var(--over); }
 
 /* History */
-.chart-wrap { position: relative; background: var(--card); border: 1px solid var(--hair); padding: 10px 6px 4px; }
+.chart-wrap { position: relative; background: var(--card); border: 1px solid var(--hair); padding: 10px 6px 4px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* sliding a finger over a chart must not select text */
 .chart-wrap svg { display: block; width: 100%; height: auto; }
 .chart-wrap .axis text { fill: var(--muted); font: 11px var(--font-body); }
 .chart-wrap .grid line { stroke: var(--hair); stroke-width: 1; }
@@ -6147,6 +6147,7 @@ $('weight-form').addEventListener('submit', saveWeight);
     if (ev.target.closest && ev.target.closest('svg[data-tip]')) { down = true; show(ev, false); } else hide();
   });
   document.addEventListener('pointerup', ev => { if (!down) return; down = false; if (ev.target.closest && ev.target.closest('svg[data-tip]')) show(ev, true); else if (cur) show({ target: cur.primary, clientX: ev.clientX }, true); });
+  document.addEventListener('selectstart', ev => { const el = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement; if (el && el.closest('.chart-wrap')) ev.preventDefault(); });   // no browser text selection while dragging over a chart
   document.addEventListener('pointercancel', () => { down = false; if (cur && !cur.pinned) hide(); });   // the finger started scrolling the page
   document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.tip-go')) setTimeout(hide, 0); });
 })();
