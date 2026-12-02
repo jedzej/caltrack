@@ -70,8 +70,11 @@ function renderMeasure() {
     const y = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
     const ww = (W - padL - padR) / weeks.length;
     const wkOf = k => weeks.find(wk => k >= wk.m && k < addDays(wk.m, 7));
-    const tips = pts.map(w => { const wk = wkOf(w.date); return [+xc(w.date).toFixed(1), tipDay(w.date), fmtKg(w.kg) + ' kg' + (wk && wk.avg != null ? ' · śr. tyg. ' + fmtKg(wk.avg) + ' kg' : ''), '', w.date]; });
-    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Waga ciała: pomiary i średnie tygodniowe" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
+    // rolling 7-day average at each weigh-in: the weigh-ins of the 7 days up to it (earlier ones outside the range count too),
+    // so the line ends at the latest weigh-in with the same figure as the "Śr. 7 dni" tile and the weight goal
+    const roll = new Map(pts.map(w => { const ws = list.filter(x => x.date > addDays(w.date, -7) && x.date <= w.date); return [w.date, ws.reduce((a, x) => a + x.kg, 0) / ws.length]; }));
+    const tips = pts.map(w => { const wk = wkOf(w.date); return [+xc(w.date).toFixed(1), tipDay(w.date), fmtKg(w.kg) + ' kg · śr. 7 dni ' + fmtKg(roll.get(w.date)) + ' kg' + (wk && wk.avg != null ? ' · śr. tyg. ' + fmtKg(wk.avg) + ' kg' : ''), '', w.date]; });
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Waga ciała: pomiary, średnia z 7 dni i średnie tygodniowe" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
     for (let v = lo; v <= hi + 1e-9; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
     for (const wk of weeks) svg += '<line class="wsep" x1="' + xd(wk.m).toFixed(1) + '" x2="' + xd(wk.m).toFixed(1) + '" y1="' + padT + '" y2="' + (H - padB) + '"/>';
     svg += '</g><g class="axis">';
@@ -86,6 +89,7 @@ function renderMeasure() {
         '<text class="wband-t" x="' + (W - padR - 4) + '" y="' + (y2 - 4).toFixed(1) + '" text-anchor="end">cel</text>';
     }
     if (pts.length > 1) svg += '<polyline class="wline" points="' + pts.map(w => xc(w.date).toFixed(1) + ',' + y(w.kg).toFixed(1)).join(' ') + '"/>';
+    if (pts.length > 1) svg += '<polyline class="wroll" points="' + pts.map(w => xc(w.date).toFixed(1) + ',' + y(roll.get(w.date)).toFixed(1)).join(' ') + '"><title>Średnia z 7 dni (krocząca)</title></polyline>';
     svg += pts.map(w => '<circle class="wdot" r="2.8" cx="' + xc(w.date).toFixed(1) + '" cy="' + y(w.kg).toFixed(1) + '"><title>' + w.date + ': ' + fmtKg(w.kg) + ' kg</title></circle>').join('');
     for (const wk of weeks) {
       if (wk.avg == null) continue;
@@ -94,7 +98,7 @@ function renderMeasure() {
       if (ww >= 30) svg += '<text class="wavg-l" x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (yy - 6).toFixed(1) + '" text-anchor="middle">' + fmtKg(wk.avg) + '</text>';
     }
     const fitW = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg })));
-    h += '<div class="chart-wrap">' + svg + '<div class="wlegend"><span class="lg-dot">pomiary</span><span class="lg-avg">średnia tygodnia (pn–nd)</span>' + (band ? '<span class="lg-band">cel ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg</span>' : '') + '</div></div>' +
+    h += '<div class="chart-wrap">' + svg + '<div class="wlegend"><span class="lg-dot">pomiary</span><span class="lg-roll">średnia z 7 dni</span><span class="lg-avg">średnia tygodnia (pn–nd)</span>' + (band ? '<span class="lg-band">cel ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg</span>' : '') + '</div></div>' +
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + (fitW.slope < 0 ? 'down' : 'up') + '">' + fmtDiff(fitW.slope * 7) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
