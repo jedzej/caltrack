@@ -224,6 +224,12 @@ html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76p
 .diary-head .day-bar .dbl { grid-row: 1; text-align: right; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); padding-bottom: 3px; }
 .diary-head .day-bar .db:not(.db-bal) { grid-row: 2; }
 .diary-head .day-bar .db-bal { grid-column: 5; grid-row: 1 / span 2; justify-self: end; align-self: stretch; align-content: start; }   /* from the top, its separator the bar's full height */
+.diary-head .day-bar .db-bal { gap: 0; }   /* lined up with the KCAL B T W columns: "BILANS" as their legend, the balance as eaten, the planned one as "/goal" */
+.diary-head .day-bar .db-bal .db-h { font-size: 11px; line-height: inherit; font-weight: 600; letter-spacing: .04em; padding-bottom: 3px; }
+.diary-head .day-bar .db-bal .db-t { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.1; }
+.diary-head .day-bar .db-bal .db-t b { font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.diary-head .day-bar .db-bal .db-t small { font-size: 11px; }
+.diary-head .day-bar .db-bal .db-s { margin-top: 3px; }
 .diary-head .day-bar .wg-tip, .diary-head .day-bar .kleft { grid-row: 3; }
 .diary-head .day-bar .blind-bar { grid-column: 1 / 6; grid-row: 1 / span 2; }
 html[data-dl="2"] .add-bar:not(:has(#day-sum-back:not([hidden]))) { padding-block: 0; border-top: 0; }   /* empty unless the day summary's "Wróć do dziennika" shows */

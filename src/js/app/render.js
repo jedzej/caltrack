@@ -46,14 +46,16 @@ function renderLive() {
 }
 
 // Bottom of the Diary: the day's balance, eaten minus the day's energy needs (needsFor); negative = deficit.
+// With a calorie goal, the planned balance (goal minus needs) follows it like a meter's goal: "−480/−500".
 const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v / 10) * 10));
-function balanceRow(k, r, eaten) {
+function balanceRow(k, r, eaten, goalKcal) {
   if (!r) return '';
   if (r.uncertain || !(r.tdee > 0)) return '<div class="db db-bal unk" title="Pierwsze 14 dni śledzenia (od ' + esc(dayTitle(r.uncertain).toLowerCase()) + '): za mało danych, żeby ocenić spalanie, więc bilans jest nieznany.">' +
     '<span class="db-h">Bilans</span><span class="db-t"><b>?</b></span><span class="db-s">nieznany</span></div>';
-  const burn = Math.round(r.tdee / 10) * 10, bal = eaten - burn;
-  return '<div class="db db-bal ' + (bal > 0 ? 'plus' : 'minus') + '" title="' + (k === todayKey() ? 'Na razie: z' : 'Z') + 'jedzone ' + fmt(eaten) + ' kcal minus szacowane spalanie ok. ' + fmt(burn) + ' kcal (z ostatnich 14 dni)' + (r.low && r.low.length ? ', mało danych' : '') + '. Minus = deficyt, plus = nadwyżka.">' +
-    '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b></span>' +
+  const burn = Math.round(r.tdee / 10) * 10, bal = eaten - burn, planned = goalKcal > 0 ? goalKcal - burn : null;
+  return '<div class="db db-bal ' + (bal > 0 ? 'plus' : 'minus') + '" title="' + (k === todayKey() ? 'Na razie: z' : 'Z') + 'jedzone ' + fmt(eaten) + ' kcal minus szacowane spalanie ok. ' + fmt(burn) + ' kcal (z ostatnich 14 dni)' + (r.low && r.low.length ? ', mało danych' : '') + '.' +
+    (planned != null ? ' Planowany bilans: ' + signed(planned) + ' kcal (cel ' + fmt(goalKcal) + ' kcal minus spalanie).' : '') + ' Minus = deficyt, plus = nadwyżka.">' +
+    '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b>' + (planned != null ? '<small>/' + signed(planned) + '</small>' : '') + '</span>' +
     '<span class="db-s">' + (bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero') + (r.low && r.low.length ? '*' : '') + '</span></div>';
 }
 // Day summary (tap on the Diary's goal tiles): shown in the Diary in place of the meals and the "Dodaj" button, under the
@@ -127,7 +129,7 @@ function renderDiary() {
     };
     const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
-    const bal = balanceRow(k, r, t.kcal);
+    const bal = balanceRow(k, r, t.kcal, g.kcal);
     $('day-bar').classList.toggle('has-bal', !!bal);
     $('day-bar').innerHTML = (twoLine() ? '<span class="dbl" aria-hidden="true">KCAL</span><span class="dbl" aria-hidden="true">B</span><span class="dbl" aria-hidden="true">T</span><span class="dbl" aria-hidden="true">W</span>' : '') + (wgPendingAt(k) ? '<div class="wg-tip"><b>Cel wagowy: zbieram dane.</b> ' + WG_PENDING_TIP + '</div>' : '') + meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
   }
