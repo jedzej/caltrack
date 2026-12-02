@@ -5,6 +5,11 @@ document.addEventListener('click', (ev) => {
   const a = t.dataset.action;
   if (fitAction(a, t)) return;
   switch (a) {
+    case 'wseries': {   // the weight chart's legend: hide / show a series
+      const s = t.dataset.s, hs = new Set(local.wHide || []);
+      if (hs.has(s)) hs.delete(s); else hs.add(s);
+      local.wHide = [...hs]; saveLocal(); renderMeasure(); break;
+    }
     case 'nav': {
       ui.view = t.dataset.view; ui.daySum = false; if (ui.view !== 'history') ui.historyReveal = false;
       if (FIT_VIEWS.includes(ui.view)) ui.mode = 'fit'; else if (EAT_VIEWS.includes(ui.view)) ui.mode = 'eat';

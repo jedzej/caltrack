@@ -99,7 +99,9 @@ function renderMeasure() {
       if (ww >= 30) svg += '<text class="wavg-l" x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (yy - 6).toFixed(1) + '" text-anchor="middle">' + fmtKg(wk.avg) + '</text>';
     }
     const fitW = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg })));
-    h += '<div class="chart-wrap">' + svg + '<div class="wlegend"><span class="lg-dot">pomiary</span><span class="lg-roll">średnia z 7 dni</span><span class="lg-avg">średnia tygodnia (pn–nd)</span>' + (band ? '<span class="lg-band">cel ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg</span>' : '') + '</div></div>' +
+    // the legend shows / hides each series (remembered on this device)
+    const hide = local.wHide || [], lg = (s, label) => '<button type="button" class="lg-' + s + '" data-action="wseries" data-s="' + s + '" aria-pressed="' + !hide.includes(s) + '" title="Pokaż / ukryj">' + label + '</button>';
+    h += '<div class="chart-wrap wchart' + hide.map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'średnia z 7 dni') + lg('avg', 'średnia tygodnia (pn–nd)') + (band ? lg('band', 'cel ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg') : '') + '</div></div>' +
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + (fitW.slope < 0 ? 'down' : 'up') + '">' + fmtDiff(fitW.slope * 7) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
