@@ -112,7 +112,7 @@ a { color: var(--accent); }
 /* Settings: round button in the header (settings cover both eating and training) */
 .gear { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--hair); background: var(--card); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding: 0; }
 .gear svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.gear:hover { border-color: var(--ink); }
+@media (hover: hover) { .gear:hover { border-color: var(--ink); } }
 .gear[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 @media (max-width: 480px) {
   .gear { width: 36px; height: 36px; }
@@ -162,9 +162,9 @@ h2.section {
   border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer;
   font-weight: 600; font-size: 14.5px; text-decoration: none;
 }
-.btn:hover { background: var(--soft); }
+@media (hover: hover) { .btn:hover { background: var(--soft); } }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.primary:hover { filter: brightness(1.08); }
+@media (hover: hover) { .btn.primary:hover { filter: brightness(1.08); } }
 .btn.ghost { border-color: var(--hair); }
 .btn.danger { border-color: var(--over); color: var(--over); }
 .btn.danger[data-armed="1"] { background: var(--over); color: var(--card); }

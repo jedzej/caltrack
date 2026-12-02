@@ -18,7 +18,7 @@
 .fsel + .fsel { border-top: 1.5px solid var(--hair); padding-top: 8px; margin-top: 3px; }   /* muscle group | equipment */
 @media (max-width: 360px) { .fsel button { font-size: 11.5px; } }
 .xr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; width: 100%; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; cursor: pointer; }
-.xr:hover { background: var(--soft); }
+@media (hover: hover) { .xr:hover { background: var(--soft); } }
 .xr .xn { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
 .xr .xm { grid-column: 2; font-size: 12px; color: var(--muted); }
 .xr .xl { grid-row: span 2; grid-column: 3; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.25; }
@@ -43,7 +43,7 @@
 .plan-card .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 34px; font-size: 13.5px; }
 .pb-list { display: grid; gap: 8px; }
 .plan-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: baseline; width: 100%; padding: 10px 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
-.plan-btn:hover { background: var(--soft); }
+@media (hover: hover) { .plan-btn:hover { background: var(--soft); } }
 .plan-btn .pb-name { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 19px; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; }
 .plan-btn .pb-n { font-size: 12.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .pb-groups, .pv-groups { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -75,12 +75,12 @@
 .wx { background: var(--card); border: 1px solid var(--hair); display: grid; }
 .wx-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: start; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); }
 .wx-head .wx-name { all: unset; cursor: pointer; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 17px; text-transform: uppercase; letter-spacing: .01em; line-height: 1.15; overflow-wrap: anywhere; color: var(--ink); }
-.wx-head .wx-name:hover { color: var(--accent); }
+@media (hover: hover) { .wx-head .wx-name:hover { color: var(--accent); } }
 .wx-head .wx-name:focus-visible { outline: 3px solid var(--focus); }
 .wx-head .wx-sub { grid-column: 1; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 8px; }
 .wx-head .wx-tools { grid-row: span 2; display: flex; gap: 2px; }
 .wx-head .ico { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 34px; min-height: 34px; display: inline-grid; place-items: center; border-radius: 4px; font-size: 16px; padding: 0; }
-.wx-head .ico:hover { background: var(--soft); color: var(--ink); }
+@media (hover: hover) { .wx-head .ico:hover { background: var(--soft); color: var(--ink); } }
 .wx-head .ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .wx-head .ico.danger[data-armed="1"] { color: var(--over); width: auto; padding: 0 6px; font-size: 12.5px; font-weight: 700; }
 .ws { display: grid; grid-template-columns: 38px minmax(0, 1fr) 26px 70px 58px 44px; gap: 0 6px; align-items: center; padding: 0 10px; font-variant-numeric: tabular-nums; }
@@ -90,28 +90,29 @@
 .ws.row:last-of-type { border-bottom: 0; }
 .ws.row.done { background: color-mix(in srgb, var(--ok) 13%, transparent); }
 .ws .sn { all: unset; cursor: pointer; text-align: center; font-weight: 800; font-size: 14px; height: 32px; border-radius: 4px; line-height: 32px; }
-.ws .sn:hover { background: var(--soft); }
+@media (hover: hover) { .ws .sn:hover { background: var(--soft); } }
 .ws .sn.w { color: var(--warn); } .ws .sn.d { color: var(--under); } .ws .sn.f { color: var(--over); }
 .ws .pv { all: unset; cursor: pointer; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 6px 0; }
-.ws .pv:hover { color: var(--ink); }
+@media (hover: hover) { .ws .pv:hover { color: var(--ink); } }
 .ws .vl { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 4px; font: inherit; text-align: center; font-weight: 700; font-size: 16px; color: var(--ink); padding: 0 4px; font-variant-numeric: tabular-nums; }
 .ws .vl { -moz-appearance: textfield; appearance: textfield; }
 .ws .vl::-webkit-outer-spin-button, .ws .vl::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .ws .vl::placeholder { color: var(--muted); font-weight: 500; opacity: 1; }
-.ws .vl:hover, .ws .vl:focus { border-color: var(--ink); outline: none; }
+.ws .vl:focus { border-color: var(--ink); outline: none; }
+@media (hover: hover) { .ws .vl:hover { border-color: var(--ink); outline: none; } }
 .ws .ck { width: 40px; height: 36px; border: 2px solid var(--hair); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 18px; font-weight: 900; color: var(--muted); justify-self: end; }
 .ws.row.done .ck { background: var(--ok); border-color: var(--ok); color: #fff; }
 .ws.cardio { grid-template-columns: 38px minmax(0, 1fr) 26px 64px 64px 44px; }
 .ws.timeonly { grid-template-columns: 38px minmax(0, 1fr) 26px 92px 44px; }   /* delete sits left of the values, away from ✓ */
 .ws .sdel { all: unset; cursor: pointer; display: grid; place-items: center; width: 26px; height: 36px; color: var(--muted); border-radius: 4px; }
-.ws .sdel:hover { color: var(--over); background: var(--soft); }
+@media (hover: hover) { .ws .sdel:hover { color: var(--over); background: var(--soft); } }
 .ws .sdel svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .cx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; gap: 6px; align-items: stretch; padding: 8px 10px; }
 .cx + .cx { border-top: 1px solid var(--soft); }
 .cx.done { background: color-mix(in srgb, var(--ok) 13%, transparent); }
 .cx-f { display: grid; gap: 1px; align-content: center; min-width: 0; min-height: 52px; padding: 4px 8px; border: 1.5px solid var(--hair); background: var(--field); border-radius: 4px; color: var(--ink); text-align: left; font-variant-numeric: tabular-nums; }
 button.cx-f { cursor: pointer; }
-button.cx-f:hover { border-color: var(--ink); }
+@media (hover: hover) { button.cx-f:hover { border-color: var(--ink); } }
 .cx-f span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .cx-f b { font-family: var(--font-display); font-weight: 800; font-stretch: 85%; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-f.ph b { color: var(--muted); font-weight: 600; }
@@ -128,7 +129,7 @@ button.cx-f:hover { border-color: var(--ink); }
 .pe-c { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
 .wx-foot { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; padding: 4px 10px 6px; border-top: 1px solid var(--hair); }
 .wx-foot .lnk { border: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; cursor: pointer; padding: 0 12px; min-height: 34px; border-radius: 4px; font-size: 14px; }
-.wx-foot .lnk:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+@media (hover: hover) { .wx-foot .lnk:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); } }
 .wx-foot label { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12.5px; color: var(--muted); }
 .wx-foot select { width: auto; min-height: 34px; padding: 0 6px; font-size: 16px; }
 .wk-actions { display: grid; gap: 8px; }
@@ -137,7 +138,7 @@ button.cx-f:hover { border-color: var(--ink); }
 .ds-type { justify-self: start; }
 .st-list { display: grid; gap: 6px; }
 .st-list button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--hair); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 15px; color: var(--ink); text-align: left; }
-.st-list button:hover { border-color: var(--ink); }
+@media (hover: hover) { .st-list button:hover { border-color: var(--ink); } }
 .st-list button[aria-pressed="true"] { border: 2px solid var(--ink); font-weight: 700; }
 .st-list b { width: 24px; text-align: center; font-weight: 800; }
 .st-list b.w { color: var(--warn); } .st-list b.d { color: var(--under); } .st-list b.f { color: var(--over); }
@@ -204,7 +205,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .pe-item.is-opt .nm span:first-child::after { content: " · opcjonalne"; color: var(--muted); font-weight: 400; font-size: 12.5px; }
 .pe-item .mv { display: flex; gap: 2px; flex: none; }
 .pe-item .mv button { border: 0; background: none; border-radius: 4px; min-width: 32px; min-height: 32px; cursor: pointer; color: var(--muted); font-size: 15px; }
-.pe-item .mv button:hover { background: var(--soft); color: var(--ink); }
+@media (hover: hover) { .pe-item .mv button:hover { background: var(--soft); color: var(--ink); } }
 .pe-item .mv button[data-armed="1"] { color: var(--over); font-size: 12px; font-weight: 700; }
 .pe-empty { padding: 10px 0; }
 .plan-ed .de-actions { margin: 0; padding: 10px 0 0; }
@@ -235,7 +236,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 /* Workout history */
 .wl-month { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
 .wl-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
-.wl-row:hover { background: var(--soft); }
+@media (hover: hover) { .wl-row:hover { background: var(--soft); } }
 .wl-row .dd { grid-row: span 2; text-align: center; line-height: 1; }
 .wl-row .dd b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 24px; font-stretch: 80%; }
 .wl-row .dd small { font-size: 10.5px; text-transform: uppercase; color: var(--muted); letter-spacing: .05em; }

@@ -25,7 +25,7 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .quick.pieces button { border-color: var(--ink); }
 .preview .pc { font-size: 12px; color: var(--accent); font-weight: 600; }
 .tag.basic { border-color: var(--muted); color: var(--muted); }
-.quick button:hover { border-color: var(--ink); }
+@media (hover: hover) { .quick button:hover { border-color: var(--ink); } }
 .preview { display: grid; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; font-size: 12.5px; text-align: right; }
 .preview b { font-family: var(--font-display); font-size: 20px; font-weight: 900; font-stretch: 80%; }
 .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
@@ -69,7 +69,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-tip span.ok::before { background: var(--ok); } .chart-tip span.under::before { background: var(--under); } .chart-tip span.over::before { background: var(--over); } .chart-tip span.nogoal::before { background: var(--nogoal); }
 .chart-tip.pinned { pointer-events: auto; }
 .chart-tip .tip-go { all: unset; cursor: pointer; margin-top: 5px; padding: 5px 10px; border-radius: 3px; background: var(--paper); color: var(--ink); font-weight: 700; font-size: 12.5px; text-align: center; }
-.chart-tip .tip-go:hover { background: var(--accent); color: #0d1110; }
+@media (hover: hover) { .chart-tip .tip-go:hover { background: var(--accent); color: #0d1110; } }
 .chart-tip .tip-go:focus-visible { outline: 2px solid var(--focus); }
 .tip-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; pointer-events: none; }
 .chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
@@ -152,7 +152,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wrow .d { font-size: 12.5px; text-align: right; color: var(--muted); }
 .wrow .btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hair); align-items: center; font-variant-numeric: tabular-nums; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; cursor: pointer; width: 100%; }
-.hist-row:hover { background: var(--soft); }
+@media (hover: hover) { .hist-row:hover { background: var(--soft); } }
 .hist-row .pct { font-size: 12.5px; min-width: 46px; text-align: right; }
 .hist-row .pct.over { color: var(--over); }
 .hist-row .pct.ok { color: var(--ok); }
@@ -204,7 +204,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .toast-in { pointer-events: auto; max-width: 640px; margin: 0 auto; background: var(--ink); color: var(--paper); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; box-shadow: var(--shadow); font-size: 14px; }
 .toast-in > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .toast-btn { min-height: 36px; padding: 0 10px; border: 1.5px solid var(--paper); background: none; color: var(--paper); border-radius: 3px; cursor: pointer; font-weight: 600; }
-.toast-btn:hover { background: rgba(127, 127, 127, .25); }
+@media (hover: hover) { .toast-btn:hover { background: rgba(127, 127, 127, .25); } }
 
 /* Bottom nav */
 .nav {
@@ -245,7 +245,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .rd-n { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .rd-n .nm { font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; line-height: 1.25; padding-top: 4px; }
 .rd-x { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 40px; min-height: 36px; border-radius: 4px; font-size: 16px; flex: none; }
-.rd-x:hover { background: var(--soft); color: var(--over); }
+@media (hover: hover) { .rd-x:hover { background: var(--soft); color: var(--over); } }
 .rd-q { display: flex; align-items: center; gap: 8px; }
 .rd-q input { width: 84px !important; min-height: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border-color: transparent; background: var(--soft); }
 .rd-q .unit-sel { min-height: 44px !important; border: 0 !important; background-color: var(--soft); }

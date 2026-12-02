@@ -303,15 +303,13 @@ function confirmMulti(ev) {
     return;
   }
   const now = Date.now();
-  let n = 0;
   m.rows.forEach((r, i) => { const p = r.p;
-    if (p.recipe) { n += addRecipeItems(p.recipe, m.date, m.meal, p.total > 0 ? r.grams / p.total : 1, now + i * 100).length; return; }
-    n++; state.entries.push({ id: uuid(), date: m.date, meal: m.meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: r.grams,
+    if (p.recipe) { addRecipeItems(p.recipe, m.date, m.meal, p.total > 0 ? r.grams / p.total : 1, now + i * 100); return; }
+    state.entries.push({ id: uuid(), date: m.date, meal: m.meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: r.grams,
     per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now + i * 100, updatedAt: now + i * 100, deleted: false, ...planFlag(m.date), ...(r.portion ? { portion: r.portion } : {}) }); });
   closeDialog($('dlg-multi'));
   ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
   commit();
-  { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
-  flash('Dodano ' + n + ' poz. → ' + MEAL_LABELS[m.meal].toLowerCase());
+  { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }   // no toast: the entries show in the meal
 }
 

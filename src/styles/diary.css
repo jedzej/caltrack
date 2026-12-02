@@ -1,11 +1,11 @@
 /* Date nav */
 .datenav { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; }
 .datenav .iconbtn { width: 44px; height: 44px; border: 1px solid var(--hair); background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); border-radius: 4px; cursor: pointer; font-size: 20px; line-height: 1; }   /* faint, like the day pickers */
-.datenav .iconbtn:hover { color: var(--ink); border-color: var(--muted); }
+@media (hover: hover) { .datenav .iconbtn:hover { color: var(--ink); border-color: var(--muted); } }
 .datenav .label { text-align: center; }
 .datenav .label strong { display: block; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 20px; text-transform: uppercase; }
 .datenav .label button.date-pick { all: unset; cursor: pointer; display: inline-block; padding: 2px 8px; border-radius: 4px; text-align: center; }
-.datenav .label button.date-pick:hover { background: var(--soft); }
+@media (hover: hover) { .datenav .label button.date-pick:hover { background: var(--soft); } }
 .datenav .label button.date-pick:focus-visible { outline: 3px solid var(--focus); }
 .datenav .cal-ico { color: var(--accent); font-size: 12px; }
 #date-sub { display: inline; }
@@ -90,14 +90,15 @@
 .meal-head .sum { font-size: 13px; color: var(--muted); }
 .meal-actions { display: flex; align-items: center; gap: 2px 14px; flex-wrap: wrap; }
 .meal-actions .lnk { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 8px 0; min-height: 40px; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hair); }
-.meal-actions .lnk:hover { color: var(--ink); }
+@media (hover: hover) { .meal-actions .lnk:hover { color: var(--ink); } }
 .meal-actions { flex-wrap: nowrap; }
 .meal-actions .meal-add, .meal-actions .eaten-btn { flex: none; white-space: nowrap; }
 .meal-actions .ma-ico { order: -1; margin-right: auto; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 2px 4px; min-width: 0; }   /* icons on the left, "+ Dodaj" on the right */
 .meal-actions .ico { border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 36px; min-height: 34px; display: inline-grid; place-items: center; border-radius: 4px; padding: 0 4px; font-size: 12.5px; font-weight: 600; }
 .meal-actions .ico svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.meal-actions .ico:hover { color: var(--ink); background: var(--soft); }
-.meal-actions .ico.danger:hover, .meal-actions .ico[data-armed="1"] { color: var(--over); }
+@media (hover: hover) { .meal-actions .ico:hover { color: var(--ink); background: var(--soft); } }
+.meal-actions .ico[data-armed="1"] { color: var(--over); }
+@media (hover: hover) { .meal-actions .ico.danger:hover { color: var(--over); } }
 .meal-actions { gap: 2px 4px !important; }
 .day-del { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
 .day-del .btn { display: inline-flex; align-items: center; gap: 6px; }
@@ -199,7 +200,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--hair);
   background: none; width: 100%; text-align: left; cursor: pointer; align-items: center;
 }
-.entry:hover { background: var(--soft); }
+@media (hover: hover) { .entry:hover { background: var(--soft); } }
 .entry .en { font-weight: 500; overflow-wrap: anywhere; }
 .entry .eb { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .entry .eg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; grid-row: span 2; }
@@ -215,7 +216,7 @@
 .tag.plan-tag { border-color: var(--muted); color: var(--muted); font-style: normal; }
 .meal-actions .eaten-btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .dentry { width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 7px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; }
-.dentry:hover { background: var(--soft); }
+@media (hover: hover) { .dentry:hover { background: var(--soft); } }
 .dentry .dn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dentry .dn small { color: var(--muted); font-size: 11.5px; }
 .dentry .dg { font-weight: 600; }
@@ -235,8 +236,8 @@
 .meal-add, #day-meals .meal-add { background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 0 8px; min-height: 28px; border-radius: 4px; }
 #day-meals .meal-actions { margin-top: 6px; }
 #day-meals .meal-actions .ico { min-width: 30px; min-height: 28px; background: color-mix(in srgb, var(--ink) 9%, transparent); }   /* the icon buttons on the left: grey tint */
-#day-meals .meal-actions .ico:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }   /* same as the workout's "+ Seria" buttons */
-.meal-add:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+@media (hover: hover) { #day-meals .meal-actions .ico:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); } }   /* same as the workout's "+ Seria" buttons */
+@media (hover: hover) { .meal-add:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); } }
 .meal-head .sum b { color: var(--ink); font-weight: 600; }
 /* Two-line Diary layout: icons in the meal's header line, each entry as name + portion over kcal · B · T · W, the meal's total next to "+ Dodaj" */
 #day-meals .meal.two .meal-head { align-items: center; padding-bottom: 3px; }
@@ -245,23 +246,24 @@
 #day-meals:has(.meal.two) { gap: 4px; }
 #day-meals .meal.two.now { background: color-mix(in srgb, var(--accent) 9%, var(--card)); }   /* the current meal (today, closest by time): a light green card */
 .meal.two .mh-ico { border: 0; cursor: pointer; width: 38px; height: 38px; flex: none; aspect-ratio: 1; display: inline-grid; place-items: center; border-radius: 4px; padding: 0; color: var(--muted); background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.meal.two .mh-ico:hover, .meal.two .mh-ico[aria-expanded="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.meal.two .mh-ico[aria-expanded="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 16%, transparent); }
+@media (hover: hover) { .meal.two .mh-ico:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 16%, transparent); } }
 .meal.two .mh-btns .mh-ico.add { order: 2; }   /* [⋮] then [+] at the far right */
 .meal.two .mh-ico.add { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.meal.two .mh-ico.add:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+@media (hover: hover) { .meal.two .mh-ico.add:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); } }
 .meal.two .mh-ico svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .meal.two .mh-ico:not(.add) svg { fill: currentColor; stroke: none; }
 .meal.two .mh-ico.add svg { stroke-width: 2.6; }
 .ma-list { display: grid; gap: 8px; }   /* a meal's "⋮": the options as big buttons in a modal */
 .ma-list button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 0 16px; border: 1px solid var(--hair); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; font-size: 16.5px; font-weight: 500; text-align: left; cursor: pointer; }
-.ma-list button:hover { background: var(--soft); }
+@media (hover: hover) { .ma-list button:hover { background: var(--soft); } }
 .ma-list button svg { width: 24px; height: 24px; flex: none; stroke: var(--muted); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ma-list button.danger { color: var(--over); border-color: color-mix(in srgb, var(--over) 40%, var(--hair)); }
 .ma-list button.danger svg { stroke: var(--over); }
 .ma-list button[data-armed="1"] { background: var(--over); color: #fff; justify-content: center; font-weight: 700; }
 .meal.two .meal-actions .ma-ico { order: 0; margin: 0 0 0 auto; flex-wrap: nowrap; }   /* icons on the right, the meal's total on the left */
 .dentry2 { display: grid; gap: 1px; width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 6px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
-.dentry2:hover { background: var(--soft); }
+@media (hover: hover) { .dentry2:hover { background: var(--soft); } }
 .dentry2.planned { opacity: .62; }
 .dentry2.planned .dn { font-style: italic; }
 .dentry2 .l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -306,7 +308,8 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--hair);
   background: none; text-align: left; cursor: pointer; width: 100%; align-items: center;
 }
-.res:hover, .res:focus-visible { background: var(--soft); }
+.res:focus-visible { background: var(--soft); }
+@media (hover: hover) { .res:hover { background: var(--soft); } }
 .res .rn { font-weight: 500; overflow-wrap: anywhere; }
 .res .rb { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .res .rk { grid-row: span 2; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-family: var(--font-display); font-stretch: 85%; font-size: 17px; }
