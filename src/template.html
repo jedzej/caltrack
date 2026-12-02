@@ -50,7 +50,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
+    --paper: #0e1112; --sep: #0b0d0e; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
     --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
     --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
     --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
@@ -59,7 +59,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0e1112; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
+  --paper: #0e1112; --sep: #0b0d0e; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
   --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
   --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
     --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
@@ -90,16 +90,18 @@ a { color: var(--accent); }
 /* Header */
 .top {
   flex: none; position: relative; z-index: 20;
-  background: var(--card); border-bottom: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);   /* toned down, like the line under the meal names */
+  background: var(--card); border-bottom: 1px solid var(--bar-line);   /* thin and soft, the same as the bottom nav's */
 }
 .standalone .top { padding-top: env(safe-area-inset-top, 0px); }
 .top .wrap { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding-block: 10px; min-width: 0; }
-.wordmark {
-  font-family: var(--font-display); font-weight: 900; font-stretch: 70%;
-  font-size: 26px; letter-spacing: -.01em; line-height: 1; margin: 0; text-transform: uppercase;
-}
-.wordmark span { color: var(--accent); }
-.top .wordmark { flex: none; }
+/* Sync chip on the left, the JEDZ | ĆWICZ switch in the middle, settings (and a live workout) on the right */
+.top .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.top .wrap > * { grid-row: 1; }
+.top .wrap > .chip { grid-column: 1; justify-self: start; }
+.top .wrap > .mode-seg { grid-column: 2; }
+.top .wrap > .wk-live { grid-column: 3; justify-self: start; }
+.top .wrap > .gear { grid-column: 3; justify-self: end; }
+.top .wrap > .spacer { display: none; }
 .top .spacer { flex: 1; }
 /* Workout in progress: a pulsing button next to the mode switch, back to the workout from anywhere */
 .wk-live { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px 0 4px; border: 2px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); cursor: pointer; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -109,7 +111,6 @@ a { color: var(--accent); }
 .wk-live svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; animation: wk-lift 1.6s ease-in-out infinite; }
 @keyframes wk-ping { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
 @keyframes wk-lift { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
-@media (max-width: 460px) { .top .wrap:has(.wk-live:not([hidden])) .wordmark { display: none; } }   /* narrow screens: the live workout takes the wordmark's place */
 @media (max-width: 330px) { .wk-live { padding: 0 4px; } .wk-live .wl-t { display: none; } }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
@@ -123,7 +124,7 @@ a { color: var(--accent); }
 .chip[data-state="error"] .dot, .chip[data-state="relogin"] .dot { background: var(--over); }
 .chip[data-state="offline"] .dot { background: var(--muted); }
 @media (max-width: 480px) { :root { --nav-h: 56px; } .top .wrap { padding-block: 6px; } .chip { min-height: 32px; } main { padding-block: 10px 24px !important; } }
-@media (max-width: 380px) { .wordmark { font-size: 22px; } .top .wrap { gap: 6px; } }
+@media (max-width: 380px) { .top .wrap { gap: 6px; } }
 
 /* Settings: round button in the header (settings cover both eating and training) */
 .gear { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--hair); background: var(--card); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding: 0; }
@@ -175,7 +176,7 @@ h2.section {
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px;
-  border: 2px solid var(--ink); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 4px; cursor: pointer;
   font-weight: 600; font-size: 14.5px; text-decoration: none;
 }
 .btn:hover { background: var(--soft); }
@@ -230,6 +231,25 @@ html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76p
 .add-big .add-txt small { font-family: var(--font-body); font-weight: 600; font-stretch: normal; font-size: 12px; text-transform: none; letter-spacing: .01em; opacity: .8; }
 .add-big .add-txt small:empty { display: none; }
 .add-big svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+/* Two-line Diary layout: the day's totals in the sticky head; "Dodaj" lower, its text on one line, from the left */
+:root { --line: color-mix(in srgb, var(--ink) 22%, transparent); --bar-line: color-mix(in srgb, var(--ink) 14%, transparent); --mcols: 58px repeat(3, 48px); --mgap: 12px; }   /* the KCAL / B / T / W columns, shared by the legend, the day's totals and the meals */
+/* Two-line layout: the day's totals sit in the sticky head under the KCAL B T W legend, each figure in its column
+   (eaten, "/goal", bar, left to eat, stacked and right-aligned); the balance to the side as before. */
+.diary-head .day-bar, .diary-head .day-bar.has-bal { grid-template-columns: var(--mcols) minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 var(--mgap); margin-top: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--hair);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.diary-head .day-bar .db:not(.db-bal) { justify-items: end; text-align: right; gap: 1px; }
+.diary-head .day-bar .db:not(.db-bal) .db-h { display: none; }   /* named by the legend above */
+.diary-head .day-bar .db:not(.db-bal) .db-t { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.1; }
+.diary-head .day-bar .db:not(.db-bal) .db-t small { font-size: 11px; }
+.diary-head .day-bar .db:not(.db-bal) i { justify-self: stretch; height: 3px; margin-top: 2px; }
+.diary-head .day-bar .db-k .db-t b { font-size: 17px; }
+.diary-head .day-bar .dbl { grid-row: 1; text-align: right; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); padding-bottom: 3px; }
+.diary-head .day-bar .db:not(.db-bal) { grid-row: 2; }
+.diary-head .day-bar .db-bal { grid-column: 5; grid-row: 1 / span 2; justify-self: end; align-self: stretch; align-content: start; }   /* from the top, its separator the bar's full height */
+.diary-head .day-bar .wg-tip, .diary-head .day-bar .kleft { grid-row: 3; }
+.diary-head .day-bar .blind-bar { grid-column: 1 / 6; grid-row: 1 / span 2; }
+html[data-dl="2"] .add-bar:not(:has(#day-sum-back:not([hidden]))) { padding-block: 0; border-top: 0; }   /* empty unless the day summary's "Wróć do dziennika" shows */
+html[data-dl="2"] .add-bar #add-open { display: none; }   /* no big "Dodaj": every meal has its own [+] */
 .btn.big { min-height: 56px; font-size: 17px; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; letter-spacing: .03em; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -297,6 +317,12 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .datenav .cal-ico { color: var(--accent); font-size: 12px; }
 #date-sub { display: inline; }
 .cal { display: grid; gap: 8px; }
+.cal-meal { display: grid; gap: 8px; padding-top: 4px; }
+.de-actions .cal-cancel { margin-right: auto; }
+.dm-when { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }   /* the add sheet: day and meal as one button */
+.dm-when .dw-l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.dm-when b { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-when svg { width: 20px; height: 20px; flex: none; stroke: var(--accent); fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .cal-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
 .cal-head b { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 19px; text-transform: uppercase; }
 .cal-head button { width: 44px; height: 40px; border: 1.5px solid var(--ink); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 20px; color: var(--ink); }
@@ -308,7 +334,7 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .cal-grid button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
 .cal-grid button i { position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--muted); }
 .cal-grid button i.ok { background: var(--ok); } .cal-grid button i.under { background: var(--under); } .cal-grid button i.over { background: var(--over); } .cal-grid button i.nogoal { background: var(--nogoal); }
-#view-diary { touch-action: pan-y; overflow-x: clip; margin-inline: -8px; padding-inline: 8px; }   /* clip 8px further out, so the meal cards can reach into the gutter */
+#view-diary { touch-action: pan-y; overflow-x: clip; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }   /* clip at the gutter's outer edge, so the meal cards can reach the screen's edges */
 .datenav .label button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 2px 6px; min-height: 28px; }
 
 .label-box { background: var(--card); border: 2px solid var(--ink); padding: 10px 12px 12px; }
@@ -385,6 +411,13 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .day-del svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
 .dcp-list .entry { cursor: default; }
+/* "Kopiuj": the arrows between "Dodaj do" and "Skąd", with a round button in their middle that swaps the two */
+.dcp-swap { position: relative; display: grid; place-items: center; height: 40px; margin: -4px 0; }
+.dcp-swap .dcp-arrows { position: absolute; left: 0; right: 0; top: 13px; margin: 0 -12px; }
+.dcp-swap-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--accent); cursor: pointer; transition: transform .25s ease; }
+.dcp-swap-btn.flip { transform: rotate(180deg); }
+.dcp-swap-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dcp-swap-btn:active { background: var(--soft); }
 /* "Kopiuj": faint up arrows between the target ("Dodaj do posiłku") above and the source ("Skąd skopiować") below */
 .dcp-arrows { height: 14px; margin: 2px -12px -2px; background: linear-gradient(90deg, transparent, var(--muted) 22%, var(--muted) 78%, transparent); opacity: .5;   /* fades out towards both edges */ -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; }
 #dm-list { border: 0; background: none; padding: 0; }
@@ -500,7 +533,10 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .meal-head.drow .dk b { color: var(--ink); }
 .dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-top: 10px; padding: 0 0 5px; border-bottom: 1px solid var(--hair); }   /* part of the sticky date bar */
 #day-meals { gap: 12px; }
-#day-meals .meal { background: var(--card); border-radius: 6px; padding: 7px 8px 8px; margin-inline: -8px; }   /* the card reaches into the gutter, so its contents keep the page's full width */
+#day-meals .meal { background: var(--card); border-radius: 0; padding: 7px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }   /* edge to edge: the card spans the whole gutter, its contents keep the page's width */
+#day-meals .dentry, #day-meals .dentry2 { border-bottom-color: var(--sep, var(--hair)); }   /* separators darker than the card, not lighter */
+.diary-head:has(.dlegend:not([hidden])) + #day-meals, .diary-head:has(#day-bar:not([hidden])) + #day-meals { margin-top: -12px; }   /* under the column legend: 6px, not the view's 18px gap */
+.diary-head .dlegend { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }   /* the line under the legend runs the full width */
 #day-meals .meal-head { border-bottom-color: color-mix(in srgb, var(--ink) 30%, transparent); }   /* softer line under the meal name */
 #day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
 .meal-add, #day-meals .meal-add { background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 0 8px; min-height: 28px; border-radius: 4px; }
@@ -509,6 +545,58 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 #day-meals .meal-actions .ico:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }   /* same as the workout's "+ Seria" buttons */
 .meal-add:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .meal-head .sum b { color: var(--ink); font-weight: 600; }
+/* Two-line Diary layout: icons in the meal's header line, each entry as name + portion over kcal · B · T · W, the meal's total next to "+ Dodaj" */
+#day-meals .meal.two .meal-head { align-items: center; padding-bottom: 3px; }
+#day-meals .meal.two .meal-head .mh-btns { display: flex; align-items: center; gap: 14px; flex: none; margin-right: -8px; }   /* [+] 8px from the screen edge, well apart from [⋮] */
+.meal.two .meal-head .eaten-btn { min-height: 28px; padding: 0 8px; font-size: 13px; }
+#day-meals:has(.meal.two) { gap: 4px; }
+#day-meals .meal.two.now { background: color-mix(in srgb, var(--accent) 9%, var(--card)); }   /* the current meal (today, closest by time): a light green card */
+.meal.two .mh-ico { border: 0; cursor: pointer; width: 38px; height: 38px; flex: none; aspect-ratio: 1; display: inline-grid; place-items: center; border-radius: 4px; padding: 0; color: var(--muted); background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.meal.two .mh-ico:hover, .meal.two .mh-ico[aria-expanded="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.meal.two .mh-btns .mh-ico.add { order: 2; }   /* [⋮] then [+] at the far right */
+.meal.two .mh-ico.add { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.meal.two .mh-ico.add:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.meal.two .mh-ico svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.meal.two .mh-ico:not(.add) svg { fill: currentColor; stroke: none; }
+.meal.two .mh-ico.add svg { stroke-width: 2.6; }
+.ma-list { display: grid; gap: 8px; }   /* a meal's "⋮": the options as big buttons in a modal */
+.ma-list button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 0 16px; border: 1px solid var(--hair); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; font-size: 16.5px; font-weight: 500; text-align: left; cursor: pointer; }
+.ma-list button:hover { background: var(--soft); }
+.ma-list button svg { width: 24px; height: 24px; flex: none; stroke: var(--muted); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ma-list button.danger { color: var(--over); border-color: color-mix(in srgb, var(--over) 40%, var(--hair)); }
+.ma-list button.danger svg { stroke: var(--over); }
+.ma-list button[data-armed="1"] { background: var(--over); color: #fff; justify-content: center; font-weight: 700; }
+.meal.two .meal-actions .ma-ico { order: 0; margin: 0 0 0 auto; flex-wrap: nowrap; }   /* icons on the right, the meal's total on the left */
+.dentry2 { display: grid; gap: 1px; width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 6px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.dentry2:hover { background: var(--soft); }
+.dentry2.planned { opacity: .62; }
+.dentry2.planned .dn { font-style: italic; }
+.dentry2 .l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dentry2 .dn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dentry2 .dn small { color: var(--muted); font-size: 11.5px; }
+.dentry2 .dq { flex: none; white-space: nowrap; font-weight: 600; font-size: 13px; }
+.dentry2 .dq .pq { font-size: 12.5px; }
+.mgrid { display: grid; grid-template-columns: var(--mcols); gap: 0 var(--mgap); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mgrid > span { text-align: right; }
+.dentry2 .l2, .meal.two .msum { font-size: 12.5px; color: var(--muted); }
+.dentry2 .l2 .mk { color: var(--ink); font-weight: 600; }
+.meal.two .mh-l { min-width: 0; display: grid; }
+.meal.two .meal-head .msum { margin-top: 1px; font-weight: 400; }   /* the meal's total, under its name: light, not bold */
+.meal.two .meal-head .msum .mk { color: var(--ink); font-weight: 500; }
+.meal.two .meal-head .msum.plan .mk { font-style: italic; color: var(--muted); }
+.meal.two .meal-head h3 { min-width: 0; }
+.meal.two .mt { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; min-height: 30px; }
+.meal.two .mt.empty { cursor: default; }
+.meal.two .mt.empty .chev { visibility: hidden; }   /* keeps the name in line with the others */
+#day-meals .meal.two .meal-head h3 { font-weight: 600; font-size: 15.5px; letter-spacing: .03em; }   /* lighter meal names */
+#day-meals .meal.two .meal-head { border-bottom-width: 1px; border-bottom-color: var(--sep, var(--hair)); }   /* the same line as between the entries */
+#day-meals .meal.two.shut .meal-head, #day-meals .meal.two.bare .meal-head { border-bottom-width: 0; }   /* no line when nothing is listed under it */
+.meal.two .mt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.meal.two .mt .chev { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; margin-left: -2px; transition: transform .15s; }
+.meal.two.shut .mt .chev { transform: rotate(-90deg); }
+.meal.two .mt .mcnt { font-family: var(--font-body, inherit); font-stretch: 100%; font-size: 12px; font-weight: 600; color: var(--muted); }
+.meal.two.shut .meal-head { border-bottom-width: 0; }
+
 .entry .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .empty { padding: 18px; border: 1.5px dashed var(--hair); text-align: center; color: var(--muted); }
 
@@ -560,7 +648,7 @@ label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 /* Dialogs */
 dialog {
-  border: 2px solid var(--ink); background: var(--card); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 24px));
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px); border-radius: 4px; box-shadow: var(--shadow);
 }
 dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -590,7 +678,7 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .preview b { font-family: var(--font-display); font-size: 20px; font-weight: 900; font-stretch: 80%; }
 .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .de { gap: 8px; padding: 10px 12px 12px; }
-.de-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 2px solid var(--ink); margin: 4px -12px 0; padding: 10px 12px 0; }
+.de-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--line); margin: 4px -12px 0; padding: 10px 12px 0; }   /* the modals' footer: a thin, soft line */
 .de-actions #de-delete { margin-right: auto; }
 #dlg-set .de-actions [data-action="dlg-close"] { margin-right: auto; }   /* "Anuluj" on the left */
 .de-actions .primary { min-width: 110px; }
@@ -599,7 +687,7 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .de h2 { font-size: 19px; }
 .de .pick { margin: 0; }
 .de .msg:empty { display: none; }
-dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-width: 100vw; border-width: 0 0 2px; border-radius: 0 0 4px 4px; }
+dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-width: 100vw; border-width: 0 0 1px; border-radius: 0 0 4px 4px; }
 .standalone dialog.dlg-top { padding-top: env(safe-area-inset-top, 0px); }
 .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .dlg-actions .rightside { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
@@ -634,7 +722,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .tip-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; pointer-events: none; }
 .chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
 .chart-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
-.tdee { border: 2px solid var(--ink); background: var(--card); padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.4; }
+.tdee { border: 1px solid var(--line); background: var(--card); padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.4; }
 .tdee b.big { font-family: var(--font-display); font-weight: 900; font-size: 26px; font-stretch: 80%; font-variant-numeric: tabular-nums; }
 .chart-legend .ml::before { background: var(--mc); border-radius: 2px; }
 .hm-ctl { gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
@@ -684,7 +772,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wform input[type="date"] { -webkit-appearance: none; appearance: none; padding-inline: 8px; font-size: 16px; display: block; }
 .wform #w-kg { font-family: var(--font-display); font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
 .wform .btn { min-height: 46px; }
-.wstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--ink); background: var(--card); }
+.wstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); background: var(--card); }
 .wstats div { padding: 8px 10px; border-right: 1px solid var(--hair); display: grid; gap: 1px; }
 .wstats div:last-child { border-right: 0; }
 .wstats span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
@@ -739,9 +827,9 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .msg { font-size: 13.5px; }
 .msg.ok { color: var(--ok); }
 .msg.err { color: var(--over); }
-.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .seg button { min-height: 40px; padding: 0 12px; border: 0; background: var(--card); cursor: pointer; font-size: 14px; }
-.seg button + button { border-left: 1.5px solid var(--ink); }
+.seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 600; }
 .about { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
 
@@ -768,7 +856,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 
 /* Bottom nav */
 .nav {
-  flex: none; position: relative; z-index: 25; background: var(--card); border-top: 2px solid var(--ink);
+  flex: none; position: relative; z-index: 25; background: var(--card); border-top: 1px solid var(--bar-line);
   padding-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px));
 }
 .nav .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -830,8 +918,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 #dm-scan-pane .scan-body .row { display: none; }   /* in the add sheet "Zrób zdjęcie kodu" sits in the bottom bar, where "Dodaj" usually is */
 #dm-photo[hidden] { display: none; }
 /* The add sheet's modes: delicate one-line tabs at the top (small icon + label) */
-.stabs.dm-mode { flex: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid var(--hair); }
-.stabs.dm-mode.no-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stabs.dm-mode { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid var(--hair); }
+.stabs.dm-mode.no-copy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stabs.dm-mode button { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 0 7px; margin-bottom: -1px; border-bottom-width: 2px; font-size: 13px; font-weight: 600; }
 .stabs.dm-mode button svg { width: 16px; height: 16px; flex: none; }
 .stabs.dm-mode button[aria-selected="true"] { color: var(--accent); font-weight: 700; }
@@ -848,14 +936,15 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .dm-results { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
 .loading { padding: 40px 0; text-align: center; color: var(--muted); }
 /* ---------- ĆWICZ (training) ---------- */
-.mode-seg { flex: none; border-width: 2px; }
-.mode-seg button { min-height: 32px; padding: 0 10px; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.mode-seg { flex: none; border: 0; border-radius: 999px; padding: 3px; gap: 2px; background: var(--soft); }
+.mode-seg button { min-height: 32px; padding: 0 14px; border-radius: 999px; background: none; color: var(--muted); font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; transition: background .15s, color .15s; }
+.mode-seg button + button { border-left: 0; }
+.mode-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }   /* coloured switch: the chosen mode in green */
 @media (max-width: 380px) { .mode-seg button { padding: 0 7px; font-size: 13px; } }
-@media (max-width: 340px) { .top .wordmark { display: none; } }
 /* Filter chips: [muscle group / cardio] then [equipment] */
 .ex-filters { display: grid; gap: 6px; }
 .fsel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.fsel button { min-width: 0; min-height: 34px; padding: 2px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 12.5px; line-height: 1.1; overflow-wrap: anywhere; }
+.fsel button { min-width: 0; min-height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 12.5px; line-height: 1.1; overflow-wrap: anywhere; }
 .fsel button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .fsel button:disabled { opacity: .3; cursor: default; }
 .fsel.eqsel { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -878,11 +967,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .xr.lib .xm { grid-column: 1; }
 .xr.lib .xl { grid-column: 2; }
 .xp-sub { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 10px 4px 4px; border-bottom: 1px solid var(--hair); }
-.xp-foot { display: flex; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 2px solid var(--ink); }
+.xp-foot { display: flex; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .xp-foot .primary { min-width: 140px; }
 /* Start screen */
 .wk-start { display: grid; gap: 10px; }
-.plan-list { display: grid; border-top: 2px solid var(--ink); }
+.plan-list { display: grid; border-top: 1px solid var(--line); }
 .plan-card { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
 .plan-card .pc-top { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .plan-card h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 18px; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; }
@@ -890,14 +979,14 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .plan-card .pc-act { display: flex; gap: 16px; }
 .plan-card .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 0; min-height: 34px; font-size: 13.5px; }
 .pb-list { display: grid; gap: 8px; }
-.plan-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: baseline; width: 100%; padding: 10px 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.plan-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: baseline; width: 100%; padding: 10px 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
 .plan-btn:hover { background: var(--soft); }
 .plan-btn .pb-name { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 19px; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; }
 .plan-btn .pb-n { font-size: 12.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .pb-groups, .pv-groups { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .pg { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
 .pg svg { width: 15px; height: 20px; flex: none; }
-.pv-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 2px solid var(--ink); align-content: start; display: grid; }
+.pv-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); align-content: start; display: grid; }
 .pv-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--hair); }
 .pv-row svg { width: 18px; height: 24px; }
 .pv-row .nm { font-weight: 600; overflow-wrap: anywhere; }
@@ -908,7 +997,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wk-meta .wk-share { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13.5px; cursor: pointer; padding: 4px 0; min-height: 32px; }
 .wk-meta .wk-share svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 /* Workout logger */
-.wk-head { border: 2px solid var(--ink); background: var(--card); padding: 8px 12px 10px; display: grid; gap: 6px; }
+.wk-head { border: 1px solid var(--line); background: var(--card); padding: 8px 12px 10px; display: grid; gap: 6px; }
 .wk-head input.wk-name { border: 0; border-bottom: 1.5px solid var(--hair); padding: 2px 0; min-height: 36px; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 22px; text-transform: uppercase; background: none; border-radius: 0; }
 .wk-head input.wk-name:focus { border-bottom-color: var(--ink); }
 .wk-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-variant-numeric: tabular-nums; }
@@ -921,7 +1010,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wk-done b.big { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 20px; text-transform: uppercase; }
 .wk-done .pr { color: var(--ok); font-weight: 600; }
 .wx { background: var(--card); border: 1px solid var(--hair); display: grid; }
-.wx-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: start; padding: 8px 10px 6px; border-bottom: 2px solid var(--ink); }
+.wx-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: start; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); }
 .wx-head .wx-name { all: unset; cursor: pointer; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 17px; text-transform: uppercase; letter-spacing: .01em; line-height: 1.15; overflow-wrap: anywhere; color: var(--ink); }
 .wx-head .wx-name:hover { color: var(--accent); }
 .wx-head .wx-name:focus-visible { outline: 3px solid var(--focus); }
@@ -994,7 +1083,7 @@ button.cx-f:hover { border-color: var(--ink); }
 .ds-fields { display: grid; gap: 10px; }
 .stp { display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; gap: 6px; align-items: stretch; }
 .stp-l { grid-column: 1 / -1; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); display: flex; justify-content: space-between; }
-.stp button { min-height: 52px; border: 2px solid var(--ink); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 22px; font-weight: 800; color: var(--ink); }
+.stp button { min-height: 52px; border: 1px solid var(--line); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 22px; font-weight: 800; color: var(--ink); }
 .stp button:active { background: var(--soft); }
 .stp input { min-height: 52px !important; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 30px !important; font-variant-numeric: tabular-nums; border: 2px solid var(--ink) !important; }
 .stp .quick { grid-column: 1 / -1; }
@@ -1016,7 +1105,7 @@ button.cx-f:hover { border-color: var(--ink); }
 html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
 /* Exercise analysis */
 .xi-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; border-top: 2px solid var(--ink); padding-top: 10px; }
-.xi-top { border: 2px solid var(--ink); background: var(--card); padding: 10px 12px; display: grid; gap: 2px; }
+.xi-top { border: 1px solid var(--line); background: var(--card); padding: 10px 12px; display: grid; gap: 2px; }
 .xi-top .big { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
 .xi-top .big small { font-size: 16px; font-weight: 800; }
 .xi-recs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--hair); background: var(--card); }
@@ -1041,7 +1130,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .chart-wrap .dt.best { fill: var(--accent); }
 /* Plans editor (light: rules between rows instead of boxes) */
 .plan-ed { display: grid; gap: 12px; }
-.pe-list { display: grid; border-top: 2px solid var(--ink); }
+.pe-list { display: grid; border-top: 1px solid var(--line); }
 .pe-item { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 4px 8px; align-items: end; padding: 8px 0 10px; border-bottom: 1px solid var(--hair); }
 .pe-item .nm { grid-column: 1 / -1; font-weight: 600; font-size: 14.5px; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .pe-item .nm span { overflow-wrap: anywhere; }
@@ -1057,7 +1146,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .pe-empty { padding: 10px 0; }
 .plan-ed .de-actions { margin: 0; padding: 10px 0 0; }
 /* Plan import (shared link) */
-.pi-list { display: grid; border-top: 2px solid var(--ink); max-height: 50vh; overflow-y: auto; }
+.pi-list { display: grid; border-top: 1px solid var(--line); max-height: 50vh; overflow-y: auto; }
 .pi-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px 70px; gap: 6px; align-items: end; padding: 6px 0; border-bottom: 1px solid var(--hair); }
 .pi-row .nm { font-weight: 600; font-size: 14px; display: grid; align-self: center; overflow-wrap: anywhere; }
 .pi-row .nm small { font-weight: 400; color: var(--muted); font-size: 12px; }
@@ -1081,7 +1170,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .wk-diff .add { color: var(--ok); } .wk-diff .miss { color: var(--over); }
 .wk-diff .row { margin-top: 4px; }
 /* Workout history */
-.wl-month { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 8px 0 4px; border-bottom: 2px solid var(--ink); }
+.wl-month { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
 .wl-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
 .wl-row:hover { background: var(--soft); }
 .wl-row .dd { grid-row: span 2; text-align: center; line-height: 1; }
@@ -1092,7 +1181,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .wl-row .st { grid-row: span 2; text-align: right; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
 .wl-row .st b { color: var(--ink); font-size: 14px; }
 .wl-row .tag { vertical-align: 2px; }
-.wl-week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--ink); background: var(--card); }
+.wl-week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); background: var(--card); }
 .wl-week div { padding: 8px 10px; border-right: 1px solid var(--hair); display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
 .wl-week div:last-child { border-right: 0; }
 .wl-week span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
@@ -1105,7 +1194,7 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 <!--BODY-START-->
 <header class="top gutter">
   <div class="wrap">
-    <h1 class="wordmark">Cal<span>Track</span></h1>
+    <h1 class="sr-only">CalTrack</h1>
     <div class="seg mode-seg" role="group" aria-label="Tryb aplikacji" data-action="mode">
       <button type="button" id="mode-eat" data-action="mode" data-mode="eat" aria-pressed="true">Jedz</button>
       <button type="button" id="mode-fit" data-action="mode" data-mode="fit" aria-pressed="false">Ćwicz</button>
@@ -1329,6 +1418,13 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
             <button type="button" id="theme-dark" data-action="theme" data-theme-val="dark">Ciemny</button>
           </div>
         </div>
+        <h3 class="eyebrow" style="margin:6px 0 0">Układ dziennika</h3>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Układ dziennika">
+            <button type="button" id="dlayout-2" data-action="dlayout" data-v="2">Dwie linie</button>
+            <button type="button" id="dlayout-cols" data-action="dlayout" data-v="cols">Kolumny</button>
+          </div>
+        </div>
       </div>
 
       <div class="set-group" data-stab="dane" id="import-section">
@@ -1488,20 +1584,15 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   <form class="dlg de" id="multi-form" method="dialog" novalidate>
     <h2 id="dm-title" class="sr-only">Dodaj do dziennika</h2>
     <div class="stabs dm-mode" role="tablist" aria-label="Sposób dodawania">
-      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Lista</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="search" id="dmm-search" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg><span>Znajdź</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skaner</span></button>
-      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/></svg><span>Kopiuj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg><span>Skopiuj</span></button>
     </div>
     <div class="dm-body">
-    <div class="dcp-sub" id="dm-to-sub">Dodaj do posiłku</div>
-    <div class="pick pick-day" id="dm-days" role="radiogroup" aria-label="Dzień"></div>
-    <div class="pick pick-meal" id="dm-meals" role="radiogroup" aria-label="Posiłek"></div>
+    <button type="button" class="dm-when" id="dm-when" data-action="multi-when" aria-haspopup="dialog"><span class="dw-l">Dodaj do</span><b id="dm-when-txt"></b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
     <div id="dm-copy-pane" hidden>
-      <div class="dcp-arrows" aria-hidden="true"></div>
-      <div class="dcp-sub">Skąd skopiować</div>
-      <div class="pick pick-day" id="dm-cp-days" role="radiogroup" aria-label="Dzień, z którego skopiować"></div>
-      <div class="pick pick-meal" id="dm-cp-meals" role="radiogroup" aria-label="Posiłek, z którego skopiować"></div>
+      <div class="dcp-swap"><div class="dcp-arrows" aria-hidden="true"></div><button type="button" class="dcp-swap-btn" id="dm-cp-swap" data-action="mcp-swap" title="Zamień: skąd ↔ dokąd" aria-label="Zamień, skąd i dokąd kopiować"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button></div>
+      <button type="button" class="dm-when" id="dm-cp-when" data-action="multi-when" data-which="cp" aria-haspopup="dialog"><span class="dw-l">Skąd</span><b id="dm-cp-when-txt"></b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
       <div class="in-meal dcp-list" id="dm-cp-list"></div>
     </div>
     <div id="dm-scan-pane" hidden></div>
@@ -1558,7 +1649,8 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
   <div class="dlg cal">
     <div class="cal-head"><button type="button" data-action="cal-prev" aria-label="Poprzedni miesiąc">&#8249;</button><b id="cal-title"></b><button type="button" data-action="cal-next" aria-label="Następny miesiąc">&#8250;</button></div>
     <div class="cal-grid" id="cal-grid"></div>
-    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="cal-today" id="cal-today-btn">Przejdź do dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close">Zamknij</button></div>
+    <div class="cal-meal" id="cal-meal-box" hidden><div class="dcp-sub">Posiłek</div><div class="pick pick-meal" id="cal-meals" role="radiogroup" aria-label="Posiłek"></div></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm cal-cancel" data-action="cal-cancel" id="cal-cancel-btn" hidden>Anuluj</button><button type="button" class="btn ghost sm" data-action="cal-today" id="cal-today-btn">Przejdź do dziś</button><button type="button" class="btn ghost sm" data-action="dlg-close" id="cal-close-btn">Zamknij</button></div>
   </div>
 </dialog>
 
@@ -1613,6 +1705,14 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
       <button type="button" class="btn danger sm" data-action="st-delete">Usuń serię</button>
       <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
     </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-mact" class="dlg-top" aria-labelledby="ma-title">
+  <div class="dlg de">
+    <div class="de-head"><div class="eyebrow" id="ma-eyebrow"></div><h2 id="ma-title">Posiłek</h2></div>
+    <div class="ma-list" id="ma-list" role="group" aria-label="Co zrobić z posiłkiem"></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button></div>
   </div>
 </dialog>
 
@@ -2895,6 +2995,10 @@ function productButton(p, idx) {
 }
 function render() {
   document.documentElement.dataset.blind = blind() ? '1' : '0';
+  document.documentElement.dataset.dl = twoLine() ? '2' : 'cols';
+  // Entering the Diary (from another view, at start, or back to the app after 30 s away): every meal folded but the current one
+  if (ui.view === 'diary' && (ui._lastView !== 'diary' || (ui._hiddenAt && Date.now() - ui._hiddenAt > 30000))) { ui.mealOpen = {}; ui.mealReset = Date.now(); }
+  ui._lastView = ui.view; ui._hiddenAt = 0;
   document.documentElement.dataset.view = ui.view;
   $('add-bar').hidden = ui.view !== 'diary';
   $('set-blind').textContent = blind() ? 'Wyłącz' : 'Włącz';
@@ -2958,7 +3062,9 @@ function renderDayInfo() {
     '<div class="dd-sec"><h3>Cele kalorii i makroskładników</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th>' + (hasPlan ? '<th>Plan</th>' : '') + '<th>Cel</th><th>Zostało</th></tr></thead><tbody>' +
     [['kcal', 'Kalorie', 'kcal'], ['p', 'Białko', 'g'], ['f', 'Tłuszcz', 'g'], ['c', 'Węglowodany', 'g']].map(([q, l, u]) => { const gq = g && g[q] > 0 ? g[q] : 0, lf = gq - eaten[q];
       return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td>' + fmt(eaten[q]) + ' ' + u + '</td>' + (hasPlan ? '<td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td>' : '') + '<td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (gq && lf < 0 ? ' class="over"' : '') + '>' + (gq ? (lf < 0 ? '−' : '') + fmt(Math.abs(lf)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
-    '</tbody></table>' + (hasGoal ? '<div class="muted small">Cel ' + (g.source === 'auto' ? 'ustawiony automatycznie z celu wagowego' : 'ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.</div>' : '') + '</div><div class="dd-sec"><h3>Bilans</h3>';
+    '</tbody></table>' + (hasGoal ? '<div class="muted small">Cel ' + (g.source === 'auto' ? 'ustawiony automatycznie z celu wagowego' : 'ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.</div>' : '') +
+    (twoLine() && list.length ? '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>' : '') +   // two-line layout: only here
+    '</div><div class="dd-sec"><h3>Bilans</h3>';
   if (tdee) {
     const word = v => v < 0 ? 'deficyt' : v > 0 ? 'nadwyżka' : 'na zero';
     const gd = hasGoal ? g.kcal - tdee : null, bal = eaten.kcal - tdee;
@@ -3007,18 +3113,22 @@ function renderDiary() {
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
     const bal = balanceRow(k, r, t.kcal);
     $('day-bar').classList.toggle('has-bal', !!bal);
-    $('day-bar').innerHTML = (wgPendingAt(k) ? '<div class="wg-tip"><b>Cel wagowy: zbieram dane.</b> ' + WG_PENDING_TIP + '</div>' : '') + meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
+    $('day-bar').innerHTML = (twoLine() ? '<span class="dbl" aria-hidden="true">KCAL</span><span class="dbl" aria-hidden="true">B</span><span class="dbl" aria-hidden="true">T</span><span class="dbl" aria-hidden="true">W</span>' : '') + (wgPendingAt(k) ? '<div class="wg-tip"><b>Cel wagowy: zbieram dane.</b> ' + WG_PENDING_TIP + '</div>' : '') + meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
   }
   const sum = !!ui.daySum && !blind();
   $('day-sum').hidden = !sum; $('day-meals').hidden = sum; $('day-bar').hidden = sum; $('add-open').hidden = sum; $('day-sum-back').hidden = !sum;   // the summary replaces the meals; the bottom bar holds only "Wróć do dziennika"
   if (sum) { $('dlegend').hidden = true; renderDayInfo(); requestAnimationFrame(updateDiaryHead); return; }
   requestAnimationFrame(updateDiaryHead);
+  { const db = $('day-bar');   // two-line layout: the day's totals at the top, under the column legend
+    if (twoLine()) { if (db.parentNode !== $('diary-head')) $('diary-head').appendChild(db); }
+    else if (db.nextElementSibling !== $('day-sum-back')) $('day-sum-back').parentNode.insertBefore(db, $('day-sum-back')); }
   let mh = '';
   const mc = mealCfg(), nowM = k === todayKey() ? nowMeal() : null;
   for (const m of MEALS) {
     const items = list.filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
     if (!mc[m].on && !items.length) continue;
     const sum = sumEntries(items);
+    if (twoLine()) { mh += mealTwoLineHTML(m, items, sum, m === nowM, k); continue; }
     const cols = (g, k, pp, f, c, cls) => '<span class="dg">' + g + '</span>' + (blind() ? '' : '<span class="dk' + (cls || '') + '">' + k + '</span><span class="dm">' + pp + '</span><span class="dm">' + f + '</span><span class="dm">' + c + '</span>');
     mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head drow' + (blind() ? ' blind' : '') + '"><h3>' + MEAL_LABELS[m] + (m === nowM ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + '</h3>' +
       (items.length ? (items.every(e => e.planned) ? (() => { const ps = sumEntries(items.map(e => ({ ...e, planned: false }))); return cols('', '<span class="plan-sum">plan ' + fmt(ps.kcal) + '</span>', fmt(ps.p), fmt(ps.f), fmt(ps.c), ' plan-col'); })()
@@ -3037,8 +3147,8 @@ function renderDiary() {
         '<button type="button" class="ico" data-action="share-meal" data-meal="' + m + '" title="Udostępnij" aria-label="Udostępnij ' + MEAL_LABELS[m] + '">' + ICONS.share + '</button>' +
         '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</span></div></div>';
   }
-  if (list.length) mh += '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
-  $('dlegend').hidden = blind();
+  if (list.length && !twoLine()) mh += '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
+  $('dlegend').hidden = blind() || twoLine();   // two-line layout: the column names are the day bar's first row
   $('day-meals').innerHTML = mh;
 }
 
@@ -3532,6 +3642,10 @@ function saveWeight(ev) {
 }
 /* ---------- Month calendar (Dziennik date picker) ---------- */
 const MON_NOM = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+// "Anuluj" (or Esc) in the add sheet's day-and-meal modal: back to the day and meal it had when opened.
+function calWhenCancel() { const p = ui.calPick; if (p && p.orig && ui.multi) { p.obj.date = p.orig.date; p.obj.meal = p.orig.meal; if (p.obj === ui.multi.cp) p.obj.off = new Set(); renderMultiPickers(); } ui.calPick = null; }
+$('dlg-cal').addEventListener('cancel', () => { if (ui.calPick && ui.calPick.orig) calWhenCancel(); });
+function calMealMode(on) { $('cal-meal-box').hidden = $('cal-cancel-btn').hidden = !on; $('cal-close-btn').textContent = on ? 'Gotowe' : 'Zamknij'; $('cal-close-btn').classList.toggle('primary', on); $('cal-close-btn').classList.toggle('ghost', !on); }
 function renderCal() {
   const [y, m] = ui.calMonth, first = new Date(y, m, 1), today = todayKey(), gl = liveGoals(state);
   $('cal-title').textContent = MON_NOM[m] + ' ' + y;
@@ -3714,6 +3828,7 @@ function renderSettings() {
   if (cur) $('drive-link').textContent = driveLink(cur);
   const th = prefGet('theme') || 'system';
   for (const t of ['system', 'light', 'dark']) $('theme-' + t).setAttribute('aria-pressed', String(th === t));
+  for (const v of ['2', 'cols']) $('dlayout-' + v).setAttribute('aria-pressed', String(twoLine() === (v === '2')));
   $('about-db').textContent = DB.ready ? 'Baza produktów: ' + fmt(DB.rows.length) + ' produktów' + (DB.generated ? ', wygenerowana ' + new Date(DB.generated).toLocaleDateString('pl-PL') : '') + (DB.sample ? ' (DANE PRZYKŁADOWE)' : '') + '. Wczytana w ' + DB.ms + ' ms.' : (DB.error ? 'Baza produktów niedostępna.' : 'Baza produktów: wczytywanie…');
   if (Sync.clientId() && !Sync.envProblem()) Sync.loadGIS().catch(() => { });
   $('howto-origin').textContent = /^https?:$/.test(location.protocol) ? location.origin : '(otwórz aplikację przez http:// lub https://)';
@@ -3874,7 +3989,58 @@ function saveEntry() {
 }
 
 /* ---------- Two-step confirm ---------- */
-const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>'};
+const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M11 13l9-9M14 4h6v6"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>', more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>', plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
+// Diary layout (per device): '2' = every entry on two lines (name + portion, then kcal · B · T · W); meal icons in the
+// header line, the meal's total next to "+ Dodaj". 'cols' = the original one-line rows under the g/kcal/B/T/W legend.
+const twoLine = () => (prefGet('dlayout') || '2') === '2';
+// The meal's "⋮": a modal with what can be done with the meal: copy from / to another day, save as recipe, share, delete
+// (all but the first need entries).
+const mealMenuHTML = m => '<button type="button" class="mh-ico" data-action="meal-menu" data-meal="' + m + '" aria-haspopup="dialog" title="Więcej" aria-label="Więcej: ' + MEAL_LABELS[m] + '">' + ICONS.more + '</button>';
+function openMealActions(m) {
+  const n = liveEntries(state, ui.date).filter(e => e.meal === m).length;
+  const it = (action, icon, label, extra) => '<button type="button" class="' + (action === 'delete-meal' ? 'danger' : '') + '" data-action="' + action + '" data-meal="' + m + '"' + (extra || '') + '>' + icon + '<span>' + label + '</span></button>';
+  $('ma-eyebrow').textContent = dayTitle(ui.date) + (n ? ' · ' + n + ' ' + plWpis(n) : '');
+  $('ma-title').textContent = MEAL_LABELS[m];
+  $('ma-list').innerHTML = it('copy-from', ICONS.from, 'Kopiuj z innego dnia') +
+    (n ? it('copy-to', ICONS.to, 'Kopiuj do innego dnia') + it('recipe-save', ICONS.recipe, 'Zapisz jako przepis') + it('share-meal', ICONS.share, 'Udostępnij') + it('delete-meal', ICONS.del, 'Usuń posiłek', ' data-arm-label="Stuknij jeszcze raz, żeby usunąć"') : '');
+  openDialog($('dlg-mact'));
+}
+// An option closes the modal before it runs (it may open another dialog); "Usuń posiłek" only on the second, confirming tap.
+$('ma-list').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.action !== 'delete-meal') closeDialog($('dlg-mact'));
+  else if (b.dataset.armed === '1') setTimeout(() => closeDialog($('dlg-mact')), 0);
+});
+const macroLine = (n, kcalHTML) => '<span class="mk">' + kcalHTML + '</span><span>' + fmt(n.p) + '</span><span>' + fmt(n.f) + '</span><span>' + fmt(n.c) + '</span>';   // only the values: the column names are in the day bar at the top
+// Collapsing: by default only the current meal (closest by time of day, as nowMeal()) is open; a tap on the name toggles it
+// (remembered per day and meal until the Diary is entered again, see render()); a meal opens by itself when an entry was
+// added to it since then and since the meal was last toggled.
+function mealOpen(k, m, items) {
+  const o = (ui.mealOpen || {})[k + '|' + m], last = items.reduce((a, e) => Math.max(a, e.createdAt || 0), 0);
+  if (last > Math.max(ui.mealReset || 0, o ? o.at : 0)) return true;
+  return o ? o.v : m === nowMeal();
+}
+function mealTwoLineHTML(m, items, sum, isNow, k) {
+  const b = blind(), planned = items.filter(e => e.planned).length, open = !items.length || mealOpen(k, m, items);   // nothing to fold in an empty meal
+  let ms = '';
+  if (!b) {   // an empty meal shows 0 0 0 0
+    if (items.length && items.every(e => e.planned)) { const ps = sumEntries(items.map(e => ({ ...e, planned: false }))); ms = '<span class="msum mgrid plan" title="Plan">' + macroLine(ps, fmt(ps.kcal)) + '</span>'; }
+    else ms = '<span class="msum mgrid">' + macroLine(sum, fmt(sum.kcal)) + '</span>';
+  }
+  let h = '<div class="meal two' + (open ? '' : ' shut') + (items.length ? '' : ' bare') + (isNow ? ' now' : '') + '" data-meal="' + m + '"><div class="meal-head"><div class="mh-l"><h3>' + (items.length ? '<button type="button" class="mt" data-action="meal-toggle" data-meal="' + m + '" aria-expanded="' + open + '">' : '<span class="mt empty">') + '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + MEAL_LABELS[m] +
+    (isNow ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + (!open && items.length ? ' <span class="mcnt">' + items.length + '</span>' : '') + (items.length ? '</button>' : '</span>') + '</h3>' + ms + '</div><span class="mh-btns">' +
+    (planned && k <= todayKey() ? '<button type="button" class="btn sm eaten-btn" data-action="meal-eaten" data-meal="' + m + '">✓ Zjedzone' + (planned > 1 ? ' (' + planned + ')' : '') + '</button>' : '') +
+    '<button type="button" class="mh-ico add" data-action="add-to-meal" data-meal="' + m + '" title="Dodaj" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">' + ICONS.plus + '</button>' + mealMenuHTML(m, items.length) + '</span></div>';
+  if (open) for (const e of items) {
+    const n = entryNutrition(e);
+    h += '<button type="button" class="dentry2' + (e.planned ? ' planned' : '') + '" data-action="edit-entry" data-id="' + esc(e.id) + '" title="' + esc(e.name + (e.brand ? ' · ' + e.brand : '') + (e.planned ? ' (zaplanowane)' : '')) + '">' +
+      '<span class="l1"><span class="dn">' + (e.planned ? '<span class="tag plan-tag">plan</span>' : '') + esc(e.name) + (e.brand ? ' <small>' + esc(e.brand) + '</small>' : '') + '</span>' +
+      '<span class="dq">' + (e.portion ? '<span class="pq">' + esc(portionText(e.portion)) + '</span> · ' : '') + fmt(e.grams) + ' g</span></span>' +
+      (b ? '' : '<span class="l2 mgrid">' + macroLine(n, fmt(n.kcal)) + '</span>') + '</button>';
+  }
+  h += '</div>';
+  return h;
+}
 function armed(btn) {
   if (btn.dataset.armed === '1') { disarm(btn); return true; }
   btn._orig = btn.innerHTML; btn.dataset.armed = '1'; btn.textContent = btn.dataset.armLabel || 'Na pewno? Kliknij ponownie';
@@ -4010,7 +4176,7 @@ const Scanner = {
       video.srcObject = stream; video.setAttribute('playsinline', ''); video.muted = true;
       await video.play();
       $('scan-view').hidden = false;
-      this.msg(this.ctx === 'fit' ? 'Szukam kodu… Pokaż aparatowi kod QR z ekranu drugiej osoby (Udostępnij przy treningu albo planie).' : 'Szukam kodu… Kod kreskowy trzymaj poziomo w zielonej ramce, ok. 15 cm od aparatu; kod QR z udostępnionym posiłkiem po prostu pokaż aparatowi.');
+      this.msg(this.ctx === 'fit' ? 'Szukam kodu… Pokaż aparatowi kod QR z ekranu drugiej osoby (Udostępnij przy treningu albo planie).' : 'Skanuj kod z etykiety produktu albo udostępniony posiłek');
       const loop = async () => {
         if (!this.stream || this.found) return;
         if (video.readyState >= 2 && video.videoWidth) {
@@ -4085,13 +4251,17 @@ function matchFood(name, history) {
   const starts = (hay, st) => hay.split(' ').some(w => w.startsWith(st) && w.length <= st.length + 4);   // stem starts a word of similar length
   const local = stems => {   // history + basic products, every stem must start a word; sorted best first
     const found = [];
-    const consider = (p, isHist) => {
+    const consider = (p, isHist, rank) => {
       const n = fold(p.name), hay = n + ' ' + fold(p.brand || '') + ' ' + (p.norm || '');
       if (!starts(n + ' ' + (p.norm || ''), stems[0]) || !stems.every(st => starts(hay, st))) return;
       const extra = n.split(' ').filter(w => !stems.some(st => w.startsWith(st))).length;
-      found.push({ p, isHist, score: (n.startsWith(stems[0]) ? 0 : 10) + extra * 2 + (isHist ? 0 : 1) });
+      // Several products whose name starts with the typed word: the one eaten most recently wins (history comes newest first),
+      // ahead of recipes, favourites and basic products. A name that only contains the word ("Masło do chleba" for "chleb")
+      // keeps the usual order.
+      const head = n.startsWith(stems[0]);
+      found.push({ p, isHist, score: isHist && head ? -2000 + rank : (head ? 0 : 10) + extra * 2 + (isHist ? 0 : 1) });
     };
-    for (const p of history) consider(p, true);
+    history.forEach((p, i) => consider(p, true, i));
     for (const b of BASIC) consider(b, false);
     const nr = found.length;
     for (const r of liveRecipes()) if (r.items.length && fold(r.name).startsWith(stems[0])) consider(recipeAsProduct(r), false);   // a recipe only when its name starts with the first word
@@ -4150,20 +4320,20 @@ let multiTimer = null;
 // cp: the "Kopiuj" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
 function openMulti(date, meal, mode, target, cp) {
   ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || nowMeal(), rows: [], skipped: [], found: [], target: target || null, ...(cp ? { cp: { ...cp, off: new Set() } } : {}) };
-  $('dm-to-sub').hidden = $('dm-days').hidden = $('dm-meals').hidden = $('dmm-copy').hidden = target === 'recipe';
+  $('dm-when').hidden = $('dmm-copy').hidden = target === 'recipe';
   document.querySelector('#dlg-multi .dm-mode').classList.toggle('no-copy', target === 'recipe');
   $('multi-text').value = ''; $('dm-search').value = '';
   renderMultiPickers(); renderMultiList();
   openDialog($('dlg-multi'));
   setMultiMode(mode || 'multi');   // always starts on "Dodaj wiele"
 }
-// Popup modes: "Dodaj wiele" (free-text list), "Wyszukaj produkt" (search inside the popup), "Skanuj kod" (barcode scanner),
+// Popup modes: "Dodaj wiele" (free-text list), "Skanuj kod" (barcode scanner), search inside the popup (no tab: shown when a scanned code is unknown),
 // "Kopiuj" (a meal from another day, items picked one by one; not when adding to a recipe).
 function setMultiMode(mode) {
   const m = ui.multi; if (!m) return;
   const was = m.mode;
   m.mode = mode;
-  for (const k of ['multi', 'search', 'scan', 'copy']) $('dmm-' + k).setAttribute('aria-selected', String(k === mode));
+  for (const k of ['multi', 'scan', 'copy']) $('dmm-' + k).setAttribute('aria-selected', String(k === mode));   // no tab for 'search': it only opens when a scanned code is not in the database
   $('dm-search-pane').hidden = mode !== 'search';
   $('dm-multi-pane').hidden = mode !== 'multi';
   $('dm-scan-pane').hidden = mode !== 'scan';
@@ -4235,8 +4405,9 @@ function renderMultiSearch() {
     (q && !items.length && !recs.length && !favRecs.length ? '<button type="button" class="btn" data-action="custom-new-from-search">Dodaj „' + esc(q) + '” jako własny produkt</button>' : '');
 }
 function renderMultiPickers() {
-  $('dm-days').innerHTML = dayPickHTML(ui.multi.date, 'multi-day', 'multi');
-  $('dm-meals').innerHTML = mealPickHTML(ui.multi.meal, 'multi-meal', ui.multi.date);
+  $('dm-when-txt').textContent = MEAL_LABELS[ui.multi.meal] + ' · ' + dayTitle(ui.multi.date).toLowerCase();
+  const p = ui.calPick;   // the "when" modal is open: its meals follow the day and meal it edits (the target, or the "Kopiuj" source)
+  if (!$('cal-meal-box').hidden && p && p.obj) $('cal-meals').innerHTML = mealPickHTML(p.obj.meal, p.obj === ui.multi.cp ? 'mcp-meal' : 'multi-meal', p.obj.date);
   renderMultiLeft();
   if (ui.multi.mode === 'copy') renderMultiCopy();
 }
@@ -4249,10 +4420,9 @@ const pickHead = (title, items, off) => { const on = items.filter((e, i) => !off
   return '<div class="im-head"><b>' + title + '</b><span class="muted small num">' + (items.length ? (on.length < items.length ? on.length + ' z ' : '') + items.length + ' poz.' + (blind() ? '' : ' · <span id="dcp-tot">' + fmt(sum.kcal) + '</span> kcal') : '') + '</span></div>'; };
 function renderMultiCopy() {
   const m = ui.multi, cp = m && m.cp; if (!cp) return;
-  $('dm-cp-days').innerHTML = dayPickHTML(cp.date, 'mcp-day', 'mcp');
-  $('dm-cp-meals').innerHTML = mealPickHTML(cp.meal, 'mcp-meal', cp.date);
+  $('dm-cp-when-txt').textContent = MEAL_LABELS[cp.meal] + ' · ' + dayTitle(cp.date).toLowerCase();
   const items = mealItems(cp.date, cp.meal);
-  $('dm-cp-list').innerHTML = pickHead(esc(MEAL_LABELS[cp.meal] + ' · ' + dayTitle(cp.date).toLowerCase()), items, cp.off) +
+  $('dm-cp-list').innerHTML = pickHead('Pozycje', items, cp.off) +
     (items.length ? pickRowsHTML(items, cp.off, 'data-mcp-on') : '<div class="im-empty">Brak wpisów w tym posiłku.</div>');
   renderMultiLeft();
   updateMultiOk();
@@ -4269,7 +4439,7 @@ function renderMultiLeft() {
   const add = m.mode === 'multi' ? (m.rows || []).reduce((a, r) => { const x = per100Add(r.p, r.grams); for (const q in x) a[q] += x[q]; return a; }, { kcal: 0, p: 0, f: 0, c: 0 }) : null;
   // "Kopiuj": what is left once the ticked items are copied (nothing added when copying a meal onto itself)
   const cp = m.mode === 'copy' && m.cp, same = cp && cp.date === m.date && cp.meal === m.meal;
-  el.innerHTML = m.target === 'recipe' ? '' : cp
+  el.innerHTML = m.target === 'recipe' || m.mode === 'scan' ? '' : cp   // nothing left to count in the scanner
     ? kcalLeftHTML(m.date, sumEntries(same ? [] : mealItems(cp.date, cp.meal).filter((e, i) => !cp.off.has(i)).map(e => ({ ...e, planned: false }))), { after: true })
     : kcalLeftHTML(m.date, add);
   el.hidden = !el.innerHTML;
@@ -5872,20 +6042,19 @@ document.addEventListener('click', (ev) => {
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'date-next': ui.date = addDays(ui.date, 1); render(); break;
     case 'date-today': ui.date = todayKey(); render(); break;
-    case 'cal-open': { ui.calPick = null; $('cal-today-btn').textContent = 'Przejdź do dziś'; const d = parseKey(ui.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break; }
+    case 'cal-open': { ui.calPick = null; $('cal-today-btn').textContent = 'Przejdź do dziś'; calMealMode(false); const d = parseKey(ui.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break; }
     case 'pick-cal': {   // the calendar for a day picker in the add sheet / its "Kopiuj" tab / a shared meal
       const f = t.dataset.for, sets = {
-        multi: k => { ui.multi.date = k; renderMultiPickers(); },
-        mcp: k => { ui.multi.cp.date = k; ui.multi.cp.off = new Set(); renderMultiCopy(); },
         copy: k => { ui.copy.date = k; renderCopy(); } };
-      const sel = f === 'multi' ? ui.multi && ui.multi.date : f === 'mcp' ? ui.multi && ui.multi.cp && ui.multi.cp.date : ui.copy && ui.copy.date;
+      const sel = ui.copy && ui.copy.date;
       if (!sel || !sets[f]) break;
-      ui.calPick = { sel, set: sets[f] }; $('cal-today-btn').textContent = 'Dziś';
+      ui.calPick = { sel, set: sets[f] }; $('cal-today-btn').textContent = 'Dziś'; calMealMode(false);
       const d = parseKey(sel); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); openDialog($('dlg-cal')); break;
     }
     case 'cal-prev': case 'cal-next': { let [y, m] = ui.calMonth; m += a === 'cal-next' ? 1 : -1; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } ui.calMonth = [y, m]; renderCal(); break; }
     case 'cal-day': case 'cal-today': {
       const k = a === 'cal-today' ? todayKey() : t.dataset.date, p = ui.calPick;
+      if (p && p.keep) { p.set(k); p.sel = k; renderCal(); break; }   // the add sheet's "when": stays open for the meal, "Gotowe" closes it
       closeDialog($('dlg-cal')); ui.calPick = null;
       if (p) { p.set(k); break; }
       ui.date = k; render(); scrollTop(); break;
@@ -5900,6 +6069,7 @@ document.addEventListener('click', (ev) => {
     case 'delete-meal': case 'delete-day': {
       if (!armed(t)) break;
       const items = liveEntries(state, ui.date).filter(e => a === 'delete-day' || e.meal === t.dataset.meal), now = Date.now();
+      if (a === 'delete-day') ui.daySum = false;
       for (const e of items) { e.deleted = true; e.updatedAt = now; }
       commit();
       flash('Usunięto ' + items.length + ' ' + plWpis(items.length) + (a === 'delete-day' ? ' z dnia ' + dayTitle(ui.date).toLowerCase() : ' z posiłku ' + MEAL_LABELS[t.dataset.meal].toLowerCase()) + '.', items.map(e => e.id));
@@ -5907,15 +6077,26 @@ document.addEventListener('click', (ev) => {
     }
     case 'toast-edit': { const e = state.entries.find(x => x.id === ui.toastId); hideToast(); if (e && !e.deleted) openEntryDialog(entryProduct(e), e); break; }
     case 'add-to-meal': openMulti(ui.date, t.dataset.meal); break;   // from the diary: straight to the multi-add sheet
+    case 'meal-menu': openMealActions(t.dataset.meal); break;
     case 'pick': { const p = productCache[Number(t.dataset.idx)]; if (p) openEntryDialog(p); break; }
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': setEntryUnit(0, +t.dataset.g); updatePreview(); break;
     case 'quick-unit': setEntryUnit(+t.dataset.u, +t.dataset.n); updatePreview(); break;
-    case 'multi-day': ui.multi.date = t.dataset.date; renderMultiPickers(); break;
+    case 'cal-cancel': calWhenCancel(); closeDialog($('dlg-cal')); break;
+    case 'multi-when': {   // the add sheet's day and meal (or, data-which="cp", the "Kopiuj" source): the calendar with the meals under it, in a modal over the sheet
+      const m = ui.multi, o = m && (t.dataset.which === 'cp' ? m.cp : m); if (!o) break;
+      ui.calPick = { sel: o.date, keep: true, obj: o, orig: { date: o.date, meal: o.meal }, set: k => { o.date = k; if (o === m.cp) o.off = new Set(); renderMultiPickers(); } };
+      $('cal-today-btn').textContent = 'Dziś'; calMealMode(true);
+      const d = parseKey(o.date); ui.calMonth = [d.getFullYear(), d.getMonth()]; renderCal(); renderMultiPickers(); openDialog($('dlg-cal')); break;
+    }
     case 'multi-meal': ui.multi.meal = t.dataset.meal; renderMultiPickers(); if (ui.multi.mode === 'search' && !$('dm-search').value.trim()) renderMultiSearch(); break;
     case 'dm-mode': setMultiMode(t.dataset.mode); break;
-    case 'mcp-day': ui.multi.cp.date = t.dataset.date; ui.multi.cp.off = new Set(); renderMultiCopy(); break;
-    case 'mcp-meal': ui.multi.cp.meal = t.dataset.meal; ui.multi.cp.off = new Set(); renderMultiCopy(); break;
+    case 'mcp-meal': ui.multi.cp.meal = t.dataset.meal; ui.multi.cp.off = new Set(); renderMultiPickers(); break;
+    case 'mcp-swap': {   // "Kopiuj": copy the other way round (source and target swap places)
+      const m = ui.multi, cp = m && m.cp; if (!cp) break;
+      [m.date, cp.date] = [cp.date, m.date]; [m.meal, cp.meal] = [cp.meal, m.meal]; cp.off = new Set();
+      t.classList.toggle('flip'); renderMultiPickers(); break;
+    }
     case 'dm-pick': {   // product from the popup search -> the usual entry dialog, preset to the popup's day and meal
       const m = ui.multi, p = m && m.found[+t.dataset.idx]; if (!p) break;
       const back = popupBack(m);
@@ -6015,7 +6196,7 @@ document.addEventListener('click', (ev) => {
       state.settings.wgoal = normWGoal(null); ui.goalEdit = null; ui.autoErr = null;
       Rest.stop(); ui.wkId = null; ui.planDraft = null;
       state.settings.goals = { ...DEFAULT_GOALS }; state.settings.blindMode = false; touchSettings();
-      for (const k of ['tol', 'theme', 'range:histRange', 'range:measRange']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
+      for (const k of ['tol', 'theme', 'dlayout', 'range:histRange', 'range:measRange']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
       delete ui.histRange; delete ui.measRange; applyTheme();
       ui.date = todayKey();
       $('wipe-confirm').hidden = true; $('wipe-open').hidden = false;
@@ -6040,6 +6221,8 @@ document.addEventListener('click', (ev) => {
       break;
     }
     case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
+    case 'dlayout': prefSet('dlayout', t.dataset.v); renderSettings(); renderDiary(); break;
+    case 'meal-toggle': { const key = ui.date + '|' + t.dataset.meal; (ui.mealOpen || (ui.mealOpen = {}))[key] = { v: t.getAttribute('aria-expanded') !== 'true', at: Date.now() }; renderDiary(); break; }
     case 'sync-connect': Sync.connect(); break;
     case 'sync-now': Sync.run('manual', true); break;
     case 'sync-relogin': Sync.relogin(); break;
@@ -6303,7 +6486,7 @@ $('imp-file').addEventListener('change', (ev) => {
 let lastFocusSync = 0;
 function onFocusSync() { if (!local.connected || document.visibilityState === 'hidden') return; if (Date.now() - lastFocusSync < 20000) return; lastFocusSync = Date.now(); Sync.run('focus'); }
 window.addEventListener('focus', onFocusSync);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (ui.view === 'diary' || ui.view === 'history' || ui.view === 'workout') render(); Rest.tick(); onFocusSync(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ui._hiddenAt = Date.now(); if (document.visibilityState === 'visible') { if (ui.view === 'diary' || ui.view === 'history' || ui.view === 'workout') render(); Rest.tick(); onFocusSync(); } });
 window.addEventListener('online', () => { if (local.connected) Sync.run('online'); });
 window.addEventListener('offline', () => { if (local.connected) Sync.set('offline'); });
 
