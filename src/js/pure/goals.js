@@ -141,7 +141,9 @@ function autoGoal(wg, days, weights, today) {
   if (fixed.some(k => !(wg[k] >= 0))) return { err: 'Podaj stałe gramy: ' + fixed.map(k => ({ p: 'białko', f: 'tłuszcz', c: 'węglowodany' })[k]).join(' i ') + '.' };
   const now = weights.filter(w => w.date > addDays(today, -7) && w.date <= today);
   if (!now.length) return { err: 'Zważ się: cel kalorii przeliczam po każdym ważeniu (potrzebne ważenie z ostatnich 7 dni).', needWeight: true };
-  const kg = now[now.length - 1].kg, wDate = now[now.length - 1].date;   // the latest weigh-in decides whether to cut, keep or gain
+  // The average of the weigh-ins of the last 7 days (a rolling window) decides whether to cut, keep or gain: one morning's
+  // water or salt swing must not flip it. wDate: the latest weigh-in (a new one triggers a recalculation).
+  const kg = now.reduce((s, w) => s + w.kg, 0) / now.length, wDate = now[now.length - 1].date;
   const n = needsSmart(days, weights, today);
   if (n.err) return { err: n.err };
   // The first 14 days of tracking (or after a long break) the needs are unknown (Diary and the day summary say so too): no kcal goal yet.
@@ -153,5 +155,5 @@ function autoGoal(wg, days, weights, today) {
   if (wg.mode === 'c') { g.f = wg.f; g.c = Math.round((kcal - 4 * wg.p - 9 * wg.f) / 4); }
   else { g.c = wg.c; g.f = Math.round((kcal - 4 * wg.p - 4 * wg.c) / 9); }
   if (g.c < 0 || g.f < 0) { g.c = Math.max(0, g.c); g.f = Math.max(0, g.f); g.kcal = Math.round(4 * g.p + 9 * g.f + 4 * g.c); }   // fixed macros alone exceed the target
-  return { ...g, meta: { tdee: Math.round(n.tdee), kg: Math.round(kg * 10) / 10, wDate, dKg: Math.round(n.dKg * 100) / 100, intake: Math.round(n.intake), why, method: n.method, min: wg.min, max: wg.max, rate: wg.rate, ...(n.low.length ? { low: n.low } : {}) } };
+  return { ...g, meta: { tdee: Math.round(n.tdee), kg: Math.round(kg * 10) / 10, kgN: now.length, wDate, dKg: Math.round(n.dKg * 100) / 100, intake: Math.round(n.intake), why, method: n.method, min: wg.min, max: wg.max, rate: wg.rate, ...(n.low.length ? { low: n.low } : {}) } };
 }

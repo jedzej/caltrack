@@ -337,14 +337,14 @@ test('needsFor: 14-day intake, 14-day weight averages two windows apart, a new v
   const swing = needsFor(days, [{ date: '2026-11-29', kg: 85 }, { date: '2026-11-30', kg: 82 }], '2026-11-30');
   assert.equal(swing.dKg, -1.5); assert.ok(swing.low.some(x => x.includes('ograniczona')));
 });
-test('autoGoal: the latest weigh-in (last 7 days) decides cut / keep / bulk; macros from the chosen nutrient', () => {
+test('autoGoal: the average weigh-in of the last 7 days decides cut / keep / bulk; macros from the chosen nutrient', () => {
   const today = '2026-11-30';
   const days = []; for (let k = '2026-11-01'; k < today; k = addDays(k, 1)) days.push({ k, kcal: 2500, n: 1 });
   const weights = []; let i = 0; for (let k = '2026-10-15'; k <= today; k = addDays(k, 1), i++) weights.push({ date: k, kg: Math.round((90 - 0.05 * i) * 100) / 100 });
-  const kgNow = weights[weights.length - 1].kg;   // 87.7
+  const last7 = weights.filter(w => w.date > addDays(today, -7)), kgNow = Math.round(last7.reduce((s, w) => s + w.kg, 0) / last7.length * 10) / 10;   // 87.85 -> 87.9
   const wg = normWGoal({ on: true, min: 78, max: 80, rate: 0.5, mode: 'c', p: 160, f: 70 });
   const r = autoGoal(wg, days, weights, today), tdee = Math.round(needsFor(days, weights, today).tdee);
-  assert.equal(r.meta.tdee, tdee); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.kg, kgNow);
+  assert.equal(r.meta.tdee, tdee); assert.equal(r.meta.why, 'cut'); assert.equal(r.meta.kg, kgNow); assert.equal(r.meta.kgN, 7);
   assert.equal(r.kcal, Math.round((tdee - 550) / 10) * 10); assert.equal(r.p, 160); assert.equal(r.f, 70); assert.equal(r.c, Math.round((r.kcal - 640 - 630) / 4));
   assert.equal(r.meta.wDate, today);   // the weigh-in the goal was worked out from
   assert.ok(!autoGoal(wg, days, weights.filter(w => w.date < '2026-11-30'), today).err);   // yesterday's weigh-in is recent enough
@@ -356,6 +356,9 @@ test('autoGoal: the latest weigh-in (last 7 days) decides cut / keep / bulk; mac
   const bulk = autoGoal({ ...wg, min: 90, max: 92, mode: 'f', c: 300 }, days, weights, today);
   assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.f, Math.round((bulk.kcal - 640 - 1200) / 9));
   assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
+  // one low morning inside the range does not flip a cut to keep: the 7-day average stays above it
+  const dip = autoGoal({ ...wg, min: 86, max: 87.5 }, days, [...weights.slice(0, -1), { date: today, kg: 87 }], today);
+  assert.equal(dip.meta.why, 'cut');
   const low = autoGoal({ ...wg, rate: 1 }, days.map(d => ({ ...d, kcal: 1000 })), weights, today);
   assert.ok(low.kcal >= 1200 - 5);   // floor
 });

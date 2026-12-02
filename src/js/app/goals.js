@@ -21,7 +21,7 @@ function syncCurrentGoal() {   // settings.goals mirrors today's goal (older app
 function goalText(g) { return g.none ? 'bez celu (tylko zliczanie)' : fmt(g.kcal) + ' kcal · B ' + fmt(g.p) + ' · T ' + fmt(g.f) + ' · W ' + fmt(g.c); }
 const WHY_L = { cut: 'redukcja', bulk: 'nadwyżka', keep: 'utrzymanie (waga w przedziale)' };
 function autoMetaText(m) {
-  return 'waga z tego tygodnia ' + fmt(m.kg, 1) + ' kg (cel ' + fmt(m.min, 1) + '–' + fmt(m.max, 1) + '), zapotrzebowanie ≈ ' + fmt(m.tdee) + ' kcal (' + 'śr. z 14 dni ' + fmt(m.intake) + ' kcal/dzień, waga ' + fmtDiff(m.dKg) + ' kg/tydz., ' + (m.method === 'trend' ? 'trend z ważeń' : 'średnie 14-dniowe') + ') → ' + WHY_L[m.why] + (m.why === 'keep' ? '' : ' ' + fmt(m.rate, 1) + ' kg/tydz.');
+  return (m.kgN ? 'śr. waga z 7 dni ' : 'waga ') + fmt(m.kg, 1) + ' kg' + (m.kgN ? ' (' + m.kgN + ' ' + (m.kgN === 1 ? 'ważenie' : m.kgN < 5 ? 'ważenia' : 'ważeń') + ')' : '') + ' (cel ' + fmt(m.min, 1) + '–' + fmt(m.max, 1) + '), zapotrzebowanie ≈ ' + fmt(m.tdee) + ' kcal (' + 'śr. z 14 dni ' + fmt(m.intake) + ' kcal/dzień, waga ' + fmtDiff(m.dKg) + ' kg/tydz., ' + (m.method === 'trend' ? 'trend z ważeń' : 'średnie 14-dniowe') + ') → ' + WHY_L[m.why] + (m.why === 'keep' ? '' : ' ' + fmt(m.rate, 1) + ' kg/tydz.');
 }
 function lowDataNote(low) {
   return '<span class="wg-low">Mało danych: ' + esc(low.join(', ')) + '. Cel jest orientacyjny: im więcej dni z dodanymi posiłkami i ważeń (najlepiej kilka w tygodniu), tym dokładniej.</span>';

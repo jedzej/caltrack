@@ -30,17 +30,19 @@ function renderMeasure() {
   $('meas-stats').innerHTML = '';
   if (!list.length) { $('measure-content').innerHTML = '<div class="empty">Brak pomiarów. Wpisz dzisiejszą wagę powyżej.</div>'; return; }
   const last = list[list.length - 1];
-  const curMon = addDays(todayKey(), -((parseKey(todayKey()).getDay() + 6) % 7)), prevMon = addDays(curMon, -7);
+  // Averages over rolling 7-day windows (the same one the weight goal uses): the last 7 days up to today, and the 7 before
+  const curFrom = addDays(todayKey(), -6), prevFrom = addDays(curFrom, -7);
   const avgIn = (from, to) => { const ws = list.filter(w => w.date >= from && w.date < to); return ws.length ? { v: ws.reduce((a, w) => a + w.kg, 0) / ws.length, n: ws.length } : null; };
-  const wCur = avgIn(curMon, addDays(curMon, 7)), wPrev = avgIn(prevMon, curMon);
+  const wCur = avgIn(curFrom, addDays(todayKey(), 1)), wPrev = avgIn(prevFrom, curFrom);
   const dm = d => { const x = parseKey(d); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
   let h = '<div class="wstats">' +
     '<div><span>' + esc(last.date === todayKey() ? 'Dziś' : last.date === addDays(todayKey(), -1) ? 'Wczoraj' : dm(last.date)) + '</span><b>' + fmtKg(last.kg) + '</b><small>kg</small></div>' +
-    '<div><span>Ten tydz.</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curMon) + '–' + dm(addDays(curMon, 6))) + '</small></div>' +
-    '<div><span>Poprz. tydz.</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg' : dm(prevMon) + '–' + dm(addDays(prevMon, 6))) + '</small></div></div>';
+    '<div><span>Śr. 7 dni</span><b>' + (wCur ? fmtKg(wCur.v) : '–') + '</b><small>' + (wCur ? 'kg' + (wPrev ? ' · ' + fmtDiff(wCur.v - wPrev.v) : '') : dm(curFrom) + '–' + dm(todayKey())) + '</small></div>' +
+    '<div><span>Poprz. 7 dni</span><b>' + (wPrev ? fmtKg(wPrev.v) : '–') + '</b><small>' + (wPrev ? 'kg' : dm(prevFrom) + '–' + dm(addDays(curFrom, -1))) + '</small></div></div>';
   const wg = state.settings.wgoal;
   if (wg && wg.on && wg.min > 0) {   // weight goal status
-    const last = list[list.length - 1].kg, auto = liveGoals(state).filter(isAutoGoal).pop(), cg = goalAt(state, todayKey());
+    const last = wCur ? wCur.v : list[list.length - 1].kg, auto =   // as the goal: the 7-day average
+      liveGoals(state).filter(isAutoGoal).pop(), cg = goalAt(state, todayKey());
     h += '<div class="wg-line"><span>Cel wagowy <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b> · ' + (last > wg.max ? 'do zrzucenia ' + fmtKg(last - wg.max) + ' kg' : last < wg.min ? 'do przybrania ' + fmtKg(wg.min - last) + ' kg' : 'jesteś w przedziale') + '</span>' +
       '<span class="muted small">' + (cg ? 'Cel kalorii: ' + fmt(cg.kcal) + ' kcal' + (auto && cg.date === auto.date ? ' (auto, ' + WHY_L[auto.meta.why] + (auto.meta.low ? ', mało danych' : '') + ')' : '') : 'Cel kalorii: jeszcze nieznany (czeka na zapotrzebowanie)') + ' · tempo ' + fmt(wg.rate, 1) + ' kg/tydz.</span>' +
       (!list.some(w => w.date > addDays(todayKey(), -7)) ? '<span class="wg-ask">Zważ się: cel kalorii przeliczam po każdym ważeniu.</span>' : '') + '</div>';
