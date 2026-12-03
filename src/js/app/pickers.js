@@ -142,11 +142,11 @@ function renderHistory() {
   const heatCard = '<div class="macro-chart"><div class="mc-head"><b>Kalendarz</b><span class="muted small">' + MK[hk][0].toLowerCase() + ' na tle celu dnia</span></div>' +
     '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Składnik kalendarza">' + Object.entries(MK).map(([k, l]) => '<button type="button" data-action="hist-heat-key" data-k="' + k + '" aria-pressed="' + (k === hk) + '"><span class="lf">' + l[0] + '</span><span class="ls">' + l[1] + '</span></button>').join('') + '</div></div>' +
     heatmapHTML(hk, W, ui.heatSel, ui.heatPage) + '</div>';
-  const hidden = blind() && !ui.historyReveal;
+  const hidden = blind() && !ui.historyReveal, wChart = hidden ? '' : weightChartHTML(liveWeights(), rg.from, rg.to, W);
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span><span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
-    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
+    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + (wChart ? '<div class="macro-chart"><div class="mc-head"><b>Waga ciała</b><span class="muted small">pomiary i średnie</span></div>' + wChart + '</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
 }

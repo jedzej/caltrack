@@ -8,7 +8,7 @@ document.addEventListener('click', (ev) => {
     case 'wseries': {   // the weight chart's legend: hide / show a series
       const s = t.dataset.s, hs = new Set(local.wHide || []);
       if (hs.has(s)) hs.delete(s); else hs.add(s);
-      local.wHide = [...hs]; saveLocal(); renderMeasure(); break;
+      local.wHide = [...hs]; saveLocal(); if (ui.view === 'history') renderHistory(); else renderMeasure(); break;
     }
     case 'nav': {
       ui.view = t.dataset.view; ui.daySum = false; if (ui.view !== 'history') ui.historyReveal = false;

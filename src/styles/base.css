@@ -260,11 +260,10 @@ textarea { min-height: 120px; font: 12.5px/1.4 ui-monospace, "SF Mono", Menlo, C
 .goals-pane[hidden] { display: none; }
 .goals-pane.off { opacity: .5; }
 .wg-low { display: block; color: var(--warn); font-size: 12.5px; font-weight: 500; line-height: 1.4; }
-.wg-line .wg-ask { color: var(--warn); font-weight: 600; font-size: 13.5px; }
+.meas-h { margin: 6px 0 -4px; }
 .wg-eta { margin-top: 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); border-radius: 6px; font-size: 14.5px; line-height: 1.45; }
 .wg-eta b { font-variant-numeric: tabular-nums; }
-.wg-eta small { display: block; color: var(--muted); font-size: 12.5px; }
-.wg-line { display: grid; gap: 2px; border-left: 4px solid var(--accent); background: var(--card); padding: 8px 12px; margin-top: 8px; font-size: 14px; }
+.wg-eta .wg-ask { color: var(--warn); font-weight: 600; font-size: 13.5px; margin-top: 2px; }
 .g-from { max-width: 220px; }
 .goal-hist { display: grid; }
 .gh-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }

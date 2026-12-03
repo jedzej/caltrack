@@ -42,33 +42,47 @@ function renderMeasure() {
     '<div><span>Poprz. 7 dni</span><b>' + (wPrev ? fmtKg(wPrev.v) + '<i>kg</i>' : '–') + '</b><small>' + dm(prevFrom) + '–' + dm(addDays(curFrom, -1)) + '</small></div></div>';
   const wg = state.settings.wgoal;
   if (wg && wg.on && wg.min > 0) {   // weight goal status
-    const last = wCur ? wCur.v : list[list.length - 1].kg, auto =   // as the goal: the 7-day average
-      liveGoals(state).filter(isAutoGoal).pop(), cg = goalAt(state, todayKey());
-    // How far to the range (from the 7-day average) and, at the planned rate (cut or gain), roughly when it is reached
+    const last = wCur ? wCur.v : list[list.length - 1].kg;   // as the goal: the 7-day average
+    // One box: the range, how far to it (from the 7-day average) and, at the planned rate (cut or gain), roughly when it is reached
     const dist = last > wg.max ? last - wg.max : last < wg.min ? wg.min - last : 0, rate = last > wg.max ? wg.rate : wg.gain;
+    h += '<div class="wg-eta' + (dist >= 0.05 ? '' : ' in') + '" role="status"><div>Cel wagowy: <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b></div>';
     if (dist >= 0.05) {
       const days = Math.max(1, Math.round(dist / rate * 7)), weeks = Math.max(1, Math.round(days / 7)), d = weeks % 10, hh = weeks % 100;
-      h += '<div class="wg-eta" role="status">Do osiągnięcia celu <b>' + (last > wg.max ? '−' : '+') + fmtKg(dist) + ' kg</b>. Szacunkowo osiągniesz cel za <b>' + (days < 7 ? 'niecały tydzień' : weeks + ' ' + (weeks === 1 ? 'tydzień' : d >= 2 && d <= 4 && !(hh >= 12 && hh <= 14) ? 'tygodnie' : 'tygodni')) + '</b> (' + dmy(addDays(todayKey(), days)) + ')' +
-        '<small>przy tempie ' + (last > wg.max ? '−' : '+') + fmt(rate, 1) + ' kg/tydz.</small></div>';
-    } else h += '<div class="wg-eta in" role="status">Jesteś w przedziale celu wagowego. Utrzymuj masę.</div>';
-    h += '<div class="wg-line"><span>Cel wagowy <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b></span>' +
-      '<span class="muted small">' + (cg ? 'Cel kalorii: ' + fmt(cg.kcal) + ' kcal' + (auto && cg.date === auto.date ? ' (auto, ' + WHY_L[auto.meta.why] + (auto.meta.low ? ', mało danych' : '') + ')' : '') : 'Cel kalorii: jeszcze nieznany (czeka na zapotrzebowanie)') + ' · tempo −' + fmt(wg.rate, 1) + ' / +' + fmt(wg.gain, 1) + ' kg/tydz.</span>' +
-      (!list.some(w => w.date > addDays(todayKey(), -7)) ? '<span class="wg-ask">Zważ się: cel kalorii przeliczam po każdym ważeniu.</span>' : '') + '</div>';
+      h += '<div>Do osiągnięcia celu: <b>' + (last > wg.max ? '−' : '+') + fmtKg(dist) + ' kg</b></div><div>Szacunkowo osiągniesz cel za <b>' + (days < 7 ? 'niecały tydzień' : weeks + ' ' + (weeks === 1 ? 'tydzień' : d >= 2 && d <= 4 && !(hh >= 12 && hh <= 14) ? 'tygodnie' : 'tygodni')) + '</b> (' + dmy(addDays(todayKey(), days)) + ')</div>';
+    } else h += '<div>Jesteś w przedziale celu wagowego. Utrzymuj wagę.</div>';
+    h += (!list.some(w => w.date > addDays(todayKey(), -7)) ? '<div class="wg-ask">Zważ się: cel kalorii przeliczam po każdym ważeniu.</div>' : '') + '</div>';
   }
   $('meas-stats').innerHTML = h; h = '';
+  h += weightChartHTML(list, mr.from, mr.to, $('measure-content').clientWidth);
+  h += '<div><h3 class="eyebrow" style="margin:4px 0 2px">Pomiary</h3>';
+  const rows = list.filter(w => w.date >= mr.from && w.date <= mr.to).reverse();
+  if (!rows.length) h += '<div class="muted small" style="padding:6px 0">Brak pomiarów w wybranym okresie.</div>';
+  rows.forEach((w, i) => {
+    const before = rows[i + 1];
+    h += '<div class="wrow"><span>' + esc(dayTitle(w.date)) + ' <span class="muted small">' + DOW[parseKey(w.date).getDay()].slice(0, 3) + '.</span></span><b>' + fmtKg(w.kg) + ' kg</b>' +
+      '<span class="d">' + (before ? fmtDiff(w.kg - before.kg) : '') + '</span>' +
+      '<button type="button" class="btn ghost" data-action="weight-del" data-arm-label="Na pewno?" data-id="' + esc(w.id) + '" aria-label="Usuń pomiar z ' + esc(longDate(w.date)) + '">Usuń</button></div>';
+  });
+  $('measure-content').innerHTML = h + '</div>';
+}
+// The weight chart (measurements, rolling 7-day and weekly averages, the weight-goal band) and the trend line under it, for
+// the weeks of [from, to]; '' without weigh-ins there. Shown in Pomiar and in Historia.
+function weightChartHTML(list, from, to, width) {
+  const wg = state.settings.wgoal, mr = { from, to };
   // chart: measurements + weekly (Mon–Sun) averages, up to the last 12 weeks
   const monday = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
   const thisMon = monday(todayKey());
   const start = monday(mr.from);
   const end = addDays(monday(mr.to), 7);   // exclusive: Monday after the last week of the range
   const pts = list.filter(w => w.date >= start && w.date < end);
+  let h = '';
   if (pts.length) {
     const weeks = [];
     for (let m = start; m < end; m = addDays(m, 7)) {
       const ws = pts.filter(w => w.date >= m && w.date < addDays(m, 7));
       weeks.push({ m, n: ws.length, avg: ws.length ? ws.reduce((a, w) => a + w.kg, 0) / ws.length : null });
     }
-    const W = Math.max(300, Math.min(640, $('measure-content').clientWidth || 600)), H = 210, padL = 38, padR = 8, padT = 16, padB = 26;
+    const W = Math.max(300, Math.min(640, width || 600)), H = 210, padL = 38, padR = 8, padT = 16, padB = 26;
     const DAY = 864e5, t0 = parseKey(start).getTime(), span = (parseKey(end).getTime() - t0) / DAY;
     const xd = k => padL + (W - padL - padR) * ((parseKey(k).getTime() - t0) / DAY) / span;   // left edge of a day
     const xc = k => xd(k) + (W - padL - padR) / span / 2;                                       // centre of a day
@@ -112,16 +126,7 @@ function renderMeasure() {
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + (fitW.slope < 0 ? 'down' : 'up') + '">' + fmtDiff(fitW.slope * 7) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
-  h += '<div><h3 class="eyebrow" style="margin:4px 0 2px">Pomiary</h3>';
-  const rows = list.filter(w => w.date >= mr.from && w.date <= mr.to).reverse();
-  if (!rows.length) h += '<div class="muted small" style="padding:6px 0">Brak pomiarów w wybranym okresie.</div>';
-  rows.forEach((w, i) => {
-    const before = rows[i + 1];
-    h += '<div class="wrow"><span>' + esc(dayTitle(w.date)) + ' <span class="muted small">' + DOW[parseKey(w.date).getDay()].slice(0, 3) + '.</span></span><b>' + fmtKg(w.kg) + ' kg</b>' +
-      '<span class="d">' + (before ? fmtDiff(w.kg - before.kg) : '') + '</span>' +
-      '<button type="button" class="btn ghost" data-action="weight-del" data-arm-label="Na pewno?" data-id="' + esc(w.id) + '" aria-label="Usuń pomiar z ' + esc(longDate(w.date)) + '">Usuń</button></div>';
-  });
-  $('measure-content').innerHTML = h + '</div>';
+  return h;
 }
 function saveWeight(ev) {
   ev.preventDefault();

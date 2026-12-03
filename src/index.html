@@ -107,12 +107,14 @@
     <section id="view-measure" class="view" aria-labelledby="h-measure" hidden>
       <h2 id="h-measure" class="section">Pomiar · waga ciała</h2>
       <div id="meas-stats"></div>
+      <h3 class="eyebrow meas-h">Wpisz wagę</h3>
       <form id="weight-form" class="wform" novalidate>
         <label class="f">Data<input type="date" id="w-date" required></label>
         <label class="f">Waga (kg)<input type="text" id="w-kg" inputmode="decimal" autocomplete="off" placeholder="np. 78,4"></label>
         <button type="submit" class="btn primary">Zapisz</button>
       </form>
       <div id="w-msg" class="msg err" aria-live="polite"></div>
+      <h3 class="eyebrow meas-h">Historia pomiarów</h3>
       <div class="range" id="meas-range"></div>
       <div id="measure-content" class="view"></div>
     </section>
