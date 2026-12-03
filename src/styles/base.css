@@ -224,7 +224,7 @@ html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76p
 .diary-head .day-bar .db:not(.db-bal) .db-t { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.1; }
 .diary-head .day-bar .db:not(.db-bal) .db-t small { font-size: 11px; }
 .diary-head .day-bar .db:not(.db-bal) i { justify-self: stretch; height: 3px; margin-top: 2px; }
-.diary-head .day-bar .db-k .db-t b { font-size: 17px; }
+.diary-head .day-bar .db:not(.db-bal) .db-t b { font-size: 17px; }   /* B T W as large as KCAL */
 .diary-head .day-bar .dbl { grid-row: 1; text-align: right; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); padding-bottom: 3px; }
 .diary-head .day-bar .db:not(.db-bal) { grid-row: 2; }
 .diary-head .day-bar .db-bal { grid-column: 5; grid-row: 1 / span 2; justify-self: end; align-self: stretch; align-content: start; }   /* from the top, its separator the bar's full height */

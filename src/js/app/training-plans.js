@@ -126,8 +126,8 @@ function linkExercise(it, now) {
 }
 // A shared link / QR code: meal, plan or workout. direct: a workout scanned with "Skanuj, żeby dołączyć" starts at once;
 // opened as a link it shows the exercises first.
-async function openLinkCode(kind, code, direct) {
-  if (kind === 'share') { openShareCode(code); return; }
+async function openLinkCode(kind, code, direct, to) {   // to: where a shared meal goes ({ date, meal }), see openCopy
+  if (kind === 'share') { openShareCode(code, to); return; }
   if (kind === 'plan') { openPlanCode(code); return; }
   let d; try { d = await decodeFitCode(code, 'wk'); } catch (e) { flash('Nieprawidłowy lub uszkodzony link do treningu.'); return; }
   if (direct) { joinWorkout(d); return; }

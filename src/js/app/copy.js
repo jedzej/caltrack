@@ -1,7 +1,8 @@
 /* ---------- Copy between days / share a meal ---------- */
 const mealItems = (date, meal) => liveEntries(state, date).filter(e => e.meal === meal).sort((a, b) => a.createdAt - b.createdAt);
-function openCopy(mode, meal, items) {
-  ui.copy = { mode, items: items.map(e => ({ ...e })), sharedMeal: meal, date: todayKey(), meal: nowMeal() };   // an editable copy: grams changed
+// to: where to add ({ date, meal }), e.g. the add sheet the code was scanned in; else today and the shared meal (or the current one).
+function openCopy(mode, meal, items, to) {
+  ui.copy = { mode, items: items.map(e => ({ ...e })), sharedMeal: meal, date: (to && to.date) || todayKey(), meal: (to && to.meal) || meal || nowMeal() };   // an editable copy: grams changed
   ui.copy.off = new Set();   // unticked items (left out)
   $('dcp-msg').textContent = '';
   renderCopy();
@@ -105,8 +106,8 @@ async function shareOut(kind) {   // kind: 'link' | 'data'
   try { await navigator.clipboard.writeText(v); flash(kind === 'link' ? 'Skopiowano link do ' + s.what + '.' : 'Skopiowano listę.'); }
   catch (e) { window.prompt(kind === 'link' ? 'Skopiuj link do ' + s.what + ':' : 'Skopiuj listę:', v); }
 }
-async function openShareCode(code) {
-  try { const d = await decodeShare(code); ui.view = 'diary'; ui.daySum = false; render(); openCopy('import', d.meal, d.items); }
+async function openShareCode(code, to) {
+  try { const d = await decodeShare(code); ui.view = 'diary'; ui.daySum = false; render(); openCopy('import', d.meal, d.items, to); }
   catch (e) { flash('Nieprawidłowy lub uszkodzony link do posiłku.'); }
 }
 /* Drive setup link: <app>#drive=<OAuth Client ID>. Opening it (or pasting it into the Client ID field / the add search)

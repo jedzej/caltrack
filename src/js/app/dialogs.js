@@ -94,10 +94,11 @@ function kcalLeft(k, excludeId) {
 function kcalLeftHTML(k, add, opts) {
   const r = kcalLeft(k, opts && opts.excludeId); if (!r) return '';
   const on = add && (add.kcal > 0 || !!(opts && opts.after)), edit = !!(opts && opts.excludeId);
-  const v = key => { const x = r.left[key] - (on ? add[key] || 0 : 0), o = Math.round(x) < 0; return '<b' + (o ? ' class="over"' : '') + '>' + (o ? '−' : '') + fmt(Math.abs(x)) + '</b>'; };
-  const macros = [['p', 'B'], ['f', 'T'], ['c', 'W']].filter(([key]) => r.goal[key] > 0).map(([key, l]) => l + ' ' + v(key));
+  // the label on its own line, then "650 kcal 40 B 20 T 80 W": each figure with its unit after it, small and light (as the Diary's entries)
+  const v = (key, u) => { const x = r.left[key] - (on ? add[key] || 0 : 0), o = Math.round(x) < 0; return '<span><b' + (o ? ' class="over"' : '') + '>' + (o ? '−' : '') + fmt(Math.abs(x)) + '</b>' + mU(u) + '</span>'; };
+  const macros = [['p', 'B'], ['f', 'T'], ['c', 'W']].filter(([key]) => r.goal[key] > 0).map(([key, l]) => v(key, l));
   const day = k === todayKey() ? 'dziś' : 'na ' + dayTitle(k).toLowerCase();
-  return (on ? (edit ? 'Po zmianie' : 'Po dodaniu') + ' zostanie ' + day : 'Zostało ' + day) + ': ' + v('kcal') + ' kcal' + (macros.length ? '<span class="km"><span class="sep"> · </span>' + macros.join(' · ') + ' g</span>' : '');
+  return '<span class="kl-h">' + (on ? (edit ? 'Po zmianie' : 'Po dodaniu') + ' zostanie ' + day : 'Zostało ' + day) + ':</span><span class="kl-v">' + v('kcal', 'kcal') + macros.join('') + '</span>';
 }
 const per100Add = (p, g) => p && g > 0 ? { kcal: num(p.kcal, 0) * g / 100, p: num(p.p, 0) * g / 100, f: num(p.f, 0) * g / 100, c: num(p.c, 0) * g / 100 } : null;
 // Under the amount: a small table with the product's kcal and macros per 100 g and for this portion.

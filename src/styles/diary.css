@@ -283,7 +283,7 @@
 .mgrid { display: grid; grid-template-columns: var(--mcols); gap: 0 var(--mgap); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mgrid > span { text-align: right; }
 .dentry2 .l2, .meal.two .msum { font-size: 12.5px; color: var(--muted); }
-.dentry2 .l2 .mk { color: var(--ink); font-weight: 600; }
+.dentry2 .l2 .mk { color: inherit; font-weight: inherit; }   /* an entry's kcal as light as its B T W */
 .meal.two .mh-l { min-width: 0; display: grid; flex: 1 1 auto; position: relative; align-self: stretch; align-content: center; }   /* the whole row up to [⋮] folds the meal: */
 .meal.two button.mt::after { content: ''; position: absolute; inset: 0 -8px -3px 0; }   /* -8px: the gap before [⋮]; -3px: the head's bottom padding */   /* the name's button covers the name and the total */
 .meal.two .meal-head .msum { margin-top: 1px; font-weight: 400; }   /* the meal's total, under its name: light, not bold */

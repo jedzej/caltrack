@@ -117,7 +117,7 @@ function scannedInPopup(code) {
   const link = /[#&](share|plan|join)=([A-Za-z0-9_-]+)/.exec(String(code));   // a QR code with a shared meal / plan / workout link
   if (link) {
     closeDialog($('dlg-multi')); ui.multi = null;
-    openLinkCode(link[1], link[2], link[1] === 'join');
+    openLinkCode(link[1], link[2], link[1] === 'join', m.target === 'recipe' ? null : { date: m.date, meal: m.meal });   // a shared meal goes to the sheet's day and meal
     return;
   }
   const digits = String(code).replace(/\D/g, '') || String(code), idx = lookupCode(digits);

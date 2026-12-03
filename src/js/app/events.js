@@ -376,7 +376,7 @@ $('recipe-editor').addEventListener('change', ev => {   // unit of a recipe item
 $('dm-search').addEventListener('input', () => {
   const v = $('dm-search').value, sh = /[#&]share=([A-Za-z0-9_-]+)/.exec(v);   // a pasted share link opens the import dialog
   const dl = /[#&]drive=([^&\s]+)/.exec(v); if (dl) { $('dm-search').value = ''; applyDriveLink(dl[1]); return; }   // a pasted Drive setup link
-  if (sh) { closeDialog($('dlg-multi')); ui.multi = null; openShareCode(sh[1]); return; }
+  if (sh) { const m = ui.multi; closeDialog($('dlg-multi')); ui.multi = null; openShareCode(sh[1], m && m.target !== 'recipe' ? { date: m.date, meal: m.meal } : null); return; }   // to the sheet's day and meal
   clearTimeout(multiTimer); multiTimer = setTimeout(() => { renderMultiSearch(); $('dm-results').scrollTop = 0; }, 120);
 });
 $('multi-text').addEventListener('input', () => { clearTimeout(multiTimer); multiTimer = setTimeout(parseMulti, 250); });

@@ -306,9 +306,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .stabs.dm-mode button[aria-selected="true"] { color: var(--accent); font-weight: 700; }
 #dm-actions[hidden] { display: none; }
 #dm-actions { align-items: center; }
-#dm-actions .kleft { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.3; }   /* "Zostało / Po dodaniu zostanie" left of "Dodaj" */
-#dm-actions .btn { flex: none; } #dm-actions .btn.primary { margin-left: auto; }
-#dm-actions .km { display: block; } #dm-actions .km .sep { display: none; }   /* kcal on the first line, macros on the second */
+#dm-actions .kleft { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.3; }   /* "Zostało / Po dodaniu zostanie" on the left, "Anuluj" and "Dodaj" side by side on the right */
+#dm-actions .btn { flex: none; padding: 0 10px; } #dm-actions .btn.primary { min-width: 0; }
+#dm-actions [data-action="dlg-close"] { margin-left: auto; }
+#dm-actions .kl-h { display: block; }   /* the label on the first line, the figures on the second */
+#dm-actions .kl-v { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 13.5px; }
 #dm-copy-pane { display: grid; gap: 8px; }
 #dm-copy-pane[hidden] { display: none; }
 #dm-search { width: 100%; padding-left: 12px; font-size: 16px; min-height: 44px; border: 2px solid var(--ink); }
