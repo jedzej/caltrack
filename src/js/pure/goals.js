@@ -24,11 +24,13 @@ function goalAt(st, date, list) {
   for (const g of gl) { if (g.date <= date) r = g; else break; }
   return r.none ? null : { kcal: r.kcal, p: r.p, f: r.f, c: r.c, source: r.source, date: r.date };
 }
-/* Weight goal: keep the weight in [min, max]; outside it move towards it at `rate` kg/week. mode 'c' = calories are
+/* Weight goal: keep the weight in [min, max]; above it lose `rate` kg/week, below it gain `gain` kg/week (records from before
+   `gain` existed get the 0.2 default; `rate` keeps its meaning, the cut rate). mode 'c' = calories are
    adjusted with carbs (protein and fat fixed), 'f' = with fat (protein and carbs fixed). */
+const wgRate = (v, def) => (r => Number.isFinite(r) && r > 0 ? Math.min(1.5, Math.max(0.1, Math.round(r * 10) / 10)) : def)(num(v, NaN));
 function normWGoal(w) {
   w = w && typeof w === 'object' ? w : {};
-  return { on: !!w.on, min: numOrNull(w.min), max: numOrNull(w.max), rate: (r => Number.isFinite(r) && r > 0 ? Math.min(1.5, Math.max(0.1, Math.round(r * 10) / 10)) : 0.5)(num(w.rate, NaN)), mode: w.mode === 'f' ? 'f' : 'c',
+  return { on: !!w.on, min: numOrNull(w.min), max: numOrNull(w.max), rate: wgRate(w.rate, 0.5), gain: wgRate(w.gain, 0.2), mode: w.mode === 'f' ? 'f' : 'c',
     p: numOrNull(w.p), f: numOrNull(w.f), c: numOrNull(w.c) };
 }
 const mondayOf = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
@@ -149,11 +151,12 @@ function autoGoal(wg, days, weights, today) {
   // The first 14 days of tracking (or after a long break) the needs are unknown (Diary and the day summary say so too): no kcal goal yet.
   if (n.uncertain) return { err: 'Pierwsze 14 dni śledzenia: zapotrzebowanie jest jeszcze nieznane, cel kalorii policzę później. Jedz jak zwykle, waż się codziennie rano i zapisuj wszystko, co jesz.', uncertain: true };
   const why = kg > wg.max ? 'cut' : kg < wg.min ? 'bulk' : 'keep';
-  let kcal = n.tdee + (why === 'cut' ? -1 : why === 'bulk' ? 1 : 0) * wg.rate * 7700 / 7;
+  const rate = why === 'cut' ? wg.rate : why === 'bulk' ? wg.gain : 0;
+  let kcal = n.tdee + (why === 'cut' ? -1 : 1) * rate * 7700 / 7;
   kcal = Math.max(1200, Math.round(kcal / 10) * 10);
   const g = { kcal, p: wg.p };
   if (wg.mode === 'c') { g.f = wg.f; g.c = Math.round((kcal - 4 * wg.p - 9 * wg.f) / 4); }
   else { g.c = wg.c; g.f = Math.round((kcal - 4 * wg.p - 4 * wg.c) / 9); }
   if (g.c < 0 || g.f < 0) { g.c = Math.max(0, g.c); g.f = Math.max(0, g.f); g.kcal = Math.round(4 * g.p + 9 * g.f + 4 * g.c); }   // fixed macros alone exceed the target
-  return { ...g, meta: { tdee: Math.round(n.tdee), kg: Math.round(kg * 10) / 10, kgN: now.length, wDate, dKg: Math.round(n.dKg * 100) / 100, intake: Math.round(n.intake), why, method: n.method, min: wg.min, max: wg.max, rate: wg.rate, ...(n.low.length ? { low: n.low } : {}) } };
+  return { ...g, meta: { tdee: Math.round(n.tdee), kg: Math.round(kg * 10) / 10, kgN: now.length, wDate, dKg: Math.round(n.dKg * 100) / 100, intake: Math.round(n.intake), why, method: n.method, min: wg.min, max: wg.max, rate: why === 'keep' ? wg.rate : rate, ...(n.low.length ? { low: n.low } : {}) } };
 }

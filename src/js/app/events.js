@@ -96,7 +96,7 @@ document.addEventListener('click', (ev) => {
       flash('Dodano „' + r.name + '” (' + ids.length + ' poz.) → ' + MEAL_LABELS[m.meal].toLowerCase(), ids, true);
       break;
     }
-    case 'multi-del': ui.multi.rows.splice(+t.dataset.i, 1); ui.multi.open = null; renderMultiList(); break;
+    case 'multi-del': multiDelete(+t.dataset.i); break;
     case 'multi-alt': openAlt(+t.dataset.i); break;
     case 'multi-edit': editMultiRow(+t.dataset.i); break;
     case 'multi-pick': {
@@ -156,6 +156,7 @@ document.addEventListener('click', (ev) => {
     } break;
     case 'entry-delete': if (armed(t)) { const e = state.entries.find(x => x.id === ui.editing.id); if (e) { e.deleted = true; e.updatedAt = Date.now(); } ui.editing = null; closeDialog($('dlg-entry')); commit(); } break;
     case 'dlg-close': closeDialog(t.closest('dialog')); break;
+    case 'wg-help': openDialog($('dlg-wghelp')); break;
     case 'check-open': openCheck(); break;
     case 'check-details': $('dc-details').hidden = false; t.hidden = true; break;
     case 'history-reveal': ui.historyReveal = true; renderHistory(); break;
@@ -196,9 +197,15 @@ document.addEventListener('click', (ev) => {
     case 'goal-edit': ui.goalEdit = t.dataset.date; ui.goalKind = null; $('g-msg').textContent = ''; renderSettings(); $('goals-form').scrollIntoView({ block: 'start', behavior: 'smooth' }); break;
     case 'goal-cancel': ui.goalEdit = null; ui.goalKind = null; $('g-msg').textContent = ''; renderSettings(); break;
     case 'goal-del': if (armed(t)) { const g = (state.goalLog || []).find(x => x.date === t.dataset.date && !x.deleted); if (g) { g.deleted = true; g.updatedAt = Date.now(); } if (ui.goalEdit === t.dataset.date) ui.goalEdit = null; syncCurrentGoal(); commit(); flash('Usunięto cel. Te dni mają teraz cel obowiązujący wcześniej.'); } break;
-    case 'wg-mode': ui.wgDraft = readWGoal(t.dataset.mode); renderWGoal(true); break;
+    case 'wg-auto': {   // "auto" on fat or carbs: that one gets the rest of the calories; switching it off puts "auto" on the other
+      const k = t.dataset.k, mode = ui.wgMode === k ? (k === 'c' ? 'f' : 'c') : k, prev = ui.wgMode, calc = num($('wg-' + prev).value.replace(',', '.'), NaN);
+      ui.wgDraft = readWGoal(mode);
+      if (ui.wgDraft[prev] == null && calc >= 0) ui.wgDraft[prev] = calc;   // the macro leaving "auto" keeps its calculated grams to start from
+      renderWGoal(true); break;
+    }
     case 'wg-save': case 'wg-run': {
-      const wg = readWGoal(), msg = $('wg-msg');
+      const wg = readWGoal(), msg = $('wg-msg'), bad = a === 'wg-save' && wgRangeErr(wg);
+      if (bad) { msg.className = 'msg err'; msg.textContent = bad; break; }
       if (a === 'wg-save') { state.settings.wgoal = wg; ui.wgDraft = null; ui.goalKind = null; touchSettings(); }
       const r = state.settings.wgoal.on ? runAutoGoal(true, true) : null;
       commit();
@@ -448,6 +455,7 @@ function renderGoalsCalc() {
 }
 $('wipe-text').addEventListener('input', () => { $('wipe-go').disabled = !/^usu[nń]$/i.test($('wipe-text').value.trim()); });
 $('goals-form').addEventListener('input', () => { $('g-msg').textContent = ''; renderGoalsCalc(); });
+{ let t = null; $('wgoal-set').addEventListener('input', () => { clearTimeout(t); t = setTimeout(renderWgCalc, 150); }); }   // the "auto" macro and the kcal follow what is typed
 $('goals-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
   const ed = ui.goalEdit && liveGoals(state).find(x => x.date === ui.goalEdit);

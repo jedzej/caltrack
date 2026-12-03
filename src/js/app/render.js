@@ -94,7 +94,7 @@ function renderDayInfo() {
       ...(hasGoal ? [['Według celu', sg(gd) + '<small>kcal</small>', word(gd), cls(gd), 'Ustalony plan: cel kalorii minus zapotrzebowanie.']] : []),
       ['Według spożycia', sg(bal) + '<small>kcal</small>', word(bal), cls(bal), 'Tyle zjedzone tego dnia' + soFar + ', minus zapotrzebowanie.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : '')]]);
     h += group('Spodziewane tempo zmiany masy', [
-      ...(hasGoal ? [['Według celu', rateTxt(gd), '', cls(gd), 'Ustalony plan: tak zmieni się masa, jeśli codziennie zjesz zgodnie z celem' + (wg && wg.on ? ' (cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz.)' : '') + '.']] : []),
+      ...(hasGoal ? [['Według celu', rateTxt(gd), '', cls(gd), 'Ustalony plan: tak zmieni się masa, jeśli codziennie zjesz zgodnie z celem' + (wg && wg.on ? ' (cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz. redukcji, ' + fmt(wg.gain, 1) + ' kg/tydz. zwiększania)' : '') + '.']] : []),
       ['Według spożycia', rateTxt(bal), '', cls(bal), 'Taki efekt będzie mieć odnotowane spożycie' + soFar + ', jeśli tak jeść codziennie.']],
       '7700 kcal ≈ 1 kg. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.');
   } else h += '<div class="muted small">' + (r && r.uncertain ? 'Pierwsze 14 dni śledzenia: zapotrzebowanie, bilans i tempo pojawią się później.' : 'Zapotrzebowanie, bilans i tempo pojawią się przy posiłkach z ostatnich 14 dni i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z 14 dni).') + '</div>';

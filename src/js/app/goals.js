@@ -69,15 +69,26 @@ function renderWGoal(force) {
     const cur = goalAt(state, todayKey()) || state.settings.goals;
     ui.wgMode = wg.mode;
     $('wg-min').value = wg.min != null ? String(wg.min).replace('.', ',') : ''; $('wg-max').value = wg.max != null ? String(wg.max).replace('.', ',') : '';
-    $('wg-rate').value = numIn(wg.rate);
-    const fixed = ui.wgMode === 'c' ? [['p', 'Białko (g)'], ['f', 'Tłuszcz (g)']] : [['p', 'Białko (g)'], ['c', 'Węglow. (g)']];
-    $('wg-fixed').innerHTML = fixed.map(([k, l]) => '<label class="f">' + l + '<input type="text" inputmode="decimal" id="wg-' + k + '" autocomplete="off" value="' + numIn(wg[k] != null ? wg[k] : cur[k] || '') + '"></label>').join('') +
-      '<div class="muted small" style="align-self:end;padding-bottom:10px">' + (ui.wgMode === 'c' ? 'węglowodany' : 'tłuszcz') + ': reszta kalorii</div>';
+    $('wg-rate').value = numIn(wg.rate); $('wg-gain').value = numIn(wg.gain);
+    // Protein, fat and carbs in a column; fat and carbs have an "auto" switch (exactly one is on: it gets the rest of the calories,
+    // its field is disabled and shows the calculated grams).
+    $('wg-fixed').innerHTML = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']].map(([k, l]) => { const auto = k === ui.wgMode;
+      return '<div class="wg-mac' + (auto ? ' auto' : '') + '"><label for="wg-' + k + '">' + l + ' <small>(g)</small></label><input type="text" inputmode="decimal" id="wg-' + k + '" autocomplete="off"' + (auto ? ' disabled placeholder="auto"' : '') + ' value="' + (auto ? '' : numIn(wg[k] != null ? wg[k] : cur[k] || '')) + '">' +
+        (k === 'p' ? '<span></span>' : '<button type="button" class="sw" role="switch" aria-checked="' + auto + '" data-action="wg-auto" data-k="' + k + '" aria-label="' + l + ': auto (reszta kalorii)"><i aria-hidden="true"></i>auto</button>') + '</div>'; }).join('');
   }
-  for (const b of $('wg-mode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === ui.wgMode));
+  renderWgCalc();
   const last = liveGoals(state).filter(isAutoGoal).pop();
   $('wg-status').innerHTML = (ui.autoErr ? '<div class="banner' + (ui.autoNeedWeight ? '' : ' err') + '">' + esc(ui.autoErr) + '</div>' : '') +
     (last ? '<div class="tdee"><span class="muted small">Ostatnie przeliczenie: ' + dmy(last.date) + '</span><b class="big">' + fmt(last.kcal) + ' kcal</b><span>B ' + fmt(last.p) + ' g · T ' + fmt(last.f) + ' g · W ' + fmt(last.c) + ' g</span>' + (last.meta ? '<span class="muted small">' + esc(autoMetaText(last.meta)) + '</span>' : '') + (last.meta && last.meta.low ? lowDataNote(last.meta.low) : '') + '</div>' : '');
+}
+// The draft's goal as it would be calculated now: the "auto" macro's grams in its (disabled) field, and the kcal under the
+// macros; when it cannot be calculated yet (no weigh-in in 7 days, needs unknown…), why.
+function renderWgCalc() {
+  const el = $('wg-calc'); if (!el || !$('wg-p')) return;
+  const today = todayKey(), wg = readWGoal(), rangeErr = wgRangeErr(wg), r = rangeErr ? { err: rangeErr } : autoGoal(wg, intakeDays(addDays(today, -63), today), liveWeights(), today), k = wg.mode;
+  $('wg-' + k).value = r.err ? '' : numIn(r[k]);
+  $('wg-run').hidden = !!r.err;   // nothing to calculate yet (no weigh-in, needs unknown, bad range…)
+  el.innerHTML = r.err ? esc(r.err) : 'Cel kalorii teraz: <b>' + fmt(r.kcal) + ' kcal</b> (zapotrzebowanie ≈ ' + fmt(r.meta.tdee) + ' kcal' + (r.meta.why === 'keep' ? ', utrzymanie' : (r.meta.why === 'cut' ? ' − deficyt ' : ' + nadwyżka ') + fmt(Math.round(r.meta.rate * 7700 / 7)) + ' kcal') + ').' + (r.meta.low ? ' Mało danych, cel orientacyjny.' : '');
 }
 // Which goal mode is in force: weight goal on, else today's goal or none.
 function savedGoalKind() { return state.settings.wgoal && state.settings.wgoal.on ? 'weight' : goalAt(state, todayKey()) ? 'kcal' : 'none'; }
@@ -92,9 +103,11 @@ function renderStabs(kind) {
 }
 function readWGoal(mode) {   // the weight-goal form as entered (not saved)
   const g = id => $(id) ? numOrNull($(id).value) : undefined, prev = ui.wgDraft || state.settings.wgoal || normWGoal(null);
-  const wg = normWGoal({ ...prev, on: true, min: g('wg-min'), max: g('wg-max'), rate: $('wg-rate').value.replace(',', '.'), mode: mode || ui.wgMode || prev.mode });
-  for (const k of ['p', 'f', 'c']) if ($('wg-' + k)) wg[k] = g('wg-' + k);
+  const wg = normWGoal({ ...prev, on: true, min: g('wg-min'), max: g('wg-max'), rate: $('wg-rate').value.replace(',', '.'), gain: $('wg-gain').value.replace(',', '.'), mode: mode || ui.wgMode || prev.mode });
+  for (const k of ['p', 'f', 'c']) if ($('wg-' + k) && k !== wg.mode) wg[k] = g('wg-' + k);   // the "auto" one only shows the calculation
   if (wg.min != null && wg.max != null && wg.min > wg.max) [wg.min, wg.max] = [wg.max, wg.min];
   return wg;
 }
+// Why the weight range cannot be saved (both limits, at least 1 kg apart), or ''.
+const wgRangeErr = wg => !(wg.min > 0 && wg.max > 0) ? 'Podaj dolny i górny limit masy.' : Math.round((wg.max - wg.min) * 10) < 10 ? 'Przedział masy musi mieć co najmniej 1 kg.' : '';
 

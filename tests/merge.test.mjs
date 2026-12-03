@@ -351,10 +351,11 @@ test('autoGoal: the average weigh-in of the last 7 days decides cut / keep / bul
   const noWeighIn = autoGoal(wg, days, weights.filter(w => w.date <= '2026-11-23'), today);   // none in the last 7 days
   assert.ok(noWeighIn.err); assert.equal(noWeighIn.needWeight, true);
   assert.equal(normWGoal({ rate: 0.33 }).rate, 0.3); assert.equal(normWGoal({ rate: '0,7' }).rate, 0.7); assert.equal(normWGoal({ rate: 3 }).rate, 1.5); assert.equal(normWGoal({}).rate, 0.5);
+  assert.equal(normWGoal({ rate: 0.7 }).gain, 0.2); assert.equal(normWGoal({ rate: 0.7, gain: '0,3' }).gain, 0.3);   // older records have no gain rate
   const keep = autoGoal({ ...wg, min: 87, max: 89 }, days, weights, today);
   assert.equal(keep.meta.why, 'keep'); assert.equal(keep.kcal, Math.round(tdee / 10) * 10);
   const bulk = autoGoal({ ...wg, min: 90, max: 92, mode: 'f', c: 300 }, days, weights, today);
-  assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.f, Math.round((bulk.kcal - 640 - 1200) / 9));
+  assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.kcal, Math.round((tdee + 220) / 10) * 10); assert.equal(bulk.meta.rate, 0.2);   // the gain rate (default 0.2), not the cut rate assert.equal(bulk.f, Math.round((bulk.kcal - 640 - 1200) / 9));
   assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
   // one low morning inside the range does not flip a cut to keep: the 7-day average stays above it
   const dip = autoGoal({ ...wg, min: 86, max: 87.5 }, days, [...weights.slice(0, -1), { date: today, kg: 87 }], today);

@@ -192,24 +192,26 @@
       </form>
 
       <div class="set-group" id="wgoal-set" data-stab="cele">
-        <h3 class="eyebrow" style="margin:0">Cel wagowy · cel kalorii dopasowywany co tydzień</h3>
+        <h3 class="eyebrow" style="margin:0">Cel wagowy</h3>
         <div id="wg-fields" class="goals-pane">
-          <div class="grid3">
-            <label class="f" for="wg-min">Waga od (kg)<input type="text" id="wg-min" inputmode="decimal" autocomplete="off" placeholder="np. 78"></label>
-            <label class="f" for="wg-max">do (kg)<input type="text" id="wg-max" inputmode="decimal" autocomplete="off" placeholder="np. 80"></label>
-            <label class="f" for="wg-rate">Tempo (kg/tydz.)<input type="text" id="wg-rate" inputmode="decimal" autocomplete="off" placeholder="0,5"></label>
+          <div class="wg-q">Utrzymuj wagę w przedziale:</div>
+          <div class="wg-range">
+            <label class="f" for="wg-min">dolny limit<span class="sfx-in"><input type="text" id="wg-min" inputmode="decimal" autocomplete="off" placeholder="np. 78"><span class="sfx">kg</span></span></label>
+            <span class="wg-dash" aria-hidden="true">–</span>
+            <label class="f" for="wg-max">górny limit<span class="sfx-in"><input type="text" id="wg-max" inputmode="decimal" autocomplete="off" placeholder="np. 80"><span class="sfx">kg</span></span></label>
           </div>
-          <div class="f">Kalorie reguluje
-            <div class="seg" role="group" aria-label="Kalorie reguluje" id="wg-mode">
-              <button type="button" data-action="wg-mode" data-mode="c" aria-pressed="true">Węglowodany</button>
-              <button type="button" data-action="wg-mode" data-mode="f" aria-pressed="false">Tłuszcz</button>
-            </div>
+          <div class="wg-range">
+            <label class="f" for="wg-rate">Tempo redukcji<span class="sfx-in"><input type="text" id="wg-rate" inputmode="decimal" autocomplete="off" placeholder="0,5"><span class="sfx">kg/tydz.</span></span></label>
+            <span class="wg-dash" aria-hidden="true"></span>
+            <label class="f" for="wg-gain">Tempo zwiększania<span class="sfx-in"><input type="text" id="wg-gain" inputmode="decimal" autocomplete="off" placeholder="0,2"><span class="sfx">kg/tydz.</span></span></label>
           </div>
-          <div class="grid3" id="wg-fixed"></div>
+          <div class="wg-q">Rozkład makroskładników</div>
+          <div class="wg-macros" id="wg-fixed"></div>
+          <div class="muted small" id="wg-calc" aria-live="polite"></div>
           <div class="row"><button type="button" class="btn primary" data-action="wg-save" id="wg-save">Zapisz cel wagowy</button><button type="button" class="btn" data-action="wg-run" id="wg-run">Przelicz teraz</button><span id="wg-msg" class="msg" aria-live="polite"></span></div>
           <div id="wg-status"></div>
         </div>
-        <div class="muted small">Po pierwszym ważeniu w nowym tygodniu aplikacja liczy zapotrzebowanie: średnio zjedzone kcal z 14 dni i zmiana wagi (średnia z ostatnich 14 dni wobec 14 dni wcześniej, a przy braku wcześniejszych ważeń trend). Przy małej liczbie danych cel jest orientacyjny i aplikacja o tym informuje. Gdy waga z tego ważenia jest powyżej przedziału, cel = zapotrzebowanie minus deficyt dla wybranego tempa (7700 kcal na kg); poniżej przedziału: nadwyżka; w przedziale: utrzymanie. Nowy cel trafia do historii celów (oznaczony „auto”), nigdy nie mniej niż 1200 kcal.</div>
+        <button type="button" class="wg-howlink" data-action="wg-help" aria-haspopup="dialog">Jak osiągam cel wagowy</button>
       </div>
 
       <div class="set-group" data-stab="cele" id="goal-hist-set">
@@ -646,6 +648,18 @@
     </div>
     </div>
 </div>
+
+<dialog id="dlg-wghelp" class="dlg-top" aria-labelledby="wgh-title">
+  <div class="dlg">
+    <h2 id="wgh-title">Jak osiągam cel wagowy</h2>
+    <div class="wg-help">
+      <p><b>Kiedy:</b> po zapisaniu ważenia, które jest najnowsze (wpisanie zaległego, wcześniejszego ważenia niczego nie przelicza), przy otwarciu aplikacji i o północy, jeśli najnowsze ważenie nie zostało jeszcze użyte, oraz po „Zapisz cel wagowy” i „Przelicz teraz”. Nowy cel obowiązuje od dziś. Po ważeniu zmienia się tylko, gdy różni się od obecnego celu „auto” o co najmniej 50 kcal (zapis i „Przelicz teraz” zmieniają go zawsze).</p>
+      <p><b>Na jakiej podstawie:</b> zapotrzebowanie = średnio zjedzone kcal z 14 poprzednich dni z wpisami minus energia zmiany wagi (7700 kcal na kg): średnia waga z ostatnich 14 dni wobec 14 dni wcześniej, a bez wcześniejszych ważeń trend z 4 tygodni (z poprawką na wodę i glikogen na początku śledzenia i po wyraźnej zmianie diety). O redukcji decyduje średnia ważeń z ostatnich 7 dni: powyżej przedziału cel = zapotrzebowanie minus deficyt dla tempa redukcji (tempo × 7700 / 7 kcal dziennie), poniżej przedziału plus nadwyżka dla tempa zwiększania, w przedziale = zapotrzebowanie. Zaokrąglony do 10 kcal, nie mniej niż 1200. Białko i jedno z makro bez „auto” są stałe, makro z „auto” dostaje resztę kalorii (4 kcal na g białka i węglowodanów, 9 kcal na g tłuszczu).</p>
+      <p><b>Kiedy nie liczy:</b> bez ważenia z ostatnich 7 dni, w pierwszych 14 dniach śledzenia i bez posiłków albo ważeń z ostatnich 14 dni. Wtedy zostaje poprzedni cel „auto”, a gdy go nie było, jest tylko zliczanie. Przy małej liczbie danych cel jest orientacyjny. Każdy nowy cel trafia do historii celów jako „auto”.</p>
+    </div>
+    <div class="dlg-actions"><div class="rightside"><button type="button" class="btn primary" data-action="dlg-close">Zamknij</button></div></div>
+  </div>
+</dialog>
 
 <dialog id="dlg-check" aria-labelledby="dc-title">
   <div class="dlg">

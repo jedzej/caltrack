@@ -121,11 +121,11 @@ function saveEntry() {
   const portion = u.g === 1 ? null : normPortion({ n: num(String($('entry-grams').value).replace(',', '.'), 0), one: u.one, few: u.few, many: u.many, g: u.g });
   ui.entryBack = null;
   if (ui.entryRow != null) {   // back to the add sheet's list with the row's new amount
-    const r = ui.multi && ui.multi.rows[ui.entryRow];
-    if (r) { r.grams = g; r.portion = portion; }
+    const i = ui.entryRow, r = ui.multi && ui.multi.rows[i];
     ui.entryRow = null; ui.editing = null;
     closeDialog($('dlg-entry'));
-    if (ui.multi) renderMultiList();
+    if (r) multiSetQty(i, g, portion);   // also written into the typed list, so editing the list keeps it
+    else if (ui.multi) renderMultiList();
     return;
   }
   if (ui.entryRecipe) {

@@ -44,8 +44,15 @@ function renderMeasure() {
   if (wg && wg.on && wg.min > 0) {   // weight goal status
     const last = wCur ? wCur.v : list[list.length - 1].kg, auto =   // as the goal: the 7-day average
       liveGoals(state).filter(isAutoGoal).pop(), cg = goalAt(state, todayKey());
-    h += '<div class="wg-line"><span>Cel wagowy <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b> · ' + (last > wg.max ? 'do zrzucenia ' + fmtKg(last - wg.max) + ' kg' : last < wg.min ? 'do przybrania ' + fmtKg(wg.min - last) + ' kg' : 'jesteś w przedziale') + '</span>' +
-      '<span class="muted small">' + (cg ? 'Cel kalorii: ' + fmt(cg.kcal) + ' kcal' + (auto && cg.date === auto.date ? ' (auto, ' + WHY_L[auto.meta.why] + (auto.meta.low ? ', mało danych' : '') + ')' : '') : 'Cel kalorii: jeszcze nieznany (czeka na zapotrzebowanie)') + ' · tempo ' + fmt(wg.rate, 1) + ' kg/tydz.</span>' +
+    // How far to the range (from the 7-day average) and, at the planned rate (cut or gain), roughly when it is reached
+    const dist = last > wg.max ? last - wg.max : last < wg.min ? wg.min - last : 0, rate = last > wg.max ? wg.rate : wg.gain;
+    if (dist >= 0.05) {
+      const days = Math.max(1, Math.round(dist / rate * 7)), weeks = Math.max(1, Math.round(days / 7)), d = weeks % 10, hh = weeks % 100;
+      h += '<div class="wg-eta" role="status">Do osiągnięcia celu <b>' + (last > wg.max ? '−' : '+') + fmtKg(dist) + ' kg</b>. Szacunkowo osiągniesz cel za <b>' + (days < 7 ? 'niecały tydzień' : weeks + ' ' + (weeks === 1 ? 'tydzień' : d >= 2 && d <= 4 && !(hh >= 12 && hh <= 14) ? 'tygodnie' : 'tygodni')) + '</b> (' + dmy(addDays(todayKey(), days)) + ')' +
+        '<small>przy tempie ' + (last > wg.max ? '−' : '+') + fmt(rate, 1) + ' kg/tydz.</small></div>';
+    } else h += '<div class="wg-eta in" role="status">Jesteś w przedziale celu wagowego. Utrzymuj masę.</div>';
+    h += '<div class="wg-line"><span>Cel wagowy <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b></span>' +
+      '<span class="muted small">' + (cg ? 'Cel kalorii: ' + fmt(cg.kcal) + ' kcal' + (auto && cg.date === auto.date ? ' (auto, ' + WHY_L[auto.meta.why] + (auto.meta.low ? ', mało danych' : '') + ')' : '') : 'Cel kalorii: jeszcze nieznany (czeka na zapotrzebowanie)') + ' · tempo −' + fmt(wg.rate, 1) + ' / +' + fmt(wg.gain, 1) + ' kg/tydz.</span>' +
       (!list.some(w => w.date > addDays(todayKey(), -7)) ? '<span class="wg-ask">Zważ się: cel kalorii przeliczam po każdym ważeniu.</span>' : '') + '</div>';
   }
   $('meas-stats').innerHTML = h; h = '';

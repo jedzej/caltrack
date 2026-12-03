@@ -207,12 +207,12 @@ function renderMultiLeft() {
 function parseMulti() {
   const history = recentProducts(null, 300);
   const rows = [], skipped = [];
-  const picks = ui.multi.picks || (ui.multi.picks = {});
+  const picks = ui.multi.picks || (ui.multi.picks = {}), edits = ui.multi.edits || (ui.multi.edits = {});   // amounts set in the entry dialog, by item text
   const add = (it, m) => {
     const chosen = picks[it.raw] && m.cands.find(c => prodKey(c) === picks[it.raw]);
     const p = chosen || m.p;
-    const basic = p.basic ? p : m.basic, grams = Math.max(1, Math.round(gramsFor(it, p, basic)));
-    rows.push({ p, item: it, basic, cands: m.cands, raw: it.raw, grams, portion: portionFor(it, p, basic, grams) });
+    const basic = p.basic ? p : m.basic, ed = edits[it.raw], grams = ed ? ed.grams : Math.max(1, Math.round(gramsFor(it, p, basic)));
+    rows.push({ p, item: it, basic, cands: m.cands, raw: it.raw, grams, portion: ed ? ed.portion : portionFor(it, p, basic, grams) });
   };
   for (const it of parseFoodList($('multi-text').value)) {
     const words = it.name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w));
@@ -238,6 +238,7 @@ function parseMulti() {
       if (parts.length === 1) m = parts[0].m;
     }
     if (!m) { skipped.push(it.raw); continue; }
+    if (ui.multi.gone && ui.multi.gone.has(it.raw)) continue;   // deleted, not found in the text
     add(it, m);
   }
   ui.multi.rows = rows; ui.multi.skipped = skipped; ui.multi.open = null;
@@ -267,6 +268,54 @@ function editMultiRow(i) {
   const m = ui.multi, r = m && m.rows[i]; if (!r) return;
   const p = !r.p.recipe && !(r.p.units && r.p.units.length) && r.basic && r.basic.units ? { ...r.p, units: r.basic.units } : r.p;   // the piece weights the row was counted with
   openEntryDialog(p, { grams: r.grams, portion: r.portion || undefined, meal: m.meal, date: m.date }, { row: i });
+}
+/* An amount set by hand in the entry dialog goes into the typed list too ("jajko" -> "2 szt. jajko", "180 g skyr" -> "250 g skyr"),
+   so re-parsing after the list is edited keeps it. The item's words are found in the text by their folded form (case, Polish
+   letters, punctuation ignored); its quantity words are replaced by the new amount. A unit the parser does not know ("mała
+   sztuka") is written as grams. The exact amount is also kept by the item's new text (m.edits), as is a picked product. */
+function multiQtyText(grams, portion) {
+  const n = v => String(Math.round(v * 100) / 100).replace('.', ',');
+  if (portion) { const w = portionWord(portion, portion.n), f = fold(w).replace(/\.$/, '');
+    if (UNIT_WORDS[f] || ['sztuka', 'sztuki', 'sztuk'].includes(f)) return n(portion.n) + ' ' + w; }
+  return n(grams) + ' g';
+}
+function multiFind(text, words, from, to) {   // [start, end) of the words in text[from, to), or null
+  let f = '';
+  for (let k = 0; k < text.length; k++) {
+    const c = text[k], d = (c === 'ł' || c === 'Ł' ? 'l' : c.toLowerCase().normalize('NFD')[0] || ' ');
+    f += /[a-z0-9.%\/]/.test(d) ? d : c === ',' && /\d/.test(text[k - 1] || '') && /\d/.test(text[k + 1] || '') ? '.' : ' ';
+  }
+  const toks = String(words).split(' ').filter(Boolean); if (!toks.length) return null;
+  const re = new RegExp('(?<![a-z0-9])' + toks.map(t => t.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '\\.?').join('\\s*') + '(?![a-z0-9])', 'g');
+  re.lastIndex = from || 0;
+  const mt = re.exec(f);
+  return mt && mt.index + mt[0].length <= (to == null ? text.length : to) ? [mt.index, mt.index + mt[0].length] : null;
+}
+function multiSetQty(i, grams, portion) {
+  const m = ui.multi, r = m.rows[i], ta = $('multi-text'), text = ta.value;
+  const span = multiFind(text, r.raw), name = span && multiFind(text, r.item.name, span[0], span[1]);
+  if (span && name) ta.value = text.slice(0, span[0]) + multiQtyText(grams, portion) + ' ' + text.slice(name[0], name[1]) + text.slice(span[1]);
+  const pick = m.picks && m.picks[r.raw], nm = r.item.name;
+  parseMulti();   // the item's new text…
+  const nr = m.rows[i] && m.rows[i].item.name === nm ? m.rows[i] : m.rows.find(x => x.item.name === nm);
+  if (nr) { if (pick) m.picks[nr.raw] = pick; m.edits[nr.raw] = { grams, portion }; }
+  parseMulti();   // …with the picked product and the exact amount
+}
+// A deleted row goes out of the typed list as well (with its comma or "i"; a trailing "z" left by "chleb z masłem" too),
+// so re-parsing after the list is edited does not bring it back. Not found in the text: remembered by its text (m.gone).
+function multiDelete(i) {
+  const m = ui.multi, r = m.rows[i]; if (!r) return;
+  const ta = $('multi-text'), text = ta.value, span = multiFind(text, r.raw);
+  if (span) {
+    const SEP = /^\s*(?:[,;\n]|(?:i|oraz|plus)(?=\s))\s*/i, SEP_END = /\s*(?:[,;\n]|\s(?:i|oraz|plus))\s*$/i;
+    let left = text.slice(0, span[0]), right = text.slice(span[1]);
+    if (!right.trim() || SEP.test(right)) left = left.replace(/\s+(?:z|ze|w|na)\s*$/i, '');   // "chleb z" after "masłem" went
+    if (SEP_END.test(left) && (SEP.test(right) || !right.trim())) left = left.replace(SEP_END, '');   // one separator stays
+    else if (!left.trim() || SEP_END.test(left)) right = right.replace(SEP, '').replace(/^\s*(?:z|ze|w|na)\s+/i, '');   // "z masłem" after "kromka chleba" went
+    ta.value = (left + (left && SEP.test(right) ? '' : left && right.trim() ? ' ' : '') + right).replace(/[ \t]{2,}/g, ' ').trim();
+  }
+  else (m.gone || (m.gone = new Set())).add(r.raw);
+  parseMulti();
 }
 function openAlt(i) {
   const r = ui.multi.rows[i]; if (!r) return;
