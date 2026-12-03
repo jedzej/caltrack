@@ -124,6 +124,13 @@
 .dm-row .g input { width: 62px; min-height: 34px; padding: 0 6px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dm-row .x { grid-row: span 2; }   /* centred on the row (name + source line), like the grams and kcal */
 .dm-row .k { grid-row: span 2; font-size: 12px; color: var(--muted); text-align: right; min-width: 52px; font-variant-numeric: tabular-nums; }
+.dm-row:not(.ck) { grid-template-columns: minmax(0, 1fr) auto auto; }   /* name | amount button | ✕ */
+.dm-row .qb { grid-row: span 2; display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; height: 38px; min-height: 38px; align-self: center; padding: 0 10px; line-height: 1.2; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); font: inherit; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* the amount and its kcal: opens the entry dialog */
+@media (hover: hover) { .dm-row .qb:hover { background: var(--soft); } }
+.dm-row .qb .qv { font-weight: 700; font-size: 14px; }
+.dm-row .qb .qv .pq { font-size: inherit; font-weight: inherit; }
+.dm-row .qb .qk { font-size: 12px; color: var(--muted); }
+.mu { font-size: .78em; font-weight: 400; color: var(--muted); opacity: .8; margin-left: 2px; }   /* a unit after a value ("kcal", B, T, W, g): smaller and lighter than the number */
 .dm-row .alt-btn { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--ink); text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
 .dm-row .caret { color: var(--accent); font-size: 11px; }
 .dlg-full { margin: 0; inset: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
@@ -267,11 +274,11 @@
 .meal.two .dentry2:last-child { border-bottom: 0; }   /* the meal's last entry: no separator under it */
 .dentry2.planned { opacity: .62; }
 .dentry2.planned .dn { font-style: italic; }
-.dentry2 .l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dentry2 .l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }   /* the name, then its amount right after it */
 .meal.two .dentry2 .l1 { padding-left: var(--mname-x); }   /* entry names start where the meal's name does (the figures below stay in their columns) */
-.dentry2 .dn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dentry2 .dn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dentry2 .dn small { color: var(--muted); font-size: 11.5px; }
-.dentry2 .dq { flex: none; white-space: nowrap; font-weight: 600; font-size: 13px; }
+.dentry2 .dq { flex: none; white-space: nowrap; font-weight: 500; font-size: 13px; color: var(--muted); }
 .dentry2 .dq .pq { font-size: 12.5px; }
 .mgrid { display: grid; grid-template-columns: var(--mcols); gap: 0 var(--mgap); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mgrid > span { text-align: right; }

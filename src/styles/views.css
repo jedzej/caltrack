@@ -13,6 +13,23 @@ dialog::backdrop { background: rgba(6, 8, 9, .72); -webkit-backdrop-filter: blur
 .per100 span { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
 .per100 .cap { grid-column: 1 / -1; font-size: 10px; letter-spacing: .03em; text-align: right; margin-top: 1px; }
 .grams-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
+#dlg-entry .grams-row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }   /* the amount and its unit across the whole width */
+#dlg-entry .grams-row .grams-input, #dlg-entry .grams-row .unit-sel { width: 100% !important; max-width: none; border: 1px solid var(--line) !important; border-radius: 6px; }   /* delicate frames */
+#dlg-entry .grams-row .grams-input:focus, #dlg-entry .grams-row .unit-sel:focus { border-color: var(--accent) !important; }
+#dlg-entry .grams-row .unit-sel:disabled { border-color: var(--hair) !important; }
+#dlg-entry .quick button, #dlg-entry .quick.pieces button { border-color: var(--hair); border-radius: 6px; background: none; }   /* the suggestions: light frames */
+#dlg-entry .quick button.rec { border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+/* The entry dialog's summary: per 100 g, then this portion */
+.de-sum table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+.de-sum th, .de-sum td { padding: 3px 0 3px 8px; text-align: right; white-space: nowrap; }
+.de-sum thead th { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding-bottom: 2px; }
+.de-sum tbody th { text-align: left; padding-left: 0; font-weight: 500; color: var(--muted); font-size: 12.5px; line-height: 1.15; }
+.de-sum tbody th small { display: block; font-size: 11px; font-weight: 400; }
+.de-sum .ds-p th small { color: var(--accent); font-weight: 600; }
+.de-sum tbody tr + tr > * { border-top: 1px solid var(--hair); }
+.de-sum td { font-weight: 600; color: var(--ink); }
+.de-sum .ds-p td:nth-child(2) { font-weight: 800; font-size: 15px; }
+.de-sum .ds-100 td { font-weight: 400; color: var(--muted); }
 .grams-input { font-family: var(--font-display); font-weight: 800; font-size: 20px !important; font-variant-numeric: tabular-nums; height: 44px; min-height: 44px !important; padding: 0 8px !important; border: 2px solid var(--ink) !important; }
 .grams-row .grams-input { width: calc(4ch + 20px); }   /* room for 4 digits ("1250", "0,25") */
 .unit { font-family: var(--font-display); font-weight: 800; font-size: 18px; }

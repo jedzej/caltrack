@@ -395,18 +395,16 @@
         <h2 id="de-title">Produkt <button type="button" class="fav-btn" id="de-fav" data-action="fav-toggle" aria-pressed="false" aria-label="Ulubiony"></button></h2>
         <div class="muted small" id="de-brand"></div>
       </div>
-      <div class="per100 nutri" id="de-per100" aria-label="Wartości na 100 g"></div>
     </div>
     <div class="grams-row">
       <label class="sr-only" for="entry-grams">Ilość (g / ml)</label>
       <input type="text" id="entry-grams" class="grams-input" inputmode="decimal" autocomplete="off">
       <select id="entry-unit" class="unit-sel" aria-label="Jednostka"></select>
-      <div class="preview nutri" id="de-preview" aria-live="polite"></div>
     </div>
     <div class="quick pieces" id="de-pieces" hidden></div>
     <div class="quick" id="de-quick"></div>
     <div id="de-msg" class="msg err"></div>
-    <div class="kleft" id="de-left" aria-live="polite" hidden></div>
+    <div class="de-sum" id="de-sum" aria-live="polite" hidden></div>
     <div class="de-actions">
       <button type="button" class="btn danger sm" id="de-delete" data-action="entry-delete" hidden>Usuń</button>
       <button type="button" class="btn sm" id="de-eaten" data-action="entry-eaten" hidden>✓ Zjedzone</button>

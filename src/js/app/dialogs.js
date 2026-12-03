@@ -16,7 +16,8 @@ function openEntryDialog(product, entry, opts) {
   ui.entryBack = null;
   ui.fromScan = !!(opts && opts.scan);
   ui.entryRecipe = !entry && !!(opts && opts.recipe);   // add to the recipe being edited instead of the diary
-  $('de-when').hidden = ui.entryRecipe;
+  ui.entryRow = opts && opts.row != null ? opts.row : null;   // a row of the add sheet's list ("Dodaj"): only its amount changes
+  $('de-when').hidden = ui.entryRecipe || ui.entryRow != null;
   ui.product = product; ui.editing = entry || null;
   $('de-when-l').textContent = entry ? 'Posiłek' : 'Dodaj do';
   $('de-eyebrow').hidden = !entry;
@@ -24,9 +25,6 @@ function openEntryDialog(product, entry, opts) {
   $('de-title').firstChild ? $('de-title').firstChild.textContent = product.name + ' ' : null;
   renderFavBtn();
   $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
-  const showN = !blind();
-  for (const el of document.querySelectorAll('#dlg-entry .nutri')) el.hidden = !showN;
-  $('de-per100').innerHTML = showN ? [['kcal', fmt(product.kcal)], ['B', fmt(product.p, 1)], ['T', fmt(product.f, 1)], ['W', fmt(product.c, 1)]].map(([l, v]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('') + '<div class="cap">/100 g</div>' : '';
   const recent = recentGrams(product);
   const units = product.units || [];
   const lastP = entry ? entry.portion : lastPortionOf(product);
@@ -56,8 +54,8 @@ function openEntryDialog(product, entry, opts) {
   const meal = entry ? entry.meal : (ui.prefMeal || nowMeal());
   ui.entryMeal = meal;
   renderEntryMeals();
-  $('de-delete').hidden = !entry; disarm($('de-delete'));
-  $('de-eaten').hidden = !(entry && entry.planned);
+  $('de-delete').hidden = !entry || ui.entryRow != null; disarm($('de-delete'));
+  $('de-eaten').hidden = !(entry && entry.planned) || ui.entryRow != null;
   $('de-save').textContent = entry ? 'Zapisz' : ui.entryRecipe ? 'Dodaj do przepisu' : 'Dodaj';
   $('de-msg').textContent = '';
   $('dlg-entry').querySelector('.dlg').scrollTop = 0;
@@ -102,25 +100,33 @@ function kcalLeftHTML(k, add, opts) {
   return (on ? (edit ? 'Po zmianie' : 'Po dodaniu') + ' zostanie ' + day : 'Zostało ' + day) + ': ' + v('kcal') + ' kcal' + (macros.length ? '<span class="km"><span class="sep"> · </span>' + macros.join(' · ') + ' g</span>' : '');
 }
 const per100Add = (p, g) => p && g > 0 ? { kcal: num(p.kcal, 0) * g / 100, p: num(p.p, 0) * g / 100, f: num(p.f, 0) * g / 100, c: num(p.c, 0) * g / 100 } : null;
+// Under the amount: a small table with the product's kcal and macros per 100 g and for this portion.
 function renderEntryLeft() {
-  const el = $('de-left'); if (!el) return;
-  const add = per100Add(ui.product, entryGrams());
-  el.innerHTML = ui.entryRecipe ? '' : kcalLeftHTML(ui.entryDate, add, { excludeId: ui.editing && ui.editing.id });
-  el.hidden = !el.innerHTML;
-}
-function updatePreview() {
-  renderEntryLeft();
-  if (blind() || !ui.product) { $('de-preview').innerHTML = ''; return; }
-  const gv = entryGrams(), g = gv > 0 ? gv : 0, p = ui.product, k = g / 100, u = entryUnitObj();
+  const el = $('de-sum'); if (!el) return;
+  const p = ui.product;
+  if (blind() || !p) { el.innerHTML = ''; el.hidden = true; return; }
+  const gv = entryGrams(), g = gv > 0 ? gv : 0, k = g / 100, u = entryUnitObj();
   const u0 = p.units && p.units[0], n = u.g === 1 && u0 && g > 0 ? Math.round(g / u0.g * 10) / 10 : 0;
   const pc = u.g !== 1 ? (g ? '= ' + fmt(g, g % 1 ? 1 : 0) + ' g' : '') : n ? '≈ ' + (n === 0.5 ? '½' : fmt(n, n % 1 ? 1 : 0)) + ' ' + unitWord(u0, n) : '';
-  $('de-preview').innerHTML = (pc ? '<span class="pc">' + pc + '</span>' : '') + '<span><b class="num">' + fmt(p.kcal * k) + '</b> kcal</span><span class="num muted">B ' + fmt(p.p * k, 1) + ' · T ' + fmt(p.f * k, 1) + ' · W ' + fmt(p.c * k, 1) + '</span>';
+  const row = (cls, label, f) => '<tr class="' + cls + '"><th>' + label + '</th><td>' + fmt(p.kcal * f) + '</td><td>' + fmt(p.p * f, 1) + '</td><td>' + fmt(p.f * f, 1) + '</td><td>' + fmt(p.c * f, 1) + '</td></tr>';
+  el.innerHTML = '<table><thead><tr><th></th><th>kcal</th><th>B</th><th>T</th><th>W</th></tr></thead><tbody>' +
+    row('ds-100', 'Na 100 g', 1) + row('ds-p', 'Ta porcja' + (pc ? '<small>' + pc + '</small>' : ''), k) + '</tbody></table>';
+  el.hidden = false;
 }
+function updatePreview() { renderEntryLeft(); }
 function saveEntry() {
   const g = Math.round(entryGrams() * 10) / 10, u = entryUnitObj();
   if (!(g > 0) || g > 10000) { $('de-msg').textContent = u.g === 1 ? 'Podaj ilość w gramach (od 1 do 10 000).' : 'Podaj ilość (' + u.one + ').'; $('entry-grams').focus(); return; }
   const portion = u.g === 1 ? null : normPortion({ n: num(String($('entry-grams').value).replace(',', '.'), 0), one: u.one, few: u.few, many: u.many, g: u.g });
   ui.entryBack = null;
+  if (ui.entryRow != null) {   // back to the add sheet's list with the row's new amount
+    const r = ui.multi && ui.multi.rows[ui.entryRow];
+    if (r) { r.grams = g; r.portion = portion; }
+    ui.entryRow = null; ui.editing = null;
+    closeDialog($('dlg-entry'));
+    if (ui.multi) renderMultiList();
+    return;
+  }
   if (ui.entryRecipe) {
     ui.entryRecipe = false; ui.fromScan = false;
     closeDialog($('dlg-entry'));
@@ -169,7 +175,11 @@ $('ma-list').addEventListener('click', ev => {
   if (b.dataset.action !== 'delete-meal') closeDialog($('dlg-mact'));
   else if (b.dataset.armed === '1') setTimeout(() => closeDialog($('dlg-mact')), 0);
 });
-const macroLine = (n, kcalHTML) => '<span class="mk">' + kcalHTML + '</span><span>' + fmt(n.p) + '</span><span>' + fmt(n.f) + '</span><span>' + fmt(n.c) + '</span>';   // only the values: the column names are in the day bar at the top
+// Each value with its unit ("kcal", B, T, W) in small muted type after it; the columns line up with the day bar's legend at the top.
+const mU = u => '<small class="mu">' + u + '</small>';
+const macroLine = (n, kcalHTML) => '<span class="mk">' + kcalHTML + mU('kcal') + '</span><span>' + fmt(n.p) + mU('B') + '</span><span>' + fmt(n.f) + mU('T') + '</span><span>' + fmt(n.c) + mU('W') + '</span>';
+// An entry's amount: its portion as entered ("2 szt.", "3 łyżki"), else the grams.
+const qtyHTML = e => e.portion ? '<span class="pq">' + esc(portionText(e.portion)) + '</span>' : fmt(e.grams, e.grams % 1 ? 1 : 0) + mU('g');
 // Collapsing: by default only the current meal (closest by time of day, as nowMeal()) is open; a tap on the name toggles it
 // (remembered per day and meal until the Diary is entered again, see render()); a meal opens by itself when an entry was
 // added to it since then and since the meal was last toggled.
@@ -194,7 +204,7 @@ function mealTwoLineHTML(m, items, sum, isNow, k) {
     const n = entryNutrition(e);
     h += '<button type="button" class="dentry2' + (e.planned ? ' planned' : '') + '" data-action="edit-entry" data-id="' + esc(e.id) + '" title="' + esc(e.name + (e.brand ? ' · ' + e.brand : '') + (e.planned ? ' (zaplanowane)' : '')) + '">' +
       '<span class="l1"><span class="dn">' + (e.planned ? '<span class="tag plan-tag">plan</span>' : '') + esc(e.name) + (e.brand ? ' <small>' + esc(e.brand) + '</small>' : '') + '</span>' +
-      '<span class="dq">' + (e.portion ? '<span class="pq">' + esc(portionText(e.portion)) + '</span> · ' : '') + fmt(e.grams) + ' g</span></span>' +
+      '<span class="dq">' + qtyHTML(e) + '</span></span>' +
       (b ? '' : '<span class="l2 mgrid">' + macroLine(n, fmt(n.kcal)) + '</span>') + '</button>';
   }
   h += '</div>';

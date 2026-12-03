@@ -50,7 +50,8 @@ function renderLive() {
 // Whole kcal, the same figures as the day summary's "Bilans dnia" (the sign from the rounded value: never "−0").
 const signed = v => { v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v)); };
 function balanceRow(k, r, eaten, goalKcal) {
-  if (!r) return '';
+  if (!r) return '<div class="db db-bal unk" title="' + (k > todayKey() ? 'Dzień jeszcze się nie zaczął: spalania tego dnia nie da się jeszcze ocenić' : 'Za mało danych, żeby ocenić spalanie') + ', więc bilans jest nieznany.">' +   // a day ahead, or no data
+    '<span class="db-h">Bilans</span><span class="db-t"><b>?</b></span><span class="db-s">nieznany</span></div>';
   if (r.uncertain || !(r.tdee > 0)) return '<div class="db db-bal unk" title="Pierwsze 14 dni śledzenia (od ' + esc(dayTitle(r.uncertain).toLowerCase()) + '): za mało danych, żeby ocenić spalanie, więc bilans jest nieznany.">' +
     '<span class="db-h">Bilans</span><span class="db-t"><b>?</b></span><span class="db-s">nieznany</span></div>';
   const burn = Math.round(r.tdee / 10) * 10, bal = Math.round(eaten - burn), planned = goalKcal > 0 ? goalKcal - burn : null;

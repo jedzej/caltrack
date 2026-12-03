@@ -251,16 +251,22 @@ function renderMultiList() {
     rows.map((r, i) => '<div class="dm-row">' + (r.cands.length > 1
         ? '<button type="button" class="nm alt-btn" data-action="multi-alt" data-i="' + i + '" aria-haspopup="dialog">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + ' <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt, ' + r.cands.length + ' pasujących)</span></button>'
         : '<span class="nm">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + '</span>') +
-      '<span class="g"><input type="text" inputmode="decimal" data-multi-g="' + i + '" value="' + numIn(r.grams) + '" aria-label="Gramy: ' + esc(r.p.name) + '">g</span>' +
-      (blind() ? '<span class="k"></span>' : '<span class="k" id="dm-k' + i + '">' + fmt(num(r.p.kcal, 0) * r.grams / 100) + ' kcal</span>') +
+      '<button type="button" class="qb" data-action="multi-edit" data-i="' + i + '" aria-haspopup="dialog" aria-label="Zmień ilość: ' + esc(r.p.name) + '"><span class="qv">' + qtyHTML(r) + '</span>' +
+        (blind() ? '' : '<span class="qk" aria-hidden="true">·</span><span class="qk">' + fmt(num(r.p.kcal, 0) * r.grams / 100) + mU('kcal') + '</span>') + '</button>' +
       '<button type="button" class="btn ghost sm x" data-action="multi-del" data-i="' + i + '" aria-label="Usuń ' + esc(r.p.name) + '">✕</button>' +
-      '<span class="src">„' + esc(r.raw) + '”' + (r.portion ? ' <span class="pq" id="dm-pq' + i + '">= ' + esc(portionText(r.portion)) + '</span>' : '') + '</span>' +
+      '<span class="src">„' + esc(r.raw) + '”</span>' +
       '</div>').join('') : '';
   $('dm-skip').hidden = !m.skipped.length;
   $('dm-skip').textContent = m.skipped.length ? 'Pominięto (nie znaleziono): ' + m.skipped.join(', ') : '';
   $('dm-ok').disabled = !rows.length;
   $('dm-ok').textContent = 'Dodaj' + (rows.length ? ' (' + rows.length + ')' : '');
   renderMultiLeft();
+}
+// The row's amount button: the same entry dialog as for a Diary entry, opened over the sheet; saving changes only the row.
+function editMultiRow(i) {
+  const m = ui.multi, r = m && m.rows[i]; if (!r) return;
+  const p = !r.p.recipe && !(r.p.units && r.p.units.length) && r.basic && r.basic.units ? { ...r.p, units: r.basic.units } : r.p;   // the piece weights the row was counted with
+  openEntryDialog(p, { grams: r.grams, portion: r.portion || undefined, meal: m.meal, date: m.date }, { row: i });
 }
 function openAlt(i) {
   const r = ui.multi.rows[i]; if (!r) return;

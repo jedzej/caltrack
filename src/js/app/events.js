@@ -98,6 +98,7 @@ document.addEventListener('click', (ev) => {
     }
     case 'multi-del': ui.multi.rows.splice(+t.dataset.i, 1); ui.multi.open = null; renderMultiList(); break;
     case 'multi-alt': openAlt(+t.dataset.i); break;
+    case 'multi-edit': editMultiRow(+t.dataset.i); break;
     case 'multi-pick': {
       const r = ui.multi.rows[ui.alt.i], c = ui.alt.list[+t.dataset.j];
       if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); r.portion = portionFor(r.item, c, c.basic ? c : r.basic, r.grams); }
@@ -391,11 +392,6 @@ document.addEventListener('focusin', ev => {
   el.addEventListener('mouseup', up, { once: true }); el.addEventListener('touchend', () => setTimeout(() => { if (document.activeElement === el) selectAll(el); }, 0), { once: true });
   setTimeout(() => el.removeEventListener('mouseup', up), 500);
 });
-$('dm-list').addEventListener('input', ev => {
-  const i = ev.target.dataset.multiG; if (i == null || !ui.multi) return;
-  const g = num(ev.target.value, 0), r = ui.multi.rows[+i]; if (!r) return;
-  if (g > 0 && g <= 10000) { r.grams = g; r.portion = null; const pq = $('dm-pq' + i); if (pq) pq.hidden = true; const k = $('dm-k' + i); if (k) k.textContent = fmt(num(r.p.kcal, 0) * g / 100) + ' kcal'; renderMultiLeft(); }
-});
 $('dcp-list').addEventListener('change', ev => {
   const i = ev.target.dataset.copyOn, c = ui.copy; if (i == null || !c) return;
   if (ev.target.checked) c.off.delete(+i); else c.off.add(+i);
@@ -418,7 +414,7 @@ window.addEventListener('hashchange', handleShareHash);
 $('day-bar').addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === $('day-bar')) { ev.preventDefault(); openDayInfo(); } });
 $('w-date').addEventListener('change', () => { $('w-kg').value = ''; renderMeasure(); });
 $('cx-type').addEventListener('change', () => { $('cx-unit-f').hidden = $('cx-type').value !== 'c'; });
-$('dlg-entry').addEventListener('close', () => { ui.editing = null; const b = ui.entryBack; ui.entryBack = null; if (b) reopenPopup(b); });
+$('dlg-entry').addEventListener('close', () => { ui.editing = null; ui.entryRow = null; const b = ui.entryBack; ui.entryBack = null; if (b) reopenPopup(b); });
 // iOS on-screen keyboard: hide the bottom nav while a text field is focused, and undo the page shift iOS leaves behind.
 const isField = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|file|submit|range|color)$/.test(el.type)));
 let kbT = null;
