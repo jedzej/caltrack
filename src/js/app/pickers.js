@@ -22,12 +22,14 @@ function renderCal() {
 }
 /* Swipe left/right on the diary changes the day: the day follows the finger, then slides out and the next one slides in. */
 (() => {
-  const view = $('view-diary'), parts = () => [$('day-meals'), $('day-sum')];
+  // Listen on <main>, not the diary section: with the meals collapsed the section ends high up and the empty space below it
+  // belongs to <main>, so a swipe there would not reach a listener on the section.
+  const diary = $('view-diary'), view = diary.closest('main'), parts = () => [$('day-meals'), $('day-sum')];
   let sx = 0, sy = 0, st = 0, track = false, drag = false, busy = false;
   const setX = (x, ms) => { for (const el of parts()) { el.style.transition = ms ? 'transform ' + ms + 'ms ease-out, opacity ' + ms + 'ms ease-out' : 'none'; el.style.transform = x ? 'translateX(' + x + 'px)' : ''; el.style.opacity = x ? String(Math.max(.35, 1 - Math.abs(x) / innerWidth)) : ''; } };
   view.addEventListener('touchstart', ev => {
     const t = ev.touches[0];
-    track = !busy && ev.touches.length === 1 && !ev.target.closest('input, textarea, svg[data-tip], dialog, .datenav');
+    track = !busy && !diary.hidden && ev.touches.length === 1 && !ev.target.closest('input, textarea, svg[data-tip], dialog, .datenav');
     drag = false; sx = t.clientX; sy = t.clientY; st = Date.now();
   }, { passive: true });
   view.addEventListener('touchmove', ev => {
