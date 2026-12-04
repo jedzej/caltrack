@@ -55,9 +55,10 @@ function balanceRow(k, r, eaten, goalKcal) {
   if (r.uncertain || !(r.tdee > 0)) return '<div class="db db-bal unk" title="Pierwsze 14 dni śledzenia (od ' + esc(dayTitle(r.uncertain).toLowerCase()) + '): za mało danych, żeby ocenić spalanie, więc bilans jest nieznany.">' +
     '<span class="db-h">Bilans</span><span class="db-t"><b>?</b></span><span class="db-s">nieznany</span></div>';
   const burn = Math.round(r.tdee / 10) * 10, bal = Math.round(eaten - burn), planned = goalKcal > 0 ? goalKcal - burn : null;
-  return '<div class="db db-bal ' + (bal > 0 ? 'plus' : 'minus') + '" title="' + (k === todayKey() ? 'Na razie: z' : 'Z') + 'jedzone ' + fmt(eaten) + ' kcal minus szacowane spalanie ok. ' + fmt(burn) + ' kcal (z ostatnich 14 dni)' + (r.low && r.low.length ? ', mało danych' : '') + '.' +
+    // coloured like the eaten kcal: the balance against the planned one is the eaten kcal against the goal (same tolerance)
+  return '<div class="db db-bal ' + (goalKcal > 0 ? goalStatus(eaten, goalKcal) : bal > 0 ? 'plus' : 'minus') + '" title="' + (k === todayKey() ? 'Na razie: z' : 'Z') + 'jedzone ' + fmt(eaten) + ' kcal minus szacowane spalanie ok. ' + fmt(burn) + ' kcal (z ostatnich 14 dni)' + (r.low && r.low.length ? ', mało danych' : '') + '.' +
     (planned != null ? ' Planowany bilans: ' + signed(planned) + ' kcal (cel ' + fmt(goalKcal) + ' kcal minus spalanie).' : '') + ' Minus = deficyt, plus = nadwyżka.">' +
-    '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b>' + (planned != null ? '<small>/' + signed(planned) + '</small>' : '') + '</span>' +
+    '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b></span>' + (planned != null ? '<span class="db-g" title="Planowany bilans">' + '/' + signed(planned) + '</span>' : '') +
     '<span class="db-s">' + (bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero') + (r.low && r.low.length ? '*' : '') + '</span></div>';
 }
 // Day summary (tap on the Diary's goal tiles): shown in the Diary in place of the meals and the "Dodaj" button, under the
@@ -81,21 +82,22 @@ function renderDayInfo() {
     (ongoing ? '<div class="dd-live" role="status"><i aria-hidden="true"></i><span><b>Dzień jeszcze trwa</b>Liczby pokazują stan na teraz; bieżący bilans i tempo zmienią się z kolejnymi posiłkami.</span></div>' : '') +
     '<div class="dd-sec"><h3>Cele kalorii i makroskładników</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th>' + (hasPlan ? '<th>Plan</th>' : '') + '<th>Cel</th><th>Bilans</th></tr></thead><tbody>' +
     [['kcal', 'Kalorie', 'kcal'], ['p', 'Białko', 'g'], ['f', 'Tłuszcz', 'g'], ['c', 'Węglowodany', 'g']].map(([q, l, u]) => { const gq = g && g[q] > 0 ? g[q] : 0, bl = Math.round(eaten[q]) - Math.round(gq);   // eaten minus the goal: − under it, + over it (as the Diary's BILANS)
-      return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td>' + fmt(eaten[q]) + ' ' + u + '</td>' + (hasPlan ? '<td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td>' : '') + '<td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (gq && bl > 0 ? ' class="over"' : '') + '>' + (gq ? (bl > 0 ? '+' : bl < 0 ? '−' : '') + fmt(Math.abs(bl)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
+      const st = gq ? goalStatus(eaten[q], gq) : '';   // under / ok / over, as in the day bar
+      return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td' + (st ? ' class="' + st + '"' : '') + '>' + fmt(eaten[q]) + ' ' + u + '</td>' + (hasPlan ? '<td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td>' : '') + '<td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (st ? ' class="' + st + '"' : '') + '>' + (gq ? (bl > 0 ? '+' : bl < 0 ? '−' : '') + fmt(Math.abs(bl)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
     '</tbody></table>' + (hasGoal ? '<div class="muted small">Cel ' + (g.source === 'auto' ? 'ustawiony automatycznie z celu wagowego' : 'ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.</div>' : '') +
     (twoLine() && list.length ? '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>' : '') +   // two-line layout: only here
     '</div><div class="dd-sec"><h3>Bilans</h3>';
   if (tdee) {
     const word = v => v < 0 ? 'deficyt' : v > 0 ? 'nadwyżka' : 'na zero';
-    const gd = hasGoal ? g.kcal - tdee : null, bal = eaten.kcal - tdee;
+    const gd = hasGoal ? g.kcal - tdee : null, bal = eaten.kcal - tdee, est = hasGoal ? goalStatus(eaten.kcal, g.kcal) : cls(bal);   // as the day bar
     h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' po zmianie diety' : '') + '.');
     const soFar = ongoing ? ' (na razie, dzień jeszcze trwa)' : '';
     h += group('Bilans dnia', [
-      ...(hasGoal ? [['Według celu', sg(gd) + '<small>kcal</small>', word(gd), cls(gd), 'Ustalony plan: cel kalorii minus zapotrzebowanie.']] : []),
-      ['Według spożycia', sg(bal) + '<small>kcal</small>', word(bal), cls(bal), 'Tyle zjedzone tego dnia' + soFar + ', minus zapotrzebowanie.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : '')]]);
+      ...(hasGoal ? [['Według celu', sg(gd) + '<small>kcal</small>', word(gd), '', 'Ustalony plan: cel kalorii minus zapotrzebowanie.']] : []),
+      ['Według spożycia', sg(bal) + '<small>kcal</small>', word(bal), est, 'Tyle zjedzone tego dnia' + soFar + ', minus zapotrzebowanie.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : '')]]);
     h += group('Spodziewane tempo zmiany masy', [
-      ...(hasGoal ? [['Według celu', rateTxt(gd), '', cls(gd), 'Ustalony plan: tak zmieni się masa, jeśli codziennie zjesz zgodnie z celem' + (wg && wg.on ? ' (cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz. redukcji, ' + fmt(wg.gain, 1) + ' kg/tydz. zwiększania)' : '') + '.']] : []),
-      ['Według spożycia', rateTxt(bal), '', cls(bal), 'Taki efekt będzie mieć odnotowane spożycie' + soFar + ', jeśli tak jeść codziennie.']],
+      ...(hasGoal ? [['Według celu', rateTxt(gd), '', '', 'Ustalony plan: tak zmieni się masa, jeśli codziennie zjesz zgodnie z celem' + (wg && wg.on ? ' (cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz. redukcji, ' + fmt(wg.gain, 1) + ' kg/tydz. zwiększania)' : '') + '.']] : []),
+      ['Według spożycia', rateTxt(bal), '', est, 'Taki efekt będzie mieć odnotowane spożycie' + soFar + ', jeśli tak jeść codziennie.']],
       '7700 kcal ≈ 1 kg. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.');
   } else h += '<div class="muted small">' + (r && r.uncertain ? 'Pierwsze 14 dni śledzenia: zapotrzebowanie, bilans i tempo pojawią się później.' : 'Zapotrzebowanie, bilans i tempo pojawią się przy posiłkach z ostatnich 14 dni i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z 14 dni).') + '</div>';
   h += '</div>';
@@ -121,13 +123,21 @@ function renderDiary() {
     '<button type="button" class="btn sm" id="check-goal" data-action="check-open">Sprawdź cel</button></div>';
   else {
     const t = sumEntries(list);
+    // Left to eat: the goal minus what was eaten; a macro is also capped at what the kcal left allow (20 kcal left with
+    // 200 g of carbs to go: 5 g of carbs), so following the figures never goes over the calorie goal.
+    const kLeft = g.kcal > 0 ? Math.round(g.kcal) - Math.round(t.kcal) : null, KPG = { p: 4, f: 9, c: 4 };
+    const leftOf = k => { const lf = Math.round(g[k]) - Math.round(t[k]); return KPG[k] && kLeft != null ? Math.min(lf, Math.floor(Math.max(0, kLeft) / KPG[k])) : lf; };
+    // Each figure: left to eat (fork: green while there is something left, red and crossed out when not), eaten, goal;
+    // the bar shows eaten against the goal.
     const meter = (cls, label, k, unit, short) => {
       const v = t[k], goal = g[k], st = goalStatus(v, goal), pct = goal > 0 ? Math.min(100, v / goal * 100) : 0;
-      return '<div class="db ' + cls + ' ' + st + '" title="' + label.replace(/ · .*/, '') + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
+      const lf = goal > 0 ? leftOf(k) : 0, capped = goal > 0 && lf < Math.round(goal) - Math.round(v);
+      return '<div class="db ' + cls + ' ' + st + (goal > 0 ? '' : ' ng') + '" title="' + label.replace(/ · .*/, '') + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
         '<span class="db-h">' + (short ? '<span class="lf">' + label + '</span><span class="ls">' + short + '</span>' : label) + '</span>' +
-        '<span class="db-t"><b>' + fmt(v) + '</b>' + (goal > 0 ? '<small>/' + fmt(goal) + '</small>' : '') + (cls !== 'db-k' && !(goal > 0) ? '<small class="u">' + unit + '</small>' : '') + '</span>' +
-        (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="width:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') +
-        (goal > 0 ? (lf => '<span class="db-d" title="' + (lf > 0 ? 'Zostało do zjedzenia' : 'Nic już nie zostało do zjedzenia') + '">' + forkIco(lf <= 0) + fmt(Math.max(0, lf)) + '</span>')(Math.round(goal) - Math.round(v)) : '') + '</div>';
+        (goal > 0 ? '<span class="db-d ' + (lf > 0 ? 'go' : 'stop') + '" title="' + (lf > 0 ? 'Zostało do zjedzenia' + (capped ? ' (tyle, ile pozwalają pozostałe kalorie)' : '') : 'Nic już nie zostało do zjedzenia' + (capped ? ' (kalorie już wyczerpane)' : '')) + '">' + forkIco(lf <= 0) + fmt(Math.max(0, lf)) + '</span>' : '') +
+        '<span class="db-t"><b>' + fmt(v) + '</b>' + (cls !== 'db-k' && !(goal > 0) ? '<small class="u">' + unit + '</small>' : '') + '</span>' +
+        (goal > 0 ? '<span class="db-g" title="Cel">' + '/' + fmt(goal) + '</span>' : '') +
+        (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="--p:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') + '</div>';
     };
     const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
