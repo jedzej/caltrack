@@ -200,6 +200,21 @@ test('parseFoodList: dictation without commas and trailing quantities', () => {
   assert.equal(parseFoodList('kromka chleba z masłem')[0].name, 'chleba z maslem');
   assert.deepEqual(parseFoodList('sok pomarańczowy szklanka').map(x => [x.qty, x.unit, x.name]), [[1, 'szklanka', 'sok pomaranczowy']]);
 });
+test('parseFoodList: a whole number and a fraction joined by "i"', () => {
+  const q = t => parseFoodList(t).map(x => [x.qty, x.unit, x.name]);
+  assert.deepEqual(q('dwie i pół szklanki mleka'), [[2.5, 'szklanka', 'mleka']]);
+  assert.deepEqual(q('jedna i trzy czwarte łyżki cukru'), [[1.75, 'lyzka', 'cukru']]);
+  assert.deepEqual(q('jeden i pół banana'), [[1.5, null, 'banana']]);
+  assert.deepEqual(q('2 i 1/2 kromki chleba'), [[2.5, 'kromka', 'chleba']]);
+  assert.deepEqual(q('dwa jajka i pół bułki'), [[2, null, 'jajka'], [0.5, null, 'bulki']]);   // "i" between two items still splits
+});
+test('parseFoodList: products first, each followed by its amount', () => {
+  const r = parseFoodList('płatki owsiane 50g mleko 200 ml banan 1');
+  assert.deepEqual(r.map(x => [x.qty, x.unit, x.grams, x.name]), [[50, 'g', 50, 'platki owsiane'], [200, 'g', 200, 'mleko'], [1, null, null, 'banan']]);
+  const t = parseFoodList('jajko 2 szt chleb pół kromki masło łyżka');
+  assert.deepEqual(t.map(x => [x.qty, x.unit, x.name]), [[2, 'szt', 'jajko'], [0.5, 'kromka', 'chleb'], [1, 'lyzka', 'maslo']]);
+  assert.deepEqual(parseFoodList('jabłko banan 2 jajka').map(x => [x.qty, x.name]), [[null, 'jablko banan'], [2, 'jajka']]);   // ends on a name: amounts first
+});
 test('parseFoodList: fractions and whole pieces', () => {
   const q = txt => parseFoodList(txt).map(x => [x.qty == null ? null : Math.round(x.qty * 1000) / 1000, x.unit, x.name]);
   assert.deepEqual(q('jedna trzecia cebuli'), [[0.333, null, 'cebuli']]);

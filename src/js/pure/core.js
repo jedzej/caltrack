@@ -70,11 +70,49 @@ function parseFoodList(text) {
     .replace(/(\d)([a-z])/g, '$1 $2').replace(/\s*\/\s*/g, '/').replace(/[^a-z0-9.%\/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
   const isQty = t => /^\d+(\.\d+)?$/.test(t) || /^\d+\/\d+$/.test(t) || t in QTY_WORDS;
   const qtyOf = t => /^\d+\/\d+$/.test(t) ? (+t.split('/')[1] ? t.split('/')[0] / t.split('/')[1] : null) : /^\d/.test(t) ? parseFloat(t) : QTY_WORDS[t];
-  const chunks = String(text || '').replace(/(\d)\s*,\s*(\d)/g, '$1.$2').split(/[,;\n]+|\s+(?:i|oraz|plus|a takze|a także)\s+/i);
+  // "dwie i pół", "jeden i trzy czwarte", "2 i 1/2": a whole number and a fraction joined by "i" are one amount, not two items
+  const whole = Object.keys(QTY_WORDS).filter(w => QTY_WORDS[w] >= 1 && Number.isInteger(QTY_WORDS[w])).join('|');
+  const part = Object.keys(QTY_WORDS).filter(w => QTY_WORDS[w] < 1).join('|'), denom = Object.keys(FRACTION_WORDS).join('|');
+  const qv = t => /^\d/.test(t) ? parseFloat(t) : QTY_WORDS[t];
+  const folded = String(text || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d)\s*,\s*(\d)/g, '$1.$2')
+    .replace(new RegExp('(?<![\\p{L}\\d.])(\\d+(?:\\.\\d+)?|' + whole + ')\\s+i\\s+(?:(' + part + ')|(\\d+|' + whole + ')\\s+(' + denom + ')|(\\d+)\\s*/\\s*(\\d+))(?![\\p{L}\\d])', 'gu'),
+      (all, a, p, n, d, x, y) => {
+        const f = p ? QTY_WORDS[p] : n ? qv(n) / FRACTION_WORDS[d] : +y ? x / y : 0;
+        return f < 1 ? String(Math.round((qv(a) + f) * 1000) / 1000) : all;
+      });
+  const chunks = folded.split(/[,;\n]+|\s+(?:i|oraz|plus|a takze|a także)\s+/i);
   const out = [];
   for (const chunk of chunks) {
     const toks = norm(chunk).split(' ').filter(Boolean).map(t => t.replace(/\.$/, ''));
     if (!toks.length) continue;
+    // Products first, amounts after each: "płatki owsiane 50 g mleko 200 ml banan 1". A chunk that starts with a name and
+    // alternates name / amount up to an amount at the end pairs every name with the amount after it.
+    const groups = [];
+    for (let i = 0; i < toks.length;) {
+      const t = toks[i], g = { q: false, toks: [] };
+      if (isQty(t)) {
+        g.q = true; g.toks.push(toks[i++]);
+        if (toks[i] && FRACTION_WORDS[toks[i]]) g.toks.push(toks[i++]);
+        while (toks[i] && WHOLE_WORDS.has(toks[i])) g.toks.push(toks[i++]);
+        if (toks[i] && UNIT_WORDS[toks[i]]) g.toks.push(toks[i++]);
+      } else if (UNIT_WORDS[t] && UNIT_WORDS[t].key !== 'g') { g.q = true; g.toks.push(toks[i++]); }
+      else { const last = groups[groups.length - 1]; if (last && !last.q) { last.toks.push(toks[i++]); continue; } g.toks.push(toks[i++]); }
+      groups.push(g);
+    }
+    if (groups.length >= 4 && !groups[0].q && groups.every((g, k) => g.q === (k % 2 === 1))) {
+      for (let k = 0; k < groups.length; k += 2) {
+        const seg = [...groups[k].toks, ...groups[k + 1].toks], q = groups[k + 1].toks;
+        let qty = 1, unit = null, i = 0;
+        if (isQty(q[0])) {
+          qty = qtyOf(q[0]); i = 1;
+          if (q[i] && FRACTION_WORDS[q[i]]) { qty = qty / FRACTION_WORDS[q[i]]; i++; }
+          while (q[i] && WHOLE_WORDS.has(q[i])) i++;
+        }
+        if (q[i] && UNIT_WORDS[q[i]]) unit = UNIT_WORDS[q[i]];
+        out.push({ raw: seg.join(' '), qty, unit: unit ? unit.key : null, grams: unit && unit.mult ? qty * unit.mult : null, name: groups[k].toks.join(' ') });
+      }
+      continue;
+    }
     // split dictated runs without commas: a new item starts at a quantity (or a bare unit word) that follows a name word
     const segs = [[]];
     toks.forEach((t, i) => {

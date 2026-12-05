@@ -9,7 +9,7 @@ function matchFood(name, history) {
   const all = [0, 1].map(sh => words.map(w => foodStem(w, sh)));
   const first = words.length > 1 ? [0, 1].map(sh => [foodStem(words[0], sh)]) : [];
   const starts = (hay, st) => hay.split(' ').some(w => w.startsWith(st) && w.length <= st.length + 4);   // stem starts a word of similar length
-  const local = stems => {   // history + basic products, every stem must start a word; sorted best first
+  const local = (stems, typed) => {   // history + basic products, every stem must start a word; sorted best first
     const found = [];
     const consider = (p, isHist, rank) => {
       const n = fold(p.name), hay = n + ' ' + fold(p.brand || '') + ' ' + (p.norm || '');
@@ -19,7 +19,13 @@ function matchFood(name, history) {
       // ahead of recipes, favourites and basic products. A name that only contains the word ("Masło do chleba" for "chleb")
       // keeps the usual order.
       const head = n.startsWith(stems[0]);
-      found.push({ p, isHist, score: isHist && head ? -2000 + rank : (head ? 0 : 10) + extra * 2 + (isHist ? 0 : 1) });
+      // How far the name's words are from the typed ones: "masła" fits "Masło" but not "Maślanka", which only shares the stem.
+      // A loose fit loses the history bonus and ranks behind the close ones.
+      const off = stems.reduce((a, st, i) => {
+        const ws = (n + ' ' + (p.norm || '')).split(' ').filter(w => w.startsWith(st));
+        return a + (ws.length ? Math.min(...ws.map(w => Math.max(0, Math.abs(w.length - (typed[i] || st).length) - 2))) : 0);
+      }, 0);
+      found.push({ p, isHist, score: isHist && head && !off ? -2000 + rank : (head ? 0 : 10) + extra * 2 + off * 3 + (isHist ? 0 : 1) });
     };
     history.forEach((p, i) => consider(p, true, i));
     for (const b of BASIC) consider(b, false);
@@ -39,7 +45,7 @@ function matchFood(name, history) {
   };
   const tries = [...all.map(s => [s, 'all']), ...first.map(s => [s, 'first'])];
   for (const [stems, tier] of tries) {
-    const l = local(stems);
+    const l = local(stems, words);
     if (l.length) { const basic = l.find(x => !x.isHist && x.p.basic); return { p: l[0].p, basic: basic && basic.p, tier, cands: pack(l.map(x => x.p), tier, stems) }; }
   }
   for (const [stems] of tries) { const d = db(stems); if (d.length) return { p: d[0], basic: null, tier: 'db', cands: pack([], 'db', stems) }; }
