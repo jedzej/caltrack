@@ -25,10 +25,26 @@ function matchFood(name, history) {
         const ws = (n + ' ' + (p.norm || '')).split(' ').filter(w => w.startsWith(st));
         return a + (ws.length ? Math.min(...ws.map(w => Math.max(0, Math.abs(w.length - (typed[i] || st).length) - 2))) : 0);
       }, 0);
-      found.push({ p, isHist, score: isHist && head && !off ? -2000 + rank : (head ? 0 : 10) + extra * 2 + off * 3 + (isHist ? 0 : 1) });
+      // A typed word that is word for word an alias but not in the name ("pomidorki" for "Pomidor koktajlowy").
+      const nw = n.split(' '), aw = (p.norm || '').split(' ');
+      const alias = typed.slice(0, stems.length).filter(t => !nw.includes(t) && aw.includes(t));
+      found.push({ p, isHist, extra, nw, alias, score: isHist && head && !off ? -2000 + rank : (head ? 0 : 10) + extra * 2 + off * 3 + (isHist ? 0 : 1) });
     };
     history.forEach((p, i) => consider(p, true, i));
     for (const b of BASIC) consider(b, false);
+    // The basic product the typed words name: one whose alias is the typed word, when no product has that word in its name
+    // ("pomidorki" -> "Pomidor koktajlowy", but "mleko" is not "Napój owsiany"), else one named just the typed word ("pomidory" ->
+    // "Pomidor"). It beats a recent product that fits less well ("Pomidor koktajlowy" for "pomidor"); a recent product that is
+    // this one, or is named just the typed word itself, keeps the history bonus.
+    const inName = t => found.some(x => x.nw.includes(t));
+    for (const x of found) x.lit = x.alias.length > 0 && !x.alias.some(inName);
+    const basics = found.filter(x => !x.isHist && x.p.basic && x.score < 10);
+    const exact = basics.filter(x => x.lit).sort((a, b) => a.extra - b.extra)[0] || basics.find(x => !x.extra && x.score === 1);
+    if (exact) {
+      const k = prodKey(exact.p);
+      for (const x of found) if (x.isHist && x.score < -1000 && prodKey(x.p) !== k && (x.extra || exact.lit)) x.score = 2 + x.extra * 2;
+      exact.score = -1000.5;   // ahead of recipes and favourites, behind a recent one that fits as well
+    }
     const nr = found.length;
     for (const r of liveRecipes()) if (r.items.length && fold(r.name).startsWith(stems[0])) consider(recipeAsProduct(r), false);   // a recipe only when its name starts with the first word
     for (let i = nr; i < found.length; i++) found[i].score -= 1000;
