@@ -13,6 +13,7 @@
   ["chleb-tostowy", "Chleb tostowy", "tost", 265, 8, 3.5, 50, [["kromka", "kromki", "kromek", 25]]],
   ["bagietka", "Bagietka", "bagieta", 270, 9, 1.5, 55, [["szt.", "szt.", "szt.", 250], ["kawałek", "kawałki", "kawałków", 50]]],
   ["tortilla", "Tortilla pszenna", "wrap placek", 310, 8.5, 7, 52, [["szt.", "szt.", "szt.", 60]]],
+  ["proziak", "Proziak (podkarpacki placek na sodzie)", "proziaki podplomyk placek sodowy kefir maslanka podkarpacki", 255, 8, 3, 49, [["szt.", "szt.", "szt.", 80]]],
   ["bulka-tarta", "Bułka tarta", "", 350, 11, 1.5, 72, [["łyżka", "łyżki", "łyżek", 8]]],
   ["platki-owsiane", "Płatki owsiane", "owsianka", 366, 12, 7, 60, [["łyżka", "łyżki", "łyżek", 10], ["szklanka", "szklanki", "szklanek", 90]]],
   ["platki-kukurydziane", "Płatki kukurydziane", "corn flakes", 375, 7.5, 1, 84, [["szklanka", "szklanki", "szklanek", 30]]],
