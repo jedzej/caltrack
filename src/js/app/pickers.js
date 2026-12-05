@@ -161,13 +161,12 @@ function renderSettings() {
   const ed = ui.goalEdit && liveGoals(state).find(x => x.date === ui.goalEdit), curGoal = goalAt(state, todayKey());
   const saved = savedGoalKind(), kind = ui.goalKind || (ed ? (ed.none ? 'none' : 'kcal') : saved);
   for (const k of ['none', 'kcal', 'weight']) $('gk-' + k).setAttribute('aria-pressed', String(kind === k));
-  $('gk-info').textContent = { none: 'Tylko sumy kalorii i makro, bez porównań z celem.', kcal: 'Stały cel kalorii i makro, który ustawiasz sam.', weight: '' }[kind] +
-    (kind !== saved && !ed ? ' Zapisz poniżej, aby przełączyć.' : '');
+  $('gk-info').textContent = { none: 'Tylko sumy kalorii i makro, bez porównań z celem.', kcal: 'Stały cel kalorii i makro, który ustawiasz sam.', weight: '' }[kind];
   $('gk-info').hidden = !$('gk-info').textContent.trim();
   $('goal-fields').hidden = kind !== 'kcal';
   $('g-save').textContent = kind === 'none' ? 'Zapisz: tylko zliczanie' : 'Zapisz cele';
   renderStabs(kind);
-  $('g-cancel').hidden = !ed; $('g-head').textContent = ed ? 'Edycja celu od ' + (ed.date === GOAL_START ? 'początku' : dmy(ed.date)) : 'Cele dzienne';
+  $('g-cancel').hidden = !ed; $('g-head').textContent = ed ? 'Edycja celu od ' + (ed.date === GOAL_START ? 'początku' : dmy(ed.date)) : ''; $('g-head').hidden = !ed;   // a heading only while editing an older goal
   const g = ed && !ed.none ? ed : curGoal || state.settings.goals;
   if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
     $('g-from').value = ed ? ed.date : todayKey();

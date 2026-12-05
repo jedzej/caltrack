@@ -154,7 +154,6 @@
       </div>
 
       <div class="set-group" data-stab="cele" id="goal-mode-set">
-        <h3 class="eyebrow" style="margin:0">Cel kalorii</h3>
         <div class="fsel gmode" role="group" aria-label="Sposób liczenia">
           <button type="button" data-action="goal-kind" data-kind="none" id="gk-none">Tylko zliczanie</button>
           <button type="button" data-action="goal-kind" data-kind="kcal" id="gk-kcal">Cel kcal</button>
@@ -164,7 +163,7 @@
       </div>
 
       <form class="set-group" id="goals-form" data-stab="cele" novalidate>
-        <h3 class="eyebrow" style="margin:0" id="g-head">Cele dzienne</h3>
+        <h3 class="eyebrow" style="margin:0" id="g-head" hidden></h3>
         <div id="goal-fields" class="goals-pane">
         <div class="seg" role="group" aria-label="Sposób ustawiania celów">
           <button type="button" data-action="goals-mode" data-mode="g" id="gm-g" aria-pressed="true">Gramy B/T/W</button>
@@ -194,7 +193,6 @@
       </form>
 
       <div class="set-group" id="wgoal-set" data-stab="cele">
-        <h3 class="eyebrow" style="margin:0">Cel wagowy</h3>
         <div id="wg-fields" class="goals-pane">
           <div class="wg-q">Utrzymuj wagę w przedziale:</div>
           <div class="wg-range">
@@ -202,6 +200,7 @@
             <span class="wg-dash" aria-hidden="true">–</span>
             <label class="f" for="wg-max">górny limit<span class="sfx-in"><input type="text" id="wg-max" inputmode="decimal" autocomplete="off" placeholder="np. 80"><span class="sfx">kg</span></span></label>
           </div>
+          <button type="button" class="wg-howlink wg-bflink" data-action="wg-bf" aria-haspopup="dialog">Oblicz z % tłuszczu</button>
           <div class="wg-range">
             <label class="f" for="wg-rate">Tempo redukcji<span class="sfx-in"><input type="text" id="wg-rate" inputmode="decimal" autocomplete="off" placeholder="0,5"><span class="sfx">kg/tydz.</span></span></label>
             <span class="wg-dash" aria-hidden="true"></span>
@@ -661,6 +660,24 @@
     </div>
     <div class="dlg-actions"><div class="rightside"><button type="button" class="btn primary" data-action="dlg-close">Zamknij</button></div></div>
   </div>
+</dialog>
+
+<dialog id="dlg-wgbf" class="dlg-top" aria-labelledby="wbf-title">
+  <form class="dlg de" id="wgbf-form" method="dialog" novalidate>
+    <div class="de-head"><div class="eyebrow">Cel wagowy</div><h2 id="wbf-title">Oblicz z % tłuszczu</h2></div>
+    <div class="wg-range">
+      <label class="f" for="wbf-cur">bieżący % tłuszczu<span class="sfx-in"><input type="text" id="wbf-cur" inputmode="decimal" autocomplete="off" placeholder="np. 25"><span class="sfx">%</span></span></label>
+      <span class="wg-dash" aria-hidden="true">→</span>
+      <label class="f" for="wbf-tgt">docelowy % tłuszczu<span class="sfx-in"><input type="text" id="wbf-tgt" inputmode="decimal" autocomplete="off" placeholder="np. 18"><span class="sfx">%</span></span></label>
+    </div>
+    <div class="wbf-res" id="wbf-res" aria-live="polite"></div>
+    <div class="muted small">Kalkulator zakłada, że tracisz (albo zyskujesz) wyłącznie masę tłuszczową, a beztłuszczowa masa ciała (mięśnie, woda, kości) się nie zmienia. W praktyce przy redukcji ubywa też trochę masy beztłuszczowej, więc traktuj wynik jako przybliżenie.</div>
+    <div id="wbf-msg" class="msg err"></div>
+    <div class="de-actions">
+      <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
+      <button type="submit" class="btn primary sm" id="wbf-ok">Ustaw cel wagowy</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="dlg-check" aria-labelledby="dc-title">

@@ -157,6 +157,7 @@ document.addEventListener('click', (ev) => {
     case 'entry-delete': if (armed(t)) { const e = state.entries.find(x => x.id === ui.editing.id); if (e) { e.deleted = true; e.updatedAt = Date.now(); } ui.editing = null; closeDialog($('dlg-entry')); commit(); } break;
     case 'dlg-close': closeDialog(t.closest('dialog')); break;
     case 'wg-help': openDialog($('dlg-wghelp')); break;
+    case 'wg-bf': renderWgBf(); openDialog($('dlg-wgbf')); break;
     case 'check-open': openCheck(); break;
     case 'check-details': $('dc-details').hidden = false; t.hidden = true; break;
     case 'history-reveal': ui.historyReveal = true; renderHistory(); break;
@@ -454,6 +455,13 @@ function renderGoalsCalc() {
     : '= białko <b>' + fmt(r.g.p) + ' g</b> · tłuszcz <b>' + fmt(r.g.f) + ' g</b> · węglow. <b>' + fmt(r.g.c) + ' g</b>';
 }
 $('wipe-text').addEventListener('input', () => { $('wipe-go').disabled = !/^usu[nń]$/i.test($('wipe-text').value.trim()); });
+$('wgbf-form').addEventListener('input', renderWgBf);
+$('wgbf-form').addEventListener('submit', ev => {   // the calculated range into the form, saved as with "Zapisz cel wagowy"
+  ev.preventDefault();
+  const r = renderWgBf(); if (!r.target) return;
+  $('wg-min').value = String(r.min).replace('.', ','); $('wg-max').value = String(r.max).replace('.', ',');
+  closeDialog($('dlg-wgbf')); $('wg-save').click();
+});
 $('goals-form').addEventListener('input', () => { $('g-msg').textContent = ''; renderGoalsCalc(); });
 { let t = null; $('wgoal-set').addEventListener('input', () => { clearTimeout(t); t = setTimeout(renderWgCalc, 150); }); }   // the "auto" macro and the kcal follow what is typed
 $('goals-form').addEventListener('submit', (ev) => {

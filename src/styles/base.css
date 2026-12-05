@@ -288,6 +288,25 @@ label.chk { display: flex; align-items: center; gap: 10px; min-height: 40px; cur
 label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 /* The weight goal's macros in a column: name | grams | "auto" switch (fat and carbs; the "auto" one is calculated) */
 .wg-howlink { justify-self: start; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 8px 0; min-height: 40px; text-decoration: underline; text-underline-offset: 3px; }
+.wg-bflink { padding: 2px 0; min-height: 32px; }
+.wbf-res { display: grid; gap: 10px; }
+.wbf-cmp { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 8px; }
+.wbf-tile { display: grid; gap: 2px; align-content: start; padding: 12px; border: 1px solid var(--hair); border-radius: 8px; background: var(--field, var(--card)); }
+.wbf-tile span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.wbf-tile b { font-size: 28px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.wbf-tile b i { font-style: normal; font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.wbf-tile small { font-size: 13px; color: var(--muted); }
+.wbf-tile.tgt { border-color: var(--accent); }
+.wbf-tile.tgt b { color: var(--accent); }
+.wbf-tile.none { border-style: dashed; }
+.wbf-tile.none b { color: var(--muted); }
+.wbf-arrow { align-self: center; color: var(--muted); font-size: 20px; }
+.wbf-delta { font-size: 13px; color: var(--muted); }
+.wbf-delta b { color: var(--ink); font-size: 15px; }
+.wbf-goal { display: grid; gap: 2px; padding: 12px 14px; border-radius: 8px; background: var(--accent-soft, var(--soft)); border-left: 4px solid var(--accent); }
+.wbf-goal span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.wbf-goal b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.wbf-goal small { font-size: 13px; color: var(--muted); }
 #dlg-wghelp .wg-help { font-size: 14px; line-height: 1.5; color: var(--ink); }
 .sfx-in { position: relative; display: block; }
 .sfx-in input { width: 100%; padding-right: 76px; }

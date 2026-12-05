@@ -108,6 +108,38 @@ function readWGoal(mode) {   // the weight-goal form as entered (not saved)
   if (wg.min != null && wg.max != null && wg.min > wg.max) [wg.min, wg.max] = [wg.max, wg.min];
   return wg;
 }
+// "Oblicz z % tłuszczu": the weight at the target body-fat % if only fat mass changes (the lean mass of the 7-day average
+// weight stays). The new range keeps the width of the one in the form (2 kg when there is none), centred on that weight.
+function wgBfCalc() {
+  const today = todayKey(), now = liveWeights().filter(w => w.date > addDays(today, -7) && w.date <= today);
+  if (!now.length) return { err: 'Potrzebne jest ważenie z ostatnich 7 dni (zakładka Pomiar).' };
+  const kg = now.reduce((s, w) => s + w.kg, 0) / now.length, cur = numOrNull($('wbf-cur').value), tgt = numOrNull($('wbf-tgt').value);
+  const r = { kg, n: now.length };
+  if (cur == null || tgt == null) return r;
+  if (!(cur >= 3 && cur <= 70) || !(tgt >= 3 && tgt <= 70)) return { ...r, err: 'Podaj procent tłuszczu od 3 do 70.' };
+  const target = kg * (1 - cur / 100) / (1 - tgt / 100), fm = numOrNull($('wg-min').value), fx = numOrNull($('wg-max').value);
+  const width = fm > 0 && fx > 0 && Math.abs(fx - fm) >= 1 ? Math.round(Math.abs(fx - fm) * 10) / 10 : 2;
+  const min = Math.round((target - width / 2) * 10) / 10;
+  return { ...r, target, fat: kg * cur / 100, fatT: target * tgt / 100, min, max: Math.round((min + width) * 10) / 10 };
+}
+function renderWgBf() {
+  const r = wgBfCalc();
+  // Now → target side by side (weight big, body fat % and fat mass under it), what changes, then the range that gets saved.
+  const cur = numOrNull($('wbf-cur').value), tgt = numOrNull($('wbf-tgt').value), t = r.target;
+  const pct = x => fmt(x, x % 1 ? 1 : 0) + '% tłuszczu', okPct = x => x >= 3 && x <= 70;
+  const tile = (cls, label, kg, sub1, sub2) => '<div class="wbf-tile' + cls + '"><span>' + label + '</span><b>' + kg + '<i>kg</i></b><small>' + sub1 + '</small><small>' + sub2 + '</small></div>';
+  $('wbf-res').innerHTML = !r.kg ? '' :
+    '<div class="wbf-cmp">' +
+      tile('', 'Teraz · śr. 7 dni', fmtKg(r.kg), okPct(cur) ? pct(cur) : 'wpisz bieżący %', t ? 'tłuszcz ' + fmtKg(r.fat) + ' kg' : r.n + ' ' + (r.n === 1 ? 'ważenie' : r.n < 5 ? 'ważenia' : 'ważeń')) +
+      '<span class="wbf-arrow" aria-hidden="true">→</span>' +
+      tile(t ? ' tgt' : ' none', 'Docelowo', t ? fmtKg(t) : '?', t ? pct(tgt) : okPct(tgt) ? pct(tgt) : 'wpisz docelowy %', t ? 'tłuszcz ' + fmtKg(r.fatT) + ' kg' : '&nbsp;') +
+    '</div>' +
+    (t ? '<div class="wbf-delta"><b>' + fmtDiff(t - r.kg) + ' kg</b> tłuszczu ' + (t <= r.kg ? 'do zrzucenia' : 'do przybrania') + ' · masa beztłuszczowa bez zmian: ' + fmtKg(r.kg - r.fat) + ' kg</div>' +
+      '<div class="wbf-goal"><span>Nowy cel wagowy</span><b>' + fmtKg(r.min) + '–' + fmtKg(r.max) + ' kg</b><small>przedział ' + fmt(r.max - r.min, (r.max - r.min) % 1 ? 1 : 0) + ' kg wokół ' + fmtKg(t) + ' kg</small></div>' : '');
+  $('wbf-msg').textContent = r.err && (r.target || !r.kg || $('wbf-cur').value && $('wbf-tgt').value) ? r.err : '';
+  $('wbf-ok').disabled = !r.target;
+  return r;
+}
 // Why the weight range cannot be saved (both limits, at least 1 kg apart), or ''.
 const wgRangeErr = wg => !(wg.min > 0 && wg.max > 0) ? 'Podaj dolny i górny limit masy.' : Math.round((wg.max - wg.min) * 10) < 10 ? 'Przedział masy musi mieć co najmniej 1 kg.' : '';
 
