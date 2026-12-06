@@ -114,8 +114,7 @@ document.addEventListener('click', (ev) => {
     case 'heat-day': ui.heatSel = ui.heatSel === t.dataset.date ? null : t.dataset.date; renderHistory(); break;
     case 'hist-meal-key': prefSet('histMealKey', t.dataset.k); renderHistory(); break;
     case 'hist-meal-pct': prefSet('histMealPct', t.dataset.v); renderHistory(); break;
-    case 'qr-share-link': shareOut('link'); break;
-    case 'qr-share-data': shareOut('data'); break;
+    case 'qr-share-file': shareFile(); break;
     case 'recipe-save': openRecipeDialog(null, t.dataset.meal); break;
     case 'recipe-edit': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) openRecipeEditor(r); break; }
     case 'recipe-new': openRecipeEditor(null); break;
@@ -476,6 +475,17 @@ $('goals-form').addEventListener('submit', (ev) => {
   $('g-msg').className = 'msg ok'; $('g-msg').textContent = (none ? 'Zapisano: tylko zliczanie' : 'Zapisano cele') + (date === GOAL_START ? ' od początku.' : date === todayKey() && !was ? ' od dziś.' : ' od ' + dmy(date) + '.');
 });
 $('client-id').addEventListener('change', () => { const v = extractClientId($('client-id').value); $('client-id').value = v; state.settings.driveClientId = v; saveState(); Sync.client = null; renderSettings(); });
+$('dm-file').addEventListener('change', (ev) => {   // "Dodaj → Z pliku"
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const msg = $('dm-file-msg'), fail = text => { msg.className = 'msg err'; msg.textContent = text; };
+  if (f.size > 2e6) { fail('To nie jest plik udostępniony z CalTracka.'); return; }
+  f.text().then(text => {
+    const m = ui.multi, r = readShareFile(text); if (!m) return;
+    if (r.err) { fail(r.err); return; }
+    closeDialog($('dlg-multi')); ui.multi = null;
+    openLinkCode(r.kind, r.code, false, m.target === 'recipe' ? null : { date: m.date, meal: m.meal });   // like a scanned code: a meal goes to the sheet's day and meal
+  }, () => fail('Nie udało się odczytać pliku.'));
+});
 $('imp-file').addEventListener('change', (ev) => {
   const f = ev.target.files && ev.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = () => { importText(String(r.result)); ev.target.value = ''; }; r.onerror = () => { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Nie udało się odczytać pliku.'; }; r.readAsText(f);

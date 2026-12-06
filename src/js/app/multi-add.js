@@ -110,21 +110,28 @@ function openMulti(date, meal, mode, target, cp) {
   setMultiMode(mode || 'multi');   // always starts on "Dodaj wiele"
 }
 // Popup modes: "Dodaj wiele" (free-text list), "Skanuj kod" (barcode scanner), search inside the popup (no tab: shown when a scanned code is unknown),
-// "Kopiuj" (a meal from another day, items picked one by one; not when adding to a recipe).
+// "Kopiuj" (a meal from another day, items picked one by one; not when adding to a recipe), "Z pliku" (a file from "Udostępnij jako plik").
 function setMultiMode(mode) {
   const m = ui.multi; if (!m) return;
   const was = m.mode;
   m.mode = mode;
-  for (const k of ['multi', 'scan', 'copy']) $('dmm-' + k).setAttribute('aria-selected', String(k === mode));   // no tab for 'search': it only opens when a scanned code is not in the database
+  for (const k of ['multi', 'scan', 'copy', 'file']) $('dmm-' + k).setAttribute('aria-selected', String(k === mode));   // no tab for 'search': it only opens when a scanned code is not in the database
   $('dm-search-pane').hidden = mode !== 'search';
   $('dm-multi-pane').hidden = mode !== 'multi';
   $('dm-scan-pane').hidden = mode !== 'scan';
   $('dm-copy-pane').hidden = mode !== 'copy';
+  $('dm-file-pane').hidden = mode !== 'file';
   $('dm-ok').hidden = mode !== 'multi' && mode !== 'copy';
   $('dm-photo').hidden = mode !== 'scan';
   renderMultiLeft();
   if (mode === 'scan') { if (was !== 'scan') { hideToast(); Scanner.open(); } return; }
   if (was === 'scan') Scanner.stop();
+  if (mode === 'file') {   // "Z pliku": the file picker opens at once (the tab tap is the user gesture it needs)
+    $('dm-file-msg').textContent = ''; $('dm-file-msg').className = 'msg';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (was !== 'file') $('dm-file').click();
+    return;
+  }
   if (mode === 'copy') { if (!m.cp) m.cp = { date: copySourceDay(m.date, m.meal), meal: m.meal, off: new Set() }; renderMultiCopy(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
   updateMultiOk();
   if (mode === 'search') renderMultiSearch();

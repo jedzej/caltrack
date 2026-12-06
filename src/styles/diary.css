@@ -179,12 +179,13 @@
 .dd-mac td.over { color: var(--over); font-weight: 700; } .dd-mac td.under { color: var(--under); font-weight: 700; } .dd-mac td.ok { color: var(--ok); font-weight: 700; }
 .dd-mac tr.kc td { font-weight: 700; }
 .qr-box { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
-.qr-box svg { display: block; width: min(100%, calc(100dvh - 250px)); height: auto; aspect-ratio: 1; border-radius: 6px; }
+.qr-box svg { display: block; width: min(100%, calc(100dvh - 330px)); height: auto; aspect-ratio: 1; border-radius: 6px; }
 .qr-box .msg { text-align: center; }
 .qr-help { font-size: 13px; color: var(--muted); text-align: center; }
 .qr-help b { color: var(--ink); }
-.qr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.qr-actions .btn { min-height: 48px; }
+.da.qr > .btn { flex: none; min-height: 48px; }
+.qr-or { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }   /* "— albo —" between the QR code and the file */
+.qr-or::before, .qr-or::after { content: ""; flex: 1; border-top: 1px solid var(--hair); }
 .dm-alts { grid-column: 1 / -1; display: grid; border: 1.5px solid var(--ink); max-height: 220px; overflow-y: auto; background: var(--card); }
 .dm-alts button { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--hair); background: none; cursor: pointer; font-size: 13.5px; color: var(--ink); }
 .dm-alts button[aria-selected="true"] { background: var(--accent-soft); font-weight: 600; }

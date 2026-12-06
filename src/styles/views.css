@@ -300,8 +300,11 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 #dm-scan-pane .scan-body .row { display: none; }   /* in the add sheet "Zrób zdjęcie kodu" sits in the bottom bar, where "Dodaj" usually is */
 #dm-photo[hidden] { display: none; }
 /* The add sheet's modes: delicate one-line tabs at the top (small icon + label) */
-.stabs.dm-mode { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid var(--hair); }
-.stabs.dm-mode.no-copy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stabs.dm-mode { flex: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid var(--hair); }
+.stabs.dm-mode.no-copy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dm-file { display: grid; gap: 8px; }
+.dm-file p { margin: 0; }
+.dm-file .btn { min-height: 44px; }
 .stabs.dm-mode button { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 0 7px; margin-bottom: -1px; border-bottom-width: 2px; font-size: 13px; font-weight: 600; }
 .stabs.dm-mode button svg { width: 16px; height: 16px; flex: none; }
 .stabs.dm-mode button[aria-selected="true"] { color: var(--accent); font-weight: 700; }

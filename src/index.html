@@ -424,6 +424,7 @@
       <button type="button" role="tab" data-action="dm-mode" data-mode="multi" id="dmm-multi" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Dodaj</span></button>
       <button type="button" role="tab" data-action="dm-mode" data-mode="scan" id="dmm-scan" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg><span>Skanuj</span></button>
       <button type="button" role="tab" data-action="dm-mode" data-mode="copy" id="dmm-copy" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg><span>Skopiuj</span></button>
+      <button type="button" role="tab" data-action="dm-mode" data-mode="file" id="dmm-file" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4M12 11v6M9 14l3-3 3 3"/></svg><span>Z pliku</span></button>
     </div>
     <div class="dm-body">
     <button type="button" class="dm-when" id="dm-when" data-action="multi-when" aria-haspopup="dialog"><span class="dw-l">Dodaj do</span><b id="dm-when-txt"></b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
@@ -433,6 +434,12 @@
       <div class="in-meal dcp-list" id="dm-cp-list"></div>
     </div>
     <div id="dm-scan-pane" hidden></div>
+    <div id="dm-file-pane" class="dm-file" hidden>
+      <p class="small muted">Plik z posiłkiem udostępnionym z CalTracka (<b>Udostępnij jako plik</b>). Przed dodaniem zobaczysz, co jest w środku.</p>
+      <input type="file" id="dm-file" accept=".json,application/json,text/plain" class="sr-only" tabindex="-1">
+      <label class="btn primary" for="dm-file">Wybierz plik</label>
+      <div class="msg" id="dm-file-msg" aria-live="polite"></div>
+    </div>
     <div id="dm-search-pane" hidden>
       <label class="sr-only" for="dm-search">Szukaj produktu lub przepisu</label>
       <input type="search" id="dm-search" autocomplete="off" spellcheck="false" placeholder="Szukaj: nazwa, marka, kod, przepis" enterkeyhint="search">
@@ -474,11 +481,10 @@
     </div>
     <div class="muted small" id="qr-sum"></div>
     <div class="qr-box" id="qr-box"></div>
-    <div class="qr-help" id="qr-help">Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>; zwykły aparat w telefonie też otworzy link.</div>
-    <div class="qr-actions">
-      <button type="button" class="btn" data-action="qr-share-data">Udostępnij dane</button>
-      <button type="button" class="btn primary" data-action="qr-share-link">Udostępnij link</button>
-    </div>
+    <div class="qr-help" id="qr-help"></div>
+    <div class="qr-or" aria-hidden="true">albo</div>
+    <button type="button" class="btn primary" data-action="qr-share-file">Udostępnij jako plik</button>
+    <div class="qr-help">Druga osoba doda go w CalTracku: <b>Dodaj → Z pliku</b>.</div>
   </div>
 </dialog>
 

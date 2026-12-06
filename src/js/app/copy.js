@@ -74,20 +74,20 @@ async function decodeShare(str) {
   if (!items.length) throw new Error('empty');
   return { meal: MEALS.includes(o.m) ? o.m : null, items };
 }
-// Sharing a meal: a full-screen QR code of the meal's link (shown to someone next to you, read by "Skanuj kod" or a phone
-// camera), plus "Udostępnij dane" (the items as plain text) and "Udostępnij link" (system share sheet, else clipboard).
+// Sharing a meal: a full-screen screen with the meal's QR code (shown to someone next to you, read by "Skanuj kod") or,
+// below it, "Udostępnij jako plik" (a .json file through the system share sheet, else downloaded), added with "Dodaj → Z pliku".
 async function shareMeal(meal) {
   const items = mealItems(ui.date, meal); if (!items.length) return;
   const code = await encodeShare({ v: 1, m: meal, i: items.map(e => [e.name, e.brand || '', e.grams, e.per100.kcal, e.per100.p, e.per100.f, e.per100.c, e.code || '', e.portion ? [e.portion.n, e.portion.one, e.portion.few, e.portion.many, e.portion.g] : 0]) });
   const url = location.origin + location.pathname + '#share=' + code, tot = sumEntries(items);
   const summary = items.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot.kcal) + ' kcal');
-  const text = MEAL_LABELS[meal] + ': ' + items.map(e => e.name).slice(0, 4).join(', ') + (items.length > 4 ? '…' : '') + ' (' + summary.replace(' · ', ', ') + ')';
   const data = MEAL_LABELS[meal] + ' (' + longDate(ui.date) + ')\n' + items.map(e => { const n = entryNutrition(e); return '• ' + e.name + (e.brand ? ' (' + e.brand + ')' : '') + ': ' + (e.portion ? portionText(e.portion) + ' = ' : '') + fmt(e.grams) + ' g, ' + fmt(n.kcal) + ' kcal, B ' + fmt(n.p, 1) + ' T ' + fmt(n.f, 1) + ' W ' + fmt(n.c, 1); }).join('\n') +
     '\nRazem: ' + fmt(tot.kcal) + ' kcal, B ' + fmt(tot.p) + ' g, T ' + fmt(tot.f) + ' g, W ' + fmt(tot.c) + ' g';
-  showQR({ eyebrow: 'Udostępnij posiłek', heading: MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase(), summary, what: 'posiłku', too: 'Ten posiłek ma za dużo pozycji na kod QR. Udostępnij link.',
-    help: 'Pokaż ten ekran drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>; zwykły aparat w telefonie też otworzy link.', title: 'CalTrack · ' + MEAL_LABELS[meal], text, url, data });
+  showQR({ eyebrow: 'Udostępnij posiłek', heading: MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase(), summary, file: 'posilek-' + fold(MEAL_LABELS[meal]) + '-' + ui.date,
+    too: 'Ten posiłek ma za dużo pozycji na kod QR. Udostępnij go jako plik.', help: 'Pokaż ten kod drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>.', url, data });
 }
-// The full-screen QR dialog (meal, plan, workout): o = { eyebrow, heading, summary, help (HTML), too, what, title, text, url, data }
+// The full-screen share screen (meal, plan, workout): o = { eyebrow, heading, summary, help (HTML), too, file (name without
+// "caltrack-" and ".json"), url (the link the QR code carries), data (the list in words) }.
 function showQR(o) {
   ui.qrShare = o;
   $('qr-eyebrow').textContent = o.eyebrow;
@@ -96,15 +96,37 @@ function showQR(o) {
   $('qr-help').innerHTML = o.help;
   const qr = qrEncode(o.url, 'L');
   $('qr-box').innerHTML = qr ? qrSVG(qr) : '<div class="msg err">' + esc(o.too) + '</div>';
+  $('qr-help').hidden = !qr;
   openDialog($('dlg-qr'));
 }
-async function shareOut(kind) {   // kind: 'link' | 'data'
+const shareFileName = o => 'caltrack-' + fold(o.file || o.heading).replace(/[\s%]+/g, '-') + '.json';
+// The shared file: the same link the QR code carries (what "Z pliku" reads) plus the list in plain words for a person opening it.
+function shareFileText(o) {
+  return JSON.stringify({ caltrack: 'share', v: 1, name: o.heading, link: o.url, list: o.data.split('\n') }, null, 1);
+}
+// "Udostępnij jako plik": the system share sheet with the .json file; where files cannot be shared (no share sheet, or it does not
+// take this file) the file is downloaded instead.
+async function shareFile() {
   const s = ui.qrShare; if (!s) return;
-  const payload = kind === 'link' ? { title: s.title, text: s.text, url: s.url } : { title: s.title, text: s.data };
-  if (navigator.share) { try { await navigator.share(payload); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  const v = kind === 'link' ? s.url : s.data;
-  try { await navigator.clipboard.writeText(v); flash(kind === 'link' ? 'Skopiowano link do ' + s.what + '.' : 'Skopiowano listę.'); }
-  catch (e) { window.prompt(kind === 'link' ? 'Skopiuj link do ' + s.what + ':' : 'Skopiuj listę:', v); }
+  const name = shareFileName(s), text = shareFileText(s);
+  if (navigator.share && navigator.canShare) {
+    for (const type of ['application/json', 'text/plain']) {   // some share sheets refuse application/json but take the same file as text
+      let f; try { f = new File([text], name, { type }); } catch (e) { break; }
+      if (!navigator.canShare({ files: [f] })) continue;
+      try { await navigator.share({ files: [f] }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; break; }
+    }
+  }
+  if (download(name, text, 'application/json')) flash('Pobrano plik ' + name + '.');
+  else flash('Nie udało się zapisać pliku. Udostępnij kod QR.');
+}
+// "Dodaj → Z pliku": a meal file from "Udostępnij jako plik" (or any text holding a shared link). Returns { kind, code } or an error message.
+function readShareFile(text) {
+  let o = null; try { o = JSON.parse(text); } catch (e) { }
+  const m = /[#&](share|plan|join)=([A-Za-z0-9_-]+)/.exec(o && typeof o.link === 'string' ? o.link : String(text));
+  if (m) return { kind: m[1], code: m[2] };
+  if (o && typeof o === 'object' && (Array.isArray(o.entries) || o.settings)) return { err: 'To kopia wszystkich danych. Zaimportujesz ją w Ustawienia → Dane → Import.' };
+  return { err: 'To nie jest plik udostępniony z CalTracka.' };
 }
 async function openShareCode(code, to) {
   try { const d = await decodeShare(code); ui.view = 'diary'; ui.daySum = false; render(); openCopy('import', d.meal, d.items, to); }

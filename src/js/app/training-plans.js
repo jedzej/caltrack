@@ -86,9 +86,8 @@ function fitRow(exId, sets, rmin, rmax, kg, rest, optional, target) {
 async function sharePlan(id) {
   const p = livePlans().find(x => x.id === id); if (!p) return;
   const code = await encodeShare({ v: 1, t: 'plan', n: p.name, i: p.items.map(i => fitRow(i.ex, i.sets, i.rmin, i.rmax, i.kg, i.rest, i.optional)) });
-  showQR({ eyebrow: 'Udostępnij plan', heading: p.name || 'Plan', summary: p.items.length + ' ćw. · ' + groupsText(p.items.map(i => i.ex)), what: 'planu',
-    too: 'Ten plan ma za dużo ćwiczeń na kod QR. Udostępnij link.', help: 'Pokaż ten ekran drugiej osobie. W CalTracku: <b>Ćwicz → Plany → Skanuj plan</b>; zwykły aparat w telefonie też otworzy link.',
-    title: 'Plan treningowy · ' + p.name, text: p.name + ': ' + p.items.map(i => exById(i.ex).name).slice(0, 4).join(', ') + (p.items.length > 4 ? '…' : ''), url: appUrl('#plan=' + code),
+  showQR({ eyebrow: 'Udostępnij plan', heading: p.name || 'Plan', summary: p.items.length + ' ćw. · ' + groupsText(p.items.map(i => i.ex)), file: 'plan-' + (p.name || 'plan'),
+    too: 'Ten plan ma za dużo ćwiczeń na kod QR. Udostępnij go jako plik.', help: 'Pokaż ten kod drugiej osobie. W CalTracku: <b>Ćwicz → Plany → Skanuj plan</b>.', url: appUrl('#plan=' + code),
     data: (p.name || 'Plan') + '\n' + p.items.map(i => '• ' + planItemText(i)).join('\n') });
 }
 // Sharing the workout in progress: whoever scans it ("Skanuj, żeby dołączyć") starts the same exercises with the same number of working sets.
@@ -97,10 +96,8 @@ async function shareWorkout() {
   if (!w.items.length) { flash('Najpierw dodaj ćwiczenia.'); return; }
   const work = it => it.sets.filter(s => s.type !== 'w').length || 1;
   const code = await encodeShare({ v: 1, t: 'wk', n: w.name, i: w.items.map(it => fitRow(it.ex, work(it), it.target ? it.target.rmin : null, it.target ? it.target.rmax : null, null, it.rest, it.optional, !!it.target)) });
-  const names = w.items.map(it => exById(it.ex).name);
-  showQR({ eyebrow: 'Udostępnij trening', heading: w.name || 'Trening', summary: w.items.length + ' ćw. · ' + groupsText(w.items.map(it => it.ex)), what: 'treningu',
-    too: 'Ten trening ma za dużo ćwiczeń na kod QR. Udostępnij link.', help: 'Pokaż ten ekran osobie, z którą ćwiczysz. W CalTracku: <b>Ćwicz → Trening → Skanuj, żeby dołączyć</b>; zwykły aparat w telefonie też otworzy link.',
-    title: 'Trening · ' + w.name, text: w.name + ': ' + names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : ''), url: appUrl('#join=' + code),
+  showQR({ eyebrow: 'Udostępnij trening', heading: w.name || 'Trening', summary: w.items.length + ' ćw. · ' + groupsText(w.items.map(it => it.ex)), file: 'trening-' + (w.name || 'trening'),
+    too: 'Ten trening ma za dużo ćwiczeń na kod QR. Udostępnij go jako plik.', help: 'Pokaż ten kod osobie, z którą ćwiczysz. W CalTracku: <b>Ćwicz → Trening → Skanuj, żeby dołączyć</b>.', url: appUrl('#join=' + code),
     data: (w.name || 'Trening') + '\n' + w.items.map(it => '• ' + exById(it.ex).name + (exById(it.ex).type === 'c' ? '' : ': ' + plSerie(work(it)) + (it.target && repsText(it.target.rmin, it.target.rmax) ? ' × ' + repsText(it.target.rmin, it.target.rmax) : ''))).join('\n') });
 }
 // kind: 'plan' | 'wk' -> { name, items: [{ ex, def, sets, rmin, rmax, kg, rest, optional, target }] }
