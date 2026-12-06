@@ -85,26 +85,56 @@ function fitRow(exId, sets, rmin, rmax, kg, rest, optional, target) {
 }
 async function sharePlan(id) {
   const p = livePlans().find(x => x.id === id); if (!p) return;
-  const code = await encodeShare({ v: 1, t: 'plan', n: p.name, i: p.items.map(i => fitRow(i.ex, i.sets, i.rmin, i.rmax, i.kg, i.rest, i.optional)) });
-  showQR({ eyebrow: 'Udostępnij plan', heading: p.name || 'Plan', summary: p.items.length + ' ćw. · ' + groupsText(p.items.map(i => i.ex)), file: 'plan-' + (p.name || 'plan'),
-    too: 'Ten plan ma za dużo ćwiczeń na kod QR. Udostępnij go jako plik.', help: 'Pokaż ten kod drugiej osobie. W CalTracku: <b>Ćwicz → Plany → Skanuj plan</b>.', url: appUrl('#plan=' + code),
-    data: (p.name || 'Plan') + '\n' + p.items.map(i => '• ' + planItemText(i)).join('\n') });
+  const rows = p.items.map(i => fitRow(i.ex, i.sets, i.rmin, i.rmax, i.kg, i.rest, i.optional));
+  const code = await encodeShare({ v: 1, t: 'plan', n: p.name, i: rows });
+  const summary = p.items.length + ' ćw. · ' + groupsText(p.items.map(i => i.ex));
+  showQR({ eyebrow: 'Udostępnij plan', heading: p.name || 'Plan', summary, file: 'plan-' + (p.name || 'plan'),
+    too: 'Ten plan ma za dużo ćwiczeń na kod QR. Udostępnij go jako PDF.', help: 'Pokaż ten kod drugiej osobie. W CalTracku: <b>Ćwicz → Plany → Importuj plan</b>.', url: appUrl('#plan=' + code),
+    fileHelp: 'Druga osoba doda go w CalTracku: <b>Ćwicz → Plany → Importuj plan → Z pliku PDF</b>.',
+    json: { caltrack: 'plan', v: 1, name: p.name || 'Plan', items: fitFileItems(rows) },
+    card: { eyebrow: 'Plan treningowy', title: p.name || 'Plan', summary, rows: p.items.map(i => fitCardRow(i.ex, i.sets, i.rmin, i.rmax, i.kg, i.optional)),
+      foot: 'Dodaj w CalTracku: Ćwicz → Plany → Importuj plan → Z pliku PDF' } });
+}
+// A plan / workout row as shown on the shared PDF's card
+function fitCardRow(exId, sets, rmin, rmax, kg, optional) {
+  const x = exById(exId), reps = repsText(rmin, rmax);
+  return { l: x.name, sub: (GROUP_L[x.group] || '') + (optional ? ' · opcjonalne' : ''), r: x.type === 'c' ? '' : plSerie(sets) + (reps ? ' × ' + reps : ''), r2: kg != null ? fmtW(kg) + ' kg' : '' };
+}
+// The shared file's exercises in words (link rows, see fitRow) and back
+function fitFileItems(rows) {
+  return rows.map(r => ({ exercise: r[7] ? r[7][0] : exById(r[0]).name, id: r[0], sets: r[1], repsMin: r[2], repsMax: r[3], kg: r[4], restSec: r[5], optional: !!r[6],
+    ...(r[7] ? { custom: { name: r[7][0], group: r[7][1], equip: r[7][2], type: r[7][3], unit: r[7][4] } } : {}), ...(r[8] != null ? { target: !!r[8] } : {}) }));
+}
+function fitFileRows(items) {
+  return items.filter(r => r && typeof r === 'object' && typeof r.id === 'string').map(r => {
+    const c = r.custom && typeof r.custom === 'object' ? [r.custom.name, r.custom.group, r.custom.equip, r.custom.type, r.custom.unit] : null;
+    return [r.id, r.sets, r.repsMin, r.repsMax, r.kg, r.restSec, r.optional ? 1 : 0, c, ...(r.target != null ? [r.target ? 1 : 0] : [])];
+  });
 }
 // Sharing the workout in progress: whoever scans it ("Skanuj, żeby dołączyć") starts the same exercises with the same number of working sets.
 async function shareWorkout() {
   const w = curWorkout(); if (!w || w.endedAt) return;
   if (!w.items.length) { flash('Najpierw dodaj ćwiczenia.'); return; }
   const work = it => it.sets.filter(s => s.type !== 'w').length || 1;
-  const code = await encodeShare({ v: 1, t: 'wk', n: w.name, i: w.items.map(it => fitRow(it.ex, work(it), it.target ? it.target.rmin : null, it.target ? it.target.rmax : null, null, it.rest, it.optional, !!it.target)) });
-  showQR({ eyebrow: 'Udostępnij trening', heading: w.name || 'Trening', summary: w.items.length + ' ćw. · ' + groupsText(w.items.map(it => it.ex)), file: 'trening-' + (w.name || 'trening'),
-    too: 'Ten trening ma za dużo ćwiczeń na kod QR. Udostępnij go jako plik.', help: 'Pokaż ten kod osobie, z którą ćwiczysz. W CalTracku: <b>Ćwicz → Trening → Skanuj, żeby dołączyć</b>.', url: appUrl('#join=' + code),
-    data: (w.name || 'Trening') + '\n' + w.items.map(it => '• ' + exById(it.ex).name + (exById(it.ex).type === 'c' ? '' : ': ' + plSerie(work(it)) + (it.target && repsText(it.target.rmin, it.target.rmax) ? ' × ' + repsText(it.target.rmin, it.target.rmax) : ''))).join('\n') });
+  const rows = w.items.map(it => fitRow(it.ex, work(it), it.target ? it.target.rmin : null, it.target ? it.target.rmax : null, null, it.rest, it.optional, !!it.target));
+  const code = await encodeShare({ v: 1, t: 'wk', n: w.name, i: rows });
+  const summary = w.items.length + ' ćw. · ' + groupsText(w.items.map(it => it.ex));
+  showQR({ eyebrow: 'Udostępnij trening', heading: w.name || 'Trening', summary, file: 'trening-' + (w.name || 'trening'),
+    too: 'Ten trening ma za dużo ćwiczeń na kod QR. Udostępnij go jako PDF.', help: 'Pokaż ten kod osobie, z którą ćwiczysz. W CalTracku: <b>Ćwicz → Trening → Skanuj, żeby dołączyć</b>.', url: appUrl('#join=' + code),
+    fileHelp: 'Druga osoba doda go w CalTracku: <b>Ćwicz → Trening → Skanuj, żeby dołączyć → Z pliku PDF</b>.',
+    json: { caltrack: 'trening', v: 1, name: w.name || 'Trening', date: w.date || todayKey(), items: fitFileItems(rows) },
+    card: { eyebrow: 'Trening' + (w.date ? ' · ' + longDate(w.date) : ''), title: w.name || 'Trening', summary,
+      rows: w.items.map(it => fitCardRow(it.ex, work(it), it.target ? it.target.rmin : null, it.target ? it.target.rmax : null, null, it.optional)),
+      foot: 'Dołącz w CalTracku: Ćwicz → Trening → Skanuj, żeby dołączyć → Z pliku PDF' } });
 }
 // kind: 'plan' | 'wk' -> { name, items: [{ ex, def, sets, rmin, rmax, kg, rest, optional, target }] }
 async function decodeFitCode(code, kind) {
   const bytes = unb64u(code.slice(1));
   const text = code[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes);
-  const o = JSON.parse(text);
+  return fitFromRows(JSON.parse(text), kind);
+}
+// o = { v: 1, t: kind, n: name, i: rows } (a link, or a file's rows, see fitFileRows) -> { name, items }
+function fitFromRows(o, kind) {
   if (!o || o.v !== 1 || o.t !== kind || !Array.isArray(o.i)) throw new Error('format');
   const items = o.i.slice(0, 60).filter(r => Array.isArray(r) && typeof r[0] === 'string').map(r => {
     const def = Array.isArray(r[7]) ? normExercise({ id: r[0], name: String(r[7][0] || '').slice(0, 100), group: r[7][1], equip: r[7][2], type: r[7][3], unit: r[7][4] }) : null;
@@ -121,12 +151,12 @@ function linkExercise(it, now) {
   const id = 'x:' + uuid(); state.exercises.push(normExercise({ ...it.def, id, createdAt: now, updatedAt: now }));
   return id;
 }
-// A shared link / QR code: meal, plan or workout. direct: a workout scanned with "Skanuj, żeby dołączyć" starts at once;
+// A shared link / QR code: meal, plan or workout (code: the link's code, or for a workout already decoded, from a file). direct: a workout scanned with "Skanuj, żeby dołączyć" starts at once;
 // opened as a link it shows the exercises first.
 async function openLinkCode(kind, code, direct, to) {   // to: where a shared meal goes ({ date, meal }), see openCopy
   if (kind === 'share') { openShareCode(code, to); return; }
   if (kind === 'plan') { openPlanCode(code); return; }
-  let d; try { d = await decodeFitCode(code, 'wk'); } catch (e) { flash('Nieprawidłowy lub uszkodzony link do treningu.'); return; }
+  let d; try { d = typeof code === 'object' ? code : await decodeFitCode(code, 'wk'); } catch (e) { flash('Nieprawidłowy lub uszkodzony link do treningu.'); return; }
   if (direct) { joinWorkout(d); return; }
   ui.joinPending = d; ui.mode = 'fit'; ui.view = 'workout'; ui.wkId = null; render();
   openPlanView({ eyebrow: 'Udostępniony trening · ' + d.items.length + ' ćw.', title: d.name, items: d.items,
@@ -145,13 +175,13 @@ function scannedFit(code) {
 }
 function openFitScan(what) {
   $('fs-eyebrow').textContent = what === 'plan' ? 'Udostępniony plan' : 'Wspólny trening';
-  $('fs-title').textContent = what === 'plan' ? 'Skanuj plan' : 'Skanuj, żeby dołączyć';
+  $('fs-title').textContent = what === 'plan' ? 'Importuj plan' : 'Skanuj, żeby dołączyć';
   openDialog($('dlg-fscan'));
   Scanner.open('fit');
 }
-async function openPlanCode(code) {
+async function openPlanCode(code, decoded) {
   try {
-    const d = await decodeFitCode(code, 'plan');
+    const d = decoded || await decodeFitCode(code, 'plan');
     ui.planImport = d;
     ui.mode = 'fit'; ui.view = 'plans'; render();
     renderPlanImport(); openDialog($('dlg-planimp'));

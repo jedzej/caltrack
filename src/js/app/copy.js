@@ -1,8 +1,9 @@
 /* ---------- Copy between days / share a meal ---------- */
 const mealItems = (date, meal) => liveEntries(state, date).filter(e => e.meal === meal).sort((a, b) => a.createdAt - b.createdAt);
 // to: where to add ({ date, meal }), e.g. the add sheet the code was scanned in; else today and the shared meal (or the current one).
-function openCopy(mode, meal, items, to) {
-  ui.copy = { mode, items: items.map(e => ({ ...e })), sharedMeal: meal, date: (to && to.date) || todayKey(), meal: (to && to.meal) || meal || nowMeal() };   // an editable copy: grams changed
+// fromDate: the day a shared meal was eaten on (a file from "Udostępnij jako plik" says it).
+function openCopy(mode, meal, items, to, fromDate) {
+  ui.copy = { mode, items: items.map(e => ({ ...e })), sharedMeal: meal, sharedDate: fromDate || null, date: (to && to.date) || todayKey(), meal: (to && to.meal) || meal || nowMeal() };   // an editable copy: grams changed
   ui.copy.off = new Set();   // unticked items (left out)
   $('dcp-msg').textContent = '';
   renderCopy();
@@ -15,7 +16,7 @@ function copySource() {
 function renderCopy() {
   const c = ui.copy, items = copySource();
   $('dcp-title').textContent = c.label ? c.label : 'Udostępniony posiłek';
-  $('dcp-eyebrow').textContent = c.label ? 'Przepis' : (c.sharedMeal && MEAL_LABELS[c.sharedMeal] ? 'Udostępniono: ' + MEAL_LABELS[c.sharedMeal] : 'Dodaj do dziennika');
+  $('dcp-eyebrow').textContent = c.label ? 'Przepis' : (c.sharedMeal && MEAL_LABELS[c.sharedMeal] ? 'Udostępniono: ' + MEAL_LABELS[c.sharedMeal] + (c.sharedDate ? ', ' + dmy(c.sharedDate) : '') : 'Dodaj do dziennika');
   $('dcp-sub').textContent = 'Dokąd dodać';
   $('dcp-days').innerHTML = dayPickHTML(c.date, 'copy-day', 'copy');
   $('dcp-meals').innerHTML = mealPickHTML(c.meal, 'copy-meal', c.date);
@@ -67,66 +68,54 @@ async function decodeShare(str) {
   const text = str[0] === 'z' ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(bytes);
   const o = JSON.parse(text);
   if (!o || o.v !== 1 || !Array.isArray(o.i)) throw new Error('format');
-  const items = o.i.slice(0, 100).filter(r => Array.isArray(r) && typeof r[0] === 'string' && num(r[2], 0) > 0 && num(r[2], 0) <= 10000).map(r => ({
-    name: r[0].slice(0, 200), brand: String(r[1] || '').slice(0, 120), grams: num(r[2], 0), code: typeof r[7] === 'string' && r[7] ? r[7].slice(0, 40) : null, customId: null,
-    per100: { kcal: Math.max(0, num(r[3], 0)), p: Math.max(0, num(r[4], 0)), f: Math.max(0, num(r[5], 0)), c: Math.max(0, num(r[6], 0)) },
-    ...(Array.isArray(r[8]) && normPortion({ n: r[8][0], one: r[8][1], few: r[8][2], many: r[8][3], g: r[8][4] }) ? { portion: normPortion({ n: r[8][0], one: r[8][1], few: r[8][2], many: r[8][3], g: r[8][4] }) } : {}) }));
+  const items = o.i.filter(r => Array.isArray(r)).map(r => ({ name: r[0], brand: r[1], grams: r[2], kcal: r[3], p: r[4], f: r[5], c: r[6], code: r[7],
+    portion: Array.isArray(r[8]) ? { n: r[8][0], one: r[8][1], few: r[8][2], many: r[8][3], g: r[8][4] } : null })).map(shareItem).filter(Boolean).slice(0, 100);
   if (!items.length) throw new Error('empty');
   return { meal: MEALS.includes(o.m) ? o.m : null, items };
 }
+// One shared item ({ name, brand, grams, kcal, p, f, c (per 100 g), code, portion }) -> a diary item, or null when it is not one.
+function shareItem(r) {
+  const grams = num(r && r.grams, 0);
+  if (!r || typeof r.name !== 'string' || !r.name.trim() || !(grams > 0 && grams <= 10000)) return null;
+  const portion = normPortion(r.portion);
+  return { name: r.name.slice(0, 200), brand: String(r.brand || '').slice(0, 120), grams, code: typeof r.code === 'string' && r.code ? r.code.slice(0, 40) : null, customId: null,
+    per100: { kcal: Math.max(0, num(r.kcal, 0)), p: Math.max(0, num(r.p, 0)), f: Math.max(0, num(r.f, 0)), c: Math.max(0, num(r.c, 0)) }, ...(portion ? { portion } : {}) };
+}
 // Sharing a meal: a full-screen screen with the meal's QR code (shown to someone next to you, read by "Skanuj kod") or,
-// below it, "Udostępnij jako plik" (a .json file through the system share sheet, else downloaded), added with "Dodaj → Z pliku".
+// below it, "Udostępnij jako PDF" (a card for people with the items inside for the app, see share-file.js), added with "Dodaj → Z pliku".
 async function shareMeal(meal) {
   const items = mealItems(ui.date, meal); if (!items.length) return;
   const code = await encodeShare({ v: 1, m: meal, i: items.map(e => [e.name, e.brand || '', e.grams, e.per100.kcal, e.per100.p, e.per100.f, e.per100.c, e.code || '', e.portion ? [e.portion.n, e.portion.one, e.portion.few, e.portion.many, e.portion.g] : 0]) });
   const url = location.origin + location.pathname + '#share=' + code, tot = sumEntries(items);
   const summary = items.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot.kcal) + ' kcal');
-  const data = MEAL_LABELS[meal] + ' (' + longDate(ui.date) + ')\n' + items.map(e => { const n = entryNutrition(e); return '• ' + e.name + (e.brand ? ' (' + e.brand + ')' : '') + ': ' + (e.portion ? portionText(e.portion) + ' = ' : '') + fmt(e.grams) + ' g, ' + fmt(n.kcal) + ' kcal, B ' + fmt(n.p, 1) + ' T ' + fmt(n.f, 1) + ' W ' + fmt(n.c, 1); }).join('\n') +
-    '\nRazem: ' + fmt(tot.kcal) + ' kcal, B ' + fmt(tot.p) + ' g, T ' + fmt(tot.f) + ' g, W ' + fmt(tot.c) + ' g';
-  showQR({ eyebrow: 'Udostępnij posiłek', heading: MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase(), summary, file: 'posilek-' + fold(MEAL_LABELS[meal]) + '-' + ui.date,
-    too: 'Ten posiłek ma za dużo pozycji na kod QR. Udostępnij go jako plik.', help: 'Pokaż ten kod drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>.', url, data });
+  // the file: the day and meal it comes from and the items, each with its grams and nutrition per 100 g (no link)
+  const json = { caltrack: 'posilek', v: 1, date: ui.date, meal, mealName: MEAL_LABELS[meal], items: items.map(e => ({ name: e.name, ...(e.brand ? { brand: e.brand } : {}), grams: e.grams,
+    ...(e.portion ? { portion: { n: e.portion.n, one: e.portion.one, few: e.portion.few, many: e.portion.many, g: e.portion.g } } : {}),
+    per100g: { kcal: e.per100.kcal, protein: e.per100.p, fat: e.per100.f, carbs: e.per100.c }, ...(e.code ? { code: e.code } : {}) })) };
+  const hide = blind(), mac = t => 'B ' + fmt(t.p) + ' g · T ' + fmt(t.f) + ' g · W ' + fmt(t.c) + ' g';
+  const card = { eyebrow: 'Posiłek · ' + longDate(ui.date), title: MEAL_LABELS[meal], summary,
+    rows: items.map(e => ({ l: e.name, sub: e.brand || '', r: e.portion ? portionText(e.portion) + ' · ' + fmt(e.grams) + ' g' : fmt(e.grams) + ' g', r2: hide ? '' : fmt(entryNutrition(e).kcal) + ' kcal' })),
+    total: hide ? null : { l: 'Razem', r: fmt(tot.kcal) + ' kcal', sub: mac(tot) }, foot: 'Dodaj w CalTracku: Dodaj → Z pliku' };
+  showQR({ eyebrow: 'Udostępnij posiłek', heading: MEAL_LABELS[meal] + ' · ' + dayTitle(ui.date).toLowerCase(), summary, file: 'posilek-' + fold(MEAL_LABELS[meal]) + '-' + ui.date, json, card,
+    too: 'Ten posiłek ma za dużo pozycji na kod QR. Udostępnij go jako PDF.', help: 'Pokaż ten kod drugiej osobie. W CalTracku: <b>Dodaj → Skanuj kod</b>.', url,
+    fileHelp: 'Druga osoba doda go w CalTracku: <b>Dodaj → Z pliku</b>.' });
 }
-// The full-screen share screen (meal, plan, workout): o = { eyebrow, heading, summary, help (HTML), too, file (name without
-// "caltrack-" and ".json"), url (the link the QR code carries), data (the list in words) }.
+// The full-screen share screen (meal, plan, workout): o = { eyebrow, heading, summary, help (HTML), too, url (the link the QR code
+// carries), and for the PDF: file (name without "caltrack-" and ".pdf"), fileHelp (HTML), json (the data inside), card (what people see) }.
 function showQR(o) {
   ui.qrShare = o;
   $('qr-eyebrow').textContent = o.eyebrow;
   $('qr-title').textContent = o.heading;
   $('qr-sum').textContent = o.summary;
   $('qr-help').innerHTML = o.help;
+  $('qr-fhelp').innerHTML = o.fileHelp;
   const qr = qrEncode(o.url, 'L');
   $('qr-box').innerHTML = qr ? qrSVG(qr) : '<div class="msg err">' + esc(o.too) + '</div>';
   $('qr-help').hidden = !qr;
+  o.pdf = sharePdf(o).catch(() => null);   // made at once: the share sheet (or the download) must start right in the tap
+  o.pdf.then(b => { o.pdfBlob = b; });
+  $('qr-file-btn').textContent = canShareFiles() ? 'Udostępnij jako PDF' : 'Pobierz PDF';   // no share sheet for files: the button downloads
   openDialog($('dlg-qr'));
-}
-const shareFileName = o => 'caltrack-' + fold(o.file || o.heading).replace(/[\s%]+/g, '-') + '.json';
-// The shared file: the same link the QR code carries (what "Z pliku" reads) plus the list in plain words for a person opening it.
-function shareFileText(o) {
-  return JSON.stringify({ caltrack: 'share', v: 1, name: o.heading, link: o.url, list: o.data.split('\n') }, null, 1);
-}
-// "Udostępnij jako plik": the system share sheet with the .json file; where files cannot be shared (no share sheet, or it does not
-// take this file) the file is downloaded instead.
-async function shareFile() {
-  const s = ui.qrShare; if (!s) return;
-  const name = shareFileName(s), text = shareFileText(s);
-  if (navigator.share && navigator.canShare) {
-    for (const type of ['application/json', 'text/plain']) {   // some share sheets refuse application/json but take the same file as text
-      let f; try { f = new File([text], name, { type }); } catch (e) { break; }
-      if (!navigator.canShare({ files: [f] })) continue;
-      try { await navigator.share({ files: [f] }); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; break; }
-    }
-  }
-  if (download(name, text, 'application/json')) flash('Pobrano plik ' + name + '.');
-  else flash('Nie udało się zapisać pliku. Udostępnij kod QR.');
-}
-// "Dodaj → Z pliku": a meal file from "Udostępnij jako plik" (or any text holding a shared link). Returns { kind, code } or an error message.
-function readShareFile(text) {
-  let o = null; try { o = JSON.parse(text); } catch (e) { }
-  const m = /[#&](share|plan|join)=([A-Za-z0-9_-]+)/.exec(o && typeof o.link === 'string' ? o.link : String(text));
-  if (m) return { kind: m[1], code: m[2] };
-  if (o && typeof o === 'object' && (Array.isArray(o.entries) || o.settings)) return { err: 'To kopia wszystkich danych. Zaimportujesz ją w Ustawienia → Dane → Import.' };
-  return { err: 'To nie jest plik udostępniony z CalTracka.' };
 }
 async function openShareCode(code, to) {
   try { const d = await decodeShare(code); ui.view = 'diary'; ui.daySum = false; render(); openCopy('import', d.meal, d.items, to); }

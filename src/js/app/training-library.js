@@ -216,7 +216,6 @@ function fitAction(a, t) {
     case 'pv-open': closeDialog($('dlg-pview')); ui.wkId = t.dataset.id; ui.wkSummary = null; ui.view = 'workout'; render(); scrollTop(); return true;
     case 'pv-repeat': closeDialog($('dlg-pview')); return fitAction('wk-repeat', t);
     case 'pv-start': closeDialog($('dlg-pview')); startPlan(t.dataset.plan); return true;
-    case 'pv-share': closeDialog($('dlg-pview')); sharePlan(t.dataset.plan); return true;
     case 'pv-join': { const d = ui.joinPending; ui.joinPending = null; closeDialog($('dlg-pview')); if (d) joinWorkout(d); return true; }
     case 'fit-scan': openFitScan(t.dataset.for); return true;
     case 'wk-share': shareWorkout(); return true;

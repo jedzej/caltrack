@@ -184,8 +184,13 @@
 .qr-help { font-size: 13px; color: var(--muted); text-align: center; }
 .qr-help b { color: var(--ink); }
 .da.qr > .btn { flex: none; min-height: 48px; }
+.pv-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }   /* plan / workout preview: one button spans the width, two share it */
+.pv-actions .btn { min-height: 48px; }
 .qr-or { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }   /* "— albo —" between the QR code and the file */
 .qr-or::before, .qr-or::after { content: ""; flex: 1; border-top: 1px solid var(--hair); }
+.fs-file { flex: none; display: grid; gap: 8px; }   /* the training scanner: "albo / Z pliku PDF" under the camera */
+.fs-file .btn { min-height: 48px; }
+.fs-file .msg:empty { display: none; }
 .dm-alts { grid-column: 1 / -1; display: grid; border: 1.5px solid var(--ink); max-height: 220px; overflow-y: auto; background: var(--card); }
 .dm-alts button { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; text-align: left; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--hair); background: none; cursor: pointer; font-size: 13.5px; color: var(--ink); }
 .dm-alts button[aria-selected="true"] { background: var(--accent-soft); font-weight: 600; }
@@ -262,13 +267,12 @@
 .meal.two .mh-ico svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .meal.two .mh-ico:not(.add) svg { fill: currentColor; stroke: none; }
 .meal.two .mh-ico.add svg { stroke-width: 2.6; }
-.ma-list { display: grid; gap: 8px; }   /* a meal's "⋮": the options as big buttons in a modal */
-.ma-list button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 0 16px; border: 1px solid var(--hair); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; font-size: 16.5px; font-weight: 500; text-align: left; cursor: pointer; }
+.ma-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }   /* a meal's "⋮": the options as tiles, two in a row */
+.ma-list button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 10px; border: 1px solid var(--hair); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+.ma-list button:only-child { grid-column: 1 / -1; }
 @media (hover: hover) { .ma-list button:hover { background: var(--soft); } }
-.ma-list button svg { width: 24px; height: 24px; flex: none; stroke: var(--muted); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ma-list button.danger { color: var(--over); border-color: color-mix(in srgb, var(--over) 40%, var(--hair)); }
-.ma-list button.danger svg { stroke: var(--over); }
-.ma-list button[data-armed="1"] { background: var(--over); color: #fff; justify-content: center; font-weight: 700; }
+.ma-list button svg { width: 30px; height: 30px; flex: none; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.de-actions .ma-del { margin-right: auto; }   /* "Usuń posiłek" on the left of the footer, "Anuluj" on the right */
 .meal.two .meal-actions .ma-ico { order: 0; margin: 0 0 0 auto; flex-wrap: nowrap; }   /* icons on the right, the meal's total on the left */
 .dentry2 { display: grid; gap: 1px; width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 6px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .dentry2:hover { background: var(--soft); } }

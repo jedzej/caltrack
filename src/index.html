@@ -125,7 +125,7 @@
     </section>
 
     <section id="view-plans" class="view" aria-labelledby="h-plans" hidden>
-      <div class="plans-head" id="plans-head"><h2 id="h-plans" class="section" style="margin:0">Plany treningowe</h2><div class="lh-btns"><button type="button" class="btn" data-action="fit-scan" data-for="plan">Skanuj plan</button><button type="button" class="btn primary" data-action="plan-new">+ Nowy plan</button></div></div>
+      <div class="plans-head" id="plans-head"><h2 id="h-plans" class="section" style="margin:0">Plany treningowe</h2><div class="lh-btns"><button type="button" class="btn" data-action="fit-scan" data-for="plan">Importuj plan</button><button type="button" class="btn primary" data-action="plan-new">+ Nowy plan</button></div></div>
       <div id="plan-editor" class="plan-ed" hidden></div>
       <div id="plans-content" class="view"></div>
     </section>
@@ -435,8 +435,8 @@
     </div>
     <div id="dm-scan-pane" hidden></div>
     <div id="dm-file-pane" class="dm-file" hidden>
-      <p class="small muted">Plik z posiłkiem udostępnionym z CalTracka (<b>Udostępnij jako plik</b>). Przed dodaniem zobaczysz, co jest w środku.</p>
-      <input type="file" id="dm-file" accept=".json,application/json,text/plain" class="sr-only" tabindex="-1">
+      <p class="small muted">Plik PDF z posiłkiem udostępnionym z CalTracka (<b>Udostępnij jako PDF</b>). Przed dodaniem zobaczysz, co jest w środku.</p>
+      <input type="file" id="dm-file" accept=".pdf,application/pdf" class="sr-only" tabindex="-1">
       <label class="btn primary" for="dm-file">Wybierz plik</label>
       <div class="msg" id="dm-file-msg" aria-live="polite"></div>
     </div>
@@ -483,8 +483,8 @@
     <div class="qr-box" id="qr-box"></div>
     <div class="qr-help" id="qr-help"></div>
     <div class="qr-or" aria-hidden="true">albo</div>
-    <button type="button" class="btn primary" data-action="qr-share-file">Udostępnij jako plik</button>
-    <div class="qr-help">Druga osoba doda go w CalTracku: <b>Dodaj → Z pliku</b>.</div>
+    <button type="button" class="btn primary" data-action="qr-share-file" id="qr-file-btn">Udostępnij jako PDF</button>
+    <div class="qr-help" id="qr-fhelp"></div>
   </div>
 </dialog>
 
@@ -555,7 +555,7 @@
   <div class="dlg de">
     <div class="de-head"><div class="eyebrow" id="ma-eyebrow"></div><h2 id="ma-title">Posiłek</h2></div>
     <div class="ma-list" id="ma-list" role="group" aria-label="Co zrobić z posiłkiem"></div>
-    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button></div>
+    <div class="de-actions" id="ma-actions"><button type="button" class="btn danger sm ma-del" id="ma-delete" data-action="delete-meal" data-arm-label="Na pewno usunąć?" hidden>Usuń posiłek</button><button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button></div>
   </div>
 </dialog>
 
@@ -591,6 +591,12 @@
       <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
     </div>
     <div id="fs-pane"></div>
+    <div class="fs-file">
+      <div class="qr-or" aria-hidden="true">albo</div>
+      <input type="file" id="fs-file" accept=".pdf,application/pdf" class="sr-only" tabindex="-1">
+      <label class="btn" for="fs-file">Z pliku PDF</label>
+      <div class="msg" id="fs-file-msg" aria-live="polite"></div>
+    </div>
   </div>
 </dialog>
 
@@ -602,7 +608,7 @@
     </div>
     <div class="pv-groups" id="pv-groups"></div>
     <div class="pv-list" id="pv-list"></div>
-    <div class="qr-actions" id="pv-actions"></div>
+    <div class="pv-actions" id="pv-actions"></div>
   </div>
 </dialog>
 
@@ -717,6 +723,7 @@
 /*@include js/app/scanner.js*/
 /*@include js/app/multi-add.js*/
 /*@include js/app/copy.js*/
+/*@include js/app/share-file.js*/
 /*@include js/app/sync.js*/
 /*@include js/app/training-workout.js*/
 /*@include js/app/training-plans.js*/

@@ -422,8 +422,8 @@ function renderWorkout() {
   w.items.forEach((it, ix) => { h += itemHTML(w, it, ix); });
   if (!w.items.length) h += '<div class="empty">' + (active ? 'Dodaj pierwsze ćwiczenie.' : 'Ten trening nie ma ćwiczeń.') + '</div>';
   h += '<div class="wk-actions"><button type="button" class="btn big add-big" data-action="wk-add-ex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj ćwiczenie</span></button>';
-  if (active) h += '<div class="row"><button type="button" class="btn primary" data-action="wk-finish"' + (st.sets + st.cardio ? '' : ' data-arm-label="Brak zrobionych serii. Usunąć trening?"') + '>✓ Zakończ trening</button>' +
-    '<button type="button" class="btn danger" data-action="wk-discard" data-arm-label="Usunąć ten trening?">Anuluj trening</button></div>';
+  if (active) h += '<div class="row wk-end"><button type="button" class="btn danger" data-action="wk-discard" data-arm-label="Usunąć ten trening?">Anuluj trening</button>' +   // "Anuluj" left, "Zakończ" right
+    '<button type="button" class="btn primary" data-action="wk-finish"' + (st.sets + st.cardio ? '' : ' data-arm-label="Brak zrobionych serii. Usunąć trening?"') + '>✓ Zakończ trening</button></div>';
   else h += '<div class="row"><button type="button" class="btn" data-action="wk-back">← Wróć</button><button type="button" class="btn" data-action="wk-repeat" data-id="' + w.id + '">Powtórz trening</button>' +
     '<button type="button" class="btn" data-action="wk-to-plan" data-id="' + w.id + '">Zapisz jako plan</button>' +
     '<button type="button" class="btn danger" data-action="wk-delete" data-arm-label="Na pewno usunąć?">Usuń trening</button></div>';
@@ -522,7 +522,7 @@ function startHTML() {
 const exGroups = (ids, defs) => [...new Set(ids.map((id, k) => ((defs && defs[k]) || exById(id)).group))];
 const groupsText = (ids, defs) => exGroups(ids, defs).map(g => GROUP_L[g]).join(', ');
 const groupChips = (ids, defs) => exGroups(ids, defs).map(g => '<span class="pg">' + groupIcon(g) + GROUP_L[g] + '</span>').join('') || '<span class="pg">brak ćwiczeń</span>';
-// Plan / shared workout preview: exercises only (no sets), with Start / Udostępnij (plan) or Dołącz (a workout link).
+// Plan / shared workout preview: exercises only (no sets), with Rozpocznij (plan; sharing is in Plany) or Dołącz (a workout link).
 function openPlanView(o) {   // o = { eyebrow, title, items: [{ ex, def, optional }], actions (HTML) }
   const defs = o.items.map(i => i.def || exById(i.ex));
   $('pv-eyebrow').textContent = o.eyebrow;
@@ -540,6 +540,6 @@ function viewLastWeek(id) {   // a workout from this or last week: its exercises
 function viewPlan(id) {
   const p = livePlans().find(x => x.id === id); if (!p) return;
   openPlanView({ eyebrow: 'Plan treningowy · ' + p.items.length + ' ćw.', title: p.name || 'Plan', items: p.items,
-    actions: '<button type="button" class="btn" data-action="pv-share" data-plan="' + p.id + '">Udostępnij</button><button type="button" class="btn primary" data-action="pv-start" data-plan="' + p.id + '"' + (p.items.length ? '' : ' disabled') + '>Rozpocznij</button>' });
+    actions: '<button type="button" class="btn primary" data-action="pv-start" data-plan="' + p.id + '"' + (p.items.length ? '' : ' disabled') + '>Rozpocznij</button>' });
 }
 

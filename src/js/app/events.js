@@ -475,17 +475,24 @@ $('goals-form').addEventListener('submit', (ev) => {
   $('g-msg').className = 'msg ok'; $('g-msg').textContent = (none ? 'Zapisano: tylko zliczanie' : 'Zapisano cele') + (date === GOAL_START ? ' od początku.' : date === todayKey() && !was ? ' od dziś.' : ' od ' + dmy(date) + '.');
 });
 $('client-id').addEventListener('change', () => { const v = extractClientId($('client-id').value); $('client-id').value = v; state.settings.driveClientId = v; saveState(); Sync.client = null; renderSettings(); });
-$('dm-file').addEventListener('change', (ev) => {   // "Dodaj → Z pliku"
+$('dm-file').addEventListener('change', async (ev) => {   // "Dodaj → Z pliku": a meal PDF from "Udostępnij jako PDF"
   const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
-  const msg = $('dm-file-msg'), fail = text => { msg.className = 'msg err'; msg.textContent = text; };
-  if (f.size > 2e6) { fail('To nie jest plik udostępniony z CalTracka.'); return; }
-  f.text().then(text => {
-    const m = ui.multi, r = readShareFile(text); if (!m) return;
-    if (r.err) { fail(r.err); return; }
-    closeDialog($('dlg-multi')); ui.multi = null;
-    openLinkCode(r.kind, r.code, false, m.target === 'recipe' ? null : { date: m.date, meal: m.meal });   // like a scanned code: a meal goes to the sheet's day and meal
-  }, () => fail('Nie udało się odczytać pliku.'));
+  const msg = $('dm-file-msg'), o = await readSharePdf(f).catch(() => ({ err: 'Nie udało się odczytać pliku.' }));
+  const r = o.err ? o : mealFromFile(o), m = ui.multi; if (!m) return;
+  if (r.err) { msg.className = 'msg err'; msg.textContent = r.err; return; }
+  closeDialog($('dlg-multi')); ui.multi = null;
+  ui.view = 'diary'; ui.daySum = false; render();
+  openCopy('import', r.meal, r.items, m.target === 'recipe' ? null : { date: m.date, meal: m.meal }, r.date);   // like a scanned code: to the sheet's day and meal
 });
+$('fs-file').addEventListener('change', async (ev) => {   // the training scanner's "Z pliku PDF": a plan or workout
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const msg = $('fs-file-msg'), o = await readSharePdf(f).catch(() => ({ err: 'Nie udało się odczytać pliku.' }));
+  const r = o.err ? o : fitFromFile(o);
+  if (r.err) { msg.className = 'msg err'; msg.textContent = r.err; return; }
+  closeDialog($('dlg-fscan'));
+  if (r.kind === 'plan') openPlanCode(null, r.d); else openLinkCode('join', r.d, false);
+});
+$('dlg-fscan').addEventListener('close', () => { $('fs-file-msg').textContent = ''; });
 $('imp-file').addEventListener('change', (ev) => {
   const f = ev.target.files && ev.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = () => { importText(String(r.result)); ev.target.value = ''; }; r.onerror = () => { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Nie udało się odczytać pliku.'; }; r.readAsText(f);

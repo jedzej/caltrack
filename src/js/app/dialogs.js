@@ -158,24 +158,22 @@ const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H
 // Diary layout (per device): '2' = every entry on two lines (name + portion, then kcal · B · T · W); meal icons in the
 // header line, the meal's total next to "+ Dodaj". 'cols' = the original one-line rows under the g/kcal/B/T/W legend.
 const twoLine = () => (prefGet('dlayout') || '2') === '2';
-// The meal's "⋮": a modal with what can be done with the meal: copy from / to another day, save as recipe, share, delete
-// (all but the first need entries).
+// The meal's "⋮": a modal with what can be done with the meal as tiles (copy from / to another day, save as recipe, share;
+// all but the first need entries) and "Usuń posiłek" on the left of the footer, by "Anuluj".
 const mealMenuHTML = m => '<button type="button" class="mh-ico" data-action="meal-menu" data-meal="' + m + '" aria-haspopup="dialog" title="Więcej" aria-label="Więcej: ' + MEAL_LABELS[m] + '">' + ICONS.more + '</button>';
 function openMealActions(m) {
   const n = liveEntries(state, ui.date).filter(e => e.meal === m).length;
-  const it = (action, icon, label, extra) => '<button type="button" class="' + (action === 'delete-meal' ? 'danger' : '') + '" data-action="' + action + '" data-meal="' + m + '"' + (extra || '') + '>' + icon + '<span>' + label + '</span></button>';
+  const it = (action, icon, label) => '<button type="button" data-action="' + action + '" data-meal="' + m + '">' + icon + '<span>' + label + '</span></button>';
   $('ma-eyebrow').textContent = dayTitle(ui.date) + (n ? ' · ' + n + ' ' + plWpis(n) : '');
   $('ma-title').textContent = MEAL_LABELS[m];
   $('ma-list').innerHTML = it('copy-from', ICONS.from, 'Kopiuj z innego dnia') +
-    (n ? it('copy-to', ICONS.to, 'Kopiuj do innego dnia') + it('recipe-save', ICONS.recipe, 'Zapisz jako przepis') + it('share-meal', ICONS.share, 'Udostępnij') + it('delete-meal', ICONS.del, 'Usuń posiłek', ' data-arm-label="Stuknij jeszcze raz, żeby usunąć"') : '');
+    (n ? it('copy-to', ICONS.to, 'Kopiuj do innego dnia') + it('recipe-save', ICONS.recipe, 'Zapisz jako przepis') + it('share-meal', ICONS.share, 'Udostępnij') : '');
+  const del = $('ma-delete'); disarm(del); del.hidden = !n; del.dataset.meal = m;
   openDialog($('dlg-mact'));
 }
-// An option closes the modal before it runs (it may open another dialog); "Usuń posiłek" only on the second, confirming tap.
-$('ma-list').addEventListener('click', ev => {
-  const b = ev.target.closest('button'); if (!b) return;
-  if (b.dataset.action !== 'delete-meal') closeDialog($('dlg-mact'));
-  else if (b.dataset.armed === '1') setTimeout(() => closeDialog($('dlg-mact')), 0);
-});
+// A tile closes the modal before it runs (it may open another dialog); "Usuń posiłek" only on the second, confirming tap.
+$('ma-list').addEventListener('click', ev => { if (ev.target.closest('button')) closeDialog($('dlg-mact')); });
+$('ma-delete').addEventListener('click', ev => { if (ev.currentTarget.dataset.armed === '1') setTimeout(() => closeDialog($('dlg-mact')), 0); });
 // Each value with its unit ("kcal", B, T, W) in small muted type after it; the columns line up with the day bar's legend at the top.
 const mU = u => '<small class="mu">' + u + '</small>';
 const macroLine = (n, kcalHTML) => '<span class="mk">' + kcalHTML + mU('kcal') + '</span><span>' + fmt(n.p) + mU('B') + '</span><span>' + fmt(n.f) + mU('T') + '</span><span>' + fmt(n.c) + mU('W') + '</span>';
