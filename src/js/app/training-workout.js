@@ -8,7 +8,8 @@ const EQUIP_ICON = {
   sztanga: ['0 0 36 24', '<path d="M1 12h34"/><rect x="5" y="5" width="3" height="14" rx=".7"/><rect x="9" y="7.5" width="2.4" height="9" rx=".6"/><rect x="28" y="5" width="3" height="14" rx=".7"/><rect x="24.6" y="7.5" width="2.4" height="9" rx=".6"/>'],
   hantle: '<g transform="rotate(-35 12 12)"><path d="M8 12h8"/><rect x="3" y="8" width="5" height="8" rx="1.2"/><rect x="16" y="8" width="5" height="8" rx="1.2"/></g>',
   kettle: '<path d="M8.6 10 7.9 6.4A2 2 0 0 1 9.9 4h4.2a2 2 0 0 1 2 2.4L15.4 10"/><circle cx="12" cy="15" r="6"/><path d="M9.5 19.5h5"/>',
-  masa: '<circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v6.5M6.5 10.5 12 9l5.5 1.5M12 14l-3.2 6.5M12 14l3.2 6.5"/>'
+  masa: '<circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v6.5M6.5 10.5 12 9l5.5 1.5M12 14l-3.2 6.5M12 14l3.2 6.5"/>',
+  guma: '<path d="M7 5.5h10a4.5 4.5 0 0 1 0 9H7a4.5 4.5 0 0 1 0-9z"/><path d="M7 9.5h10a4.5 4.5 0 0 1 0 9H7a4.5 4.5 0 0 1 0-9z"/>'
 };
 const EX_BUILTIN_MAP = new Map(EX_BUILTIN.map(x => [x.id, x]));
 const SET_TYPE_L = { n: 'Robocza', w: 'Rozgrzewka', d: 'Drop set', f: 'Do upadku' };
@@ -16,6 +17,7 @@ function fitPref(k) {
   const v = prefGet('fit:' + k);
   if (k === 'rest') return v != null && REST_OPTS.includes(+v) ? +v : 90;
   if (k === 'step') return [1, 1.25, 2.5, 5].includes(+v) ? +v : 2.5;
+  if (k === 'bands') { const l = String(v || '').split(',').filter(isBandKey); return v == null ? BANDS.map(b => b[0]) : l; }   // your bands, lightest first
   return ['both', 'vibrate', 'sound', 'none'].includes(v) ? v : 'both';
 }
 const profOf = id => cardioProfile(id, exById(id).unit);
@@ -35,6 +37,7 @@ function setText(s, type, exId) {
   if (type === 'wr') return s.reps == null && s.kg == null ? '' : (s.kg != null ? fmtW(s.kg) : '–') + ' × ' + (s.reps != null ? fmt(s.reps) : '–');
   if (type === 'r') return s.reps == null ? '' : (s.kg > 0 ? '+' + fmtW(s.kg) + ' kg × ' : '') + fmt(s.reps) + ' powt.';
   if (type === 't') return s.sec == null ? '' : fmtSec(s.sec);
+  if (isBand(type)) return s.reps == null ? '' : (BAND_L[s.band] ? BAND_L[s.band] + ' × ' : type === 'ba' ? 'bez gumy × ' : '') + fmt(s.reps) + ' powt.';
   const prof = profOf(exId), a = cAmt(s, prof);
   return [s.sec != null ? durText(s.sec) : '', distText(a, prof), cardioPace(s.sec, a, prof)].filter(Boolean).join(' · ');
 }
@@ -72,13 +75,13 @@ function newItem(exId, target, rest) {
 // Hint shown in an empty set (and used when it is ticked): the set with the same number last time (warm-ups count with
 // warm-ups, working sets with working sets), so a ramp is repeated set by set. Past last time's sets: the last set of the same
 // kind (this workout, else last time). Never done before: the plan's start weight / rep target. The app never raises the weight by itself.
-const pickSet = o => ({ kg: o.kg, reps: o.reps, sec: o.sec, km: o.km, fl: o.fl });
+const pickSet = o => ({ kg: o.kg, reps: o.reps, sec: o.sec, km: o.km, fl: o.fl, band: o.band });
 function setHint(w, it, i) {
   const s = it.sets[i], isW = s.type === 'w', prev = prevSession(w, it.ex);
   if (prev) { const ps = prevSetFor(prev.sets, it.sets, i).set; if (ps) return pickSet(ps); }
   for (let j = i - 1; j >= 0; j--) {
     const o = it.sets[j]; if ((o.type === 'w') !== isW) continue;
-    if (o.done || ['kg', 'reps', 'sec', 'km', 'fl'].some(k => o[k] != null)) { const h = o.done ? null : setHint(w, it, j); return h ? Object.assign(h, ...['kg', 'reps', 'sec', 'km', 'fl'].filter(k => o[k] != null).map(k => ({ [k]: o[k] }))) : pickSet(o); }
+    if (o.done || ['kg', 'reps', 'sec', 'km', 'fl', 'band'].some(k => o[k] != null)) { const h = o.done ? null : setHint(w, it, j); return h ? Object.assign(h, ...['kg', 'reps', 'sec', 'km', 'fl', 'band'].filter(k => o[k] != null).map(k => ({ [k]: o[k] }))) : pickSet(o); }
     return setHint(w, it, j);
   }
   const last = prev && prev.sets.filter(o => (o.type === 'w') === isW).slice(-1)[0];
@@ -120,8 +123,9 @@ function openSetMenu(itemId, si) {
   openDialog($('dlg-stype'));
 }
 function findItem(id) { const w = curWorkout(); const it = w && w.items.find(x => x.id === id); return it ? { w, it } : null; }
-const SET_FIELDS = { wr: ['kg', 'reps'], r: ['kg', 'reps'], t: ['sec'], c: ['sec', 'km', 'fl'] };
-function setComplete(s, type) { return type === 'wr' || type === 'r' ? s.reps > 0 : type === 't' ? s.sec > 0 : s.sec > 0 || s.km > 0 || s.fl > 0; }
+const SET_FIELDS = { wr: ['kg', 'reps'], r: ['kg', 'reps'], ba: ['band', 'reps'], bo: ['band', 'reps'], t: ['sec'], c: ['sec', 'km', 'fl'] };
+const bandDot = (k, faint) => '<i class="bdot' + (faint ? ' faint' : '') + '" style="--bc:' + (BAND_C[k] || 'transparent') + '"></i>';
+function setComplete(s, type) { return type === 'wr' || type === 'r' || isBand(type) ? s.reps > 0 : type === 't' ? s.sec > 0 : s.sec > 0 || s.km > 0 || s.fl > 0; }
 function tickSet(itemId, si) {
   const f = findItem(itemId); if (!f) return;
   const { w, it } = f, s = it.sets[si], ex = exById(it.ex);
@@ -293,7 +297,7 @@ function confirmPicker() {
   closeDialog($('dlg-expick'));
   if (xp.target === 'plan') {
     const d = ui.planDraft; if (!d) return;
-    for (const id of xp.sel) d.items.push({ ex: id, sets: exById(id).type === 'c' ? 1 : 3, reps: exById(id).type === 'wr' ? '8–12' : '', kg: '', rest: null, optional: false });
+    for (const id of xp.sel) d.items.push({ ex: id, sets: exById(id).type === 'c' ? 1 : 3, reps: exById(id).type === 'wr' ? '8–12' : isBand(exById(id).type) ? '10–15' : '', kg: '', rest: null, optional: false });
     renderPlans();
   } else {
     let w = curWorkout();
@@ -342,6 +346,7 @@ function openSetDialog(itemId, si, focus) {
   if (ex.type === 'wr') html = stp('ds-kg', 'Ciężar (kg)', v('kg'), step, '', recentKg()) + stp('ds-reps', 'Powtórzenia', v('reps'), 1, '', [5, 6, 8, 10, 12, 15]);
   else if (ex.type === 'r') html = stp('ds-reps', 'Powtórzenia', v('reps'), 1, '', [5, 8, 10, 12, 15, 20]) + stp('ds-kg', 'Dodatkowe obciążenie (kg)', v('kg') || '', step, '<span>0 = masa ciała</span>');
   else if (ex.type === 't') html = stp('ds-sec', 'Czas (sekundy)', v('sec'), 5, '', [20, 30, 45, 60, 90, 120]);
+  else if (isBand(ex.type)) { ui.setEd.band = s.band || (s.done ? null : h.band) || null; html = '<div class="stp ds-bands"><div class="stp-l"><span>Guma</span><span>' + (ex.type === 'ba' ? 'asysta: lżejsza = postęp' : 'opór: mocniejsza = postęp') + '</span></div><div class="bands" id="ds-bands"></div></div>' + stp('ds-reps', 'Powtórzenia', v('reps'), 1, '', [6, 8, 10, 12, 15, 20]); }
   else {
     const prof = profOf(it.ex), sec = v('sec'), km = v(prof.dist === 'fl' ? 'fl' : 'km'), m = prof.dist === 'm', fl = prof.dist === 'fl';
     html = '<div class="stp"><div class="stp-l"><span>Czas</span><span>minuty : sekundy</span></div>' +
@@ -355,13 +360,14 @@ function openSetDialog(itemId, si, focus) {
       '<div class="ds-pace" id="ds-pace"></div>';
   }
   $('ds-fields').innerHTML = html;
+  if (isBand(ex.type)) renderDsBands(ex.type);
   ui.setEd.prof = ex.type === 'c' ? profOf(it.ex) : null; updateDsPace();
   renderSetType();
   $('ds-msg').textContent = '';
   $('ds-done').textContent = s.done ? 'Zapisz' : '✓ Zrobione';
   $('ds-save').hidden = s.done;
   openDialog($('dlg-set'));
-  const fi = $(focus || (ex.type === 'wr' || ex.type === 'r' ? 'ds-reps' : ex.type === 't' ? 'ds-sec' : 'ds-min'));
+  const fi = $(focus || (ex.type === 'wr' || ex.type === 'r' || isBand(ex.type) ? 'ds-reps' : ex.type === 't' ? 'ds-sec' : 'ds-min'));
   if (fi) { fi.focus(); selectAll(fi); }   // inside the tap, so iOS shows the keyboard
 }
 function dsCardio() {   // the cardio fields of the set dialog -> { sec, km } or { sec, fl }
@@ -374,6 +380,27 @@ function updateDsPace() {
   const c = dsCardio(), t = cardioPace(c.sec, cAmt(c, ui.setEd.prof), ui.setEd.prof);
   el.innerHTML = t ? (ui.setEd.prof.pace === 'kmh' ? 'Średnia prędkość: ' : 'Tempo: ') + '<b>' + t + '</b>' : '<span class="muted">Tempo pojawi się po wpisaniu czasu i ' + (ui.setEd.prof.dist === 'fl' ? 'pięter' : 'dystansu') + '.</span>';
 }
+// The band cell of a set row: only the band colour is chosen (reps stay in their own field).
+function openBandPick(itemId, si) {
+  const f = findItem(itemId); if (!f) return;
+  const s = f.it.sets[si]; if (!s) return;
+  const type = exById(f.it.ex).type, h = s.band ? null : setHint(f.w, f.it, si), cur = s.band || (h && h.band) || (type === 'ba' ? 'none' : null);
+  ui.bandPick = { itemId, si };
+  let n = 0; for (let j = 0; j <= si; j++) if (f.it.sets[j].type !== 'w') n++;
+  $('bp-eyebrow').textContent = 'Guma · ' + (s.type === 'w' ? 'rozgrzewka' : 'seria ' + n);
+  $('bp-title').textContent = exById(f.it.ex).name;
+  const keys = fitPref('bands').filter(k => BAND_L[k]); if (BAND_L[cur] && !keys.includes(cur)) keys.push(cur);
+  $('bp-list').innerHTML = (type === 'ba' ? '<button type="button" data-action="bp-pick" data-b="none" aria-pressed="' + (cur === 'none') + '">' + bandDot('') + 'bez gumy</button>' : '') +
+    keys.map(k => '<button type="button" data-action="bp-pick" data-b="' + k + '" aria-pressed="' + (cur === k) + '">' + bandDot(k) + BAND_L[k] + '</button>').join('');
+  openDialog($('dlg-band'));
+}
+// Band choice in the set dialog: your bands, lightest first (plus the one this set has, if you no longer list it); assisted: "bez gumy" too.
+function renderDsBands(type) {
+  const ed = ui.setEd, keys = fitPref('bands').filter(k => BAND_L[k]);
+  if (BAND_L[ed.band] && !keys.includes(ed.band)) keys.push(ed.band);
+  $('ds-bands').innerHTML = (type === 'ba' ? '<button type="button" data-action="ds-band" data-b="none" aria-pressed="' + (!ed.band || ed.band === 'none') + '">' + bandDot('', false) + 'bez gumy</button>' : '') +
+    keys.map(k => '<button type="button" data-action="ds-band" data-b="' + k + '" aria-pressed="' + (ed.band === k) + '">' + bandDot(k) + BAND_L[k] + '</button>').join('');
+}
 function renderSetType() {
   $('ds-type').innerHTML = SET_TYPES.map(t => '<button type="button" data-action="ds-type" data-t="' + t + '" aria-pressed="' + (ui.setEd.type === t) + '">' + SET_TYPE_L[t] + '</button>').join('');
 }
@@ -384,6 +411,7 @@ function saveSetDialog(markDone) {
   const nv = { type: ed.type };
   if (ex.type === 'wr' || ex.type === 'r') { nv.kg = val('ds-kg'); nv.reps = val('ds-reps'); if (ex.type === 'r' && nv.kg == null) nv.kg = 0; }
   else if (ex.type === 't') nv.sec = val('ds-sec');
+  else if (isBand(ex.type)) { nv.band = ed.band || null; nv.reps = val('ds-reps'); }
   else Object.assign(nv, dsCardio());
   for (const k in nv) if (typeof nv[k] === 'number' && nv[k] < 0) { $('ds-msg').textContent = 'Wartości nie mogą być ujemne.'; return; }
   if (nv.reps != null) nv.reps = Math.round(nv.reps);
@@ -406,7 +434,7 @@ function renderWorkout() {
   let h = '';
   const sm = ui.wkSummary && ui.wkSummary.id === w.id ? ui.wkSummary : null;
   if (sm) h += '<div class="wk-done"><b class="big">Trening zakończony</b><span>' + fmtDur(st.dur) + ' · ' + st.exercises + ' ćw. · ' + statsText(st) + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
-    (sm.recs.length ? sm.recs.map(r => '<span class="pr">★ Rekord: ' + esc(exById(r.ex).name) + ' · ' + (r.kind === '1RM' ? 'szac. 1RM ' + fmtW(Math.round(r.value * 10) / 10) + ' kg' : r.kind === 'kg' ? 'ciężar ' + fmtW(r.value) + ' kg' : r.kind === 'reps' ? r.value + ' powt.' : r.kind === 'sec' ? fmtSec(r.value) : r.kind === 'fl' ? distText(r.value, CARDIO_UNITS.fl) : 'dystans ' + distText(r.value, profOf(r.ex))) + '</span>').join('') : '') + '</div>';
+    (sm.recs.length ? sm.recs.map(r => '<span class="pr">★ Rekord: ' + esc(exById(r.ex).name) + ' · ' + (r.kind === '1RM' ? 'szac. 1RM ' + fmtW(Math.round(r.value * 10) / 10) + ' kg' : r.kind === 'kg' ? 'ciężar ' + fmtW(r.value) + ' kg' : r.kind === 'reps' ? r.value + ' powt.' : r.kind === 'band' ? setText({ band: r.band, reps: r.value }, exById(r.ex).type) : r.kind === 'sec' ? fmtSec(r.value) : r.kind === 'fl' ? distText(r.value, CARDIO_UNITS.fl) : 'dystans ' + distText(r.value, profOf(r.ex))) + '</span>').join('') : '') + '</div>';
   const pd = sm && sm.diff, dplan = pd && livePlans().find(p => p.id === pd.planId);
   if (dplan) h += '<div class="wk-diff"><b>Ćwiczenia różnią się od planu „' + esc(dplan.name) + '”</b>' +
     (pd.added.length ? '<span class="add">+ dodane: ' + esc(pd.added.map(x => exById(x).name).join(', ')) + '</span>' : '') +
@@ -418,7 +446,8 @@ function renderWorkout() {
     '<div class="wk-meta">' + (active ? '<span class="tag">trwa</span><span>start ' + hhmm(w.startedAt) + '</span>' : '<input type="date" data-wk="date" value="' + w.date + '" aria-label="Data treningu">') +
     (plan ? '<span>Plan: ' + esc(plan.name) + '</span>' : '') + (active ? '<button type="button" class="wk-share" data-action="wk-share">' + ICONS.share + 'Udostępnij</button>' : '') + '</div>' +
     '<div class="wk-stats"><div><span>Czas</span><b class="num" id="wk-elapsed">' + (active ? clockText(Date.now() - w.startedAt) : fmtDur(st.dur)) + '</b></div>' +
-    (st.cardio && !st.sets ? (st.fl && !st.km ? '<div><span>Piętra</span><b class="num">' + fmt(st.fl, st.fl % 1 ? 1 : 0) + '</b></div>' : '<div><span>Dystans</span><b class="num">' + fmt(st.km, st.km % 1 ? 1 : 0) + '<small style="font-size:13px"> km</small></b></div>') : '<div><span>Serie</span><b class="num">' + st.sets + '</b></div>') + (st.cardio && !st.sets ? '<div><span>Czas kardio</span><b class="num">' + durText(st.cardioSec) + '</b></div>' : '<div><span>Objętość</span><b class="num">' + fmt(st.volume) + '<small style="font-size:13px"> kg</small></b></div>') + '</div></div>';
+    (st.cardio && !st.sets ? (st.fl && !st.km ? '<div><span>Piętra</span><b class="num">' + fmt(st.fl, st.fl % 1 ? 1 : 0) + '</b></div>' : '<div><span>Dystans</span><b class="num">' + fmt(st.km, st.km % 1 ? 1 : 0) + '<small style="font-size:13px"> km</small></b></div>') : '<div><span>Serie</span><b class="num">' + st.sets + '</b></div>') + (st.cardio && !st.sets ? '<div><span>Czas kardio</span><b class="num">' + durText(st.cardioSec) + '</b></div>' : !st.volume && w.items.some(it => isBand(exById(it.ex).type)) ? '<div><span>Powtórzenia</span><b class="num">' + w.items.reduce((t, it) => t + workSets(it.sets).reduce((a, s) => a + (s.reps || 0), 0), 0) + '</b></div>'   // band workout: no kg to add up
+      : '<div><span>Objętość</span><b class="num">' + fmt(st.volume) + '<small style="font-size:13px"> kg</small></b></div>') + '</div></div>';
   w.items.forEach((it, ix) => { h += itemHTML(w, it, ix); });
   if (!w.items.length) h += '<div class="empty">' + (active ? 'Dodaj pierwsze ćwiczenie.' : 'Ten trening nie ma ćwiczeń.') + '</div>';
   h += '<div class="wk-actions"><button type="button" class="btn big add-big" data-action="wk-add-ex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj ćwiczenie</span></button>';
@@ -459,7 +488,7 @@ function colSum(w, it) {
 function itemHTML(w, it, ix) {
   const ex = exById(it.ex), prev = prevSession(w, it.ex), type = ex.type, planN = it.target ? it.target.sets : null;
   if (type === 'c') return cardioItemHTML(w, it, ix);
-  const cols = type === 'wr' ? ['kg', 'Powt.'] : type === 'r' ? ['+kg', 'Powt.'] : type === 't' ? ['Czas (s)'] : ['min', 'km'];
+  const cols = type === 'wr' ? ['kg', 'Powt.'] : type === 'r' ? ['+kg', 'Powt.'] : isBand(type) ? ['Guma', 'Powt.'] : type === 't' ? ['Czas (s)'] : ['min', 'km'];
   const cls = type === 't' ? ' timeonly' : type === 'c' ? ' cardio' : '';
   const untouched = it.optional && !it.sets.some(s => s.done);
   let h = '<div class="wx' + (untouched ? ' opt' : '') + '" data-item="' + it.id + '"><div class="wx-head"><button type="button" class="wx-name" data-action="ex-info" data-ex="' + esc(it.ex) + '">' + esc(ex.name) + '</button>' +
@@ -470,7 +499,7 @@ function itemHTML(w, it, ix) {
   if (isCol(w, it)) return h + '</div>';
   h += '<div class="ws hd' + cls + '"><span>Seria</span><span>Poprzednio</span><span></span>' + cols.map(c => '<span>' + c + '</span>').join('') + '<span></span></div>';
   let n = 0;
-  const pvText = (ps, k) => esc(setText(ps, type, it.ex)) + (planN != null && k != null && k >= planN ? ' <i class="xtra" title="Ostatnio ponad plan">+</i>' : '');
+  const pvText = (ps, k) => (isBand(type) && BAND_L[ps.band] ? bandDot(ps.band) : '') + esc(setText(ps, type, it.ex)) + (planN != null && k != null && k >= planN ? ' <i class="xtra" title="Ostatnio ponad plan">+</i>' : '');
   it.sets.forEach((s, i) => {
     if (s.type !== 'w') n++;
     const hint = s.done ? null : setHint(w, it, i), m = prev ? prevSetFor(prev.sets, it.sets, i) : { set: null, k: null }, ps = m.set;
@@ -478,7 +507,9 @@ function itemHTML(w, it, ix) {
     // Typed straight into the row (no dialog); the hint (last time / the plan) is the placeholder and is used when the set is ticked.
     const cell = k => { const v = s[k], hv = hint && hint[k] != null ? hint[k] : null, f = x => x == null || (k === 'kg' && type === 'r' && !x) ? '' : String(x);
       return '<input type="number" class="vl" min="0" step="' + (k === 'kg' ? 'any' : '1') + '" inputmode="' + (k === 'kg' ? 'decimal' : 'numeric') + '" enterkeyhint="done" autocomplete="off" data-set-f="' + k + '" data-item="' + it.id + '" data-si="' + i + '" value="' + esc(f(v)) + '" placeholder="' + esc(f(hv) || '–') + '" aria-label="' + (k === 'kg' ? 'Ciężar' : k === 'reps' ? 'Powtórzenia' : 'Czas') + ', seria ' + (i + 1) + '">'; };
-    const cells = type === 'wr' || type === 'r' ? cell('kg') + cell('reps') : cell('sec');
+    // Band: a button with the colour (the hint's colour faint) that opens the set dialog
+    const bandCell = () => { const k0 = s.band || (hint && hint.band) || '', k = BAND_L[k0] ? k0 : '', faint = !s.band; return '<button type="button" class="vl vb' + (faint ? ' hint' : '') + (k ? '' : ' none') + '" data-action="set-band" data-item="' + it.id + '" data-si="' + i + '"' + (k ? ' style="--bc:' + BAND_C[k] + '"' : '') + ' title="' + (k ? BAND_L[k] : 'bez gumy') + '" aria-label="Guma, seria ' + (i + 1) + ': ' + (k ? BAND_L[k] : 'bez gumy') + '. Zmień kolor"><i></i></button>'; };
+    const cells = type === 'wr' || type === 'r' ? cell('kg') + cell('reps') : isBand(type) ? bandCell() + cell('reps') : cell('sec');
     h += '<div class="ws row' + cls + (s.done ? ' done' : '') + (over ? ' over' : '') + '"><button type="button" class="sn ' + s.type + '" data-action="set-type" data-item="' + it.id + '" data-si="' + i + '" title="' + SET_TYPE_L[s.type] + (over ? ', ponad plan' : '') + ' (zmień albo usuń)" aria-label="Seria ' + (i + 1) + ': ' + SET_TYPE_L[s.type] + '. Zmień rodzaj albo usuń">' + (s.type === 'w' ? 'R' : s.type === 'd' ? 'D' : s.type === 'f' ? 'U' : n) + '</button>' +
       '<button type="button" class="pv" data-action="set-prev" data-item="' + it.id + '" data-si="' + i + '"' + (ps ? ' title="Wpisz jak ostatnio"' : ' tabindex="-1"') + '>' + (ps ? pvText(ps, m.k) : '—') + '</button>' +
       '<button type="button" class="sdel" data-action="set-del" data-item="' + it.id + '" data-si="' + i + '" title="Usuń serię" aria-label="Usuń serię ' + (i + 1) + '">' + ICONS.del + '</button>' + cells +

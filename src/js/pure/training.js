@@ -2,9 +2,44 @@
 // Muscle groups and equipment used by the exercise picker filters.
 const EX_GROUPS = [['klatka', 'Klatka'], ['plecy', 'Plecy'], ['barki', 'Barki'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['przedramiona', 'Przedramiona'],
   ['uda-przod', 'Uda przód'], ['uda-tyl', 'Uda tył'], ['posladki', 'Pośladki'], ['lydki', 'Łydki'], ['brzuch', 'Brzuch'], ['kardio', 'Kardio']];
-const EX_EQUIP = [['maszyna', 'Maszyny'], ['sztanga', 'Sztanga'], ['hantle', 'Hantle'], ['kettle', 'Kettle'], ['masa', 'Masa własna']];
-// Tracking types: wr = kg × reps, r = reps (+ optional added kg), t = time (s), c = cardio (min + km).
-const EX_TYPES = [['wr', 'Ciężar × powtórzenia'], ['r', 'Powtórzenia (masa ciała, opcjonalnie + kg)'], ['t', 'Czas (np. deska)'], ['c', 'Kardio: czas i dystans']];
+const EX_EQUIP = [['maszyna', 'Maszyny'], ['sztanga', 'Sztanga'], ['hantle', 'Hantle'], ['kettle', 'Kettle'], ['masa', 'Masa własna'], ['guma', 'Gumy']];
+// Tracking types: wr = kg × reps, r = reps (+ optional added kg), t = time (s), c = cardio (min + km),
+// ba / bo = resistance band colour × reps: ba the band assists (a lighter band is progress), bo it resists (a heavier one is).
+const EX_TYPES = [['wr', 'Ciężar × powtórzenia'], ['r', 'Powtórzenia (masa ciała, opcjonalnie + kg)'], ['ba', 'Guma z asystą × powtórzenia (np. podciąganie)'], ['bo', 'Guma (opór) × powtórzenia'], ['t', 'Czas (np. deska)'], ['c', 'Kardio: czas i dystans']];
+const isBand = t => t === 'ba' || t === 'bo';
+// Resistance bands: [key, name, colour]. Default order: lightest first, as in most sets (brands differ: the order and the bands
+// you own are set in Ustawienia → Trening and handed to setBandOrder).
+const BANDS = [['zolta', 'żółta', '#f2cf1d'], ['pomaranczowa', 'pomarańczowa', '#f2892a'], ['czerwona', 'czerwona', '#d93a3a'], ['zielona', 'zielona', '#3aa655'],
+  ['turkusowa', 'turkusowa', '#19bdb4'], ['niebieska', 'niebieska', '#2f6fdb'], ['fioletowa', 'fioletowa', '#8a4fd1'], ['czarna', 'czarna', '#1d1f21'], ['szara', 'szara', '#8d9297']];
+const BAND_L = Object.fromEntries(BANDS.map(b => [b[0], b[1]])), BAND_C = Object.fromEntries(BANDS.map(b => [b[0], b[2]]));
+// Your own bands (name + colour, synced in settings.bands): keys 'c:…'. A set keeps such a key even where the band is not known yet.
+const CUSTOM_BAND_RE = /^c:[a-z0-9]{4,16}$/;
+let customBands = [];
+const isBandKey = k => !!BAND_L[k] || CUSTOM_BAND_RE.test(k);
+function normBands(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).filter(b => b && CUSTOM_BAND_RE.test(b.k) && !seen.has(b.k) && seen.add(b.k))
+    .map(b => ({ k: b.k, name: String(b.name || '').replace(/[<>&"']/g, '').trim().slice(0, 30) || 'guma', color: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color.toLowerCase() : '#888888' }));
+}
+function setCustomBands(list) {
+  for (const b of customBands) { delete BAND_L[b.k]; delete BAND_C[b.k]; }
+  customBands = normBands(list);
+  for (const b of customBands) { BAND_L[b.k] = b.name; BAND_C[b.k] = b.color; }
+}
+const allBands = () => BANDS.concat(customBands.map(b => [b.k, b.name, b.color]));
+let bandOrder = BANDS.map(b => b[0]);
+function setBandOrder(keys) { const k = (keys || []).filter(isBandKey); bandOrder = k.length ? k : BANDS.map(b => b[0]); }
+// band 'none': chosen "bez gumy" (kept, so last time's band is not filled in again). 0 = lightest of your bands; a band you no longer list ranks after yours (in the default order); no band: -1
+function bandRank(k) {
+  if (!isBandKey(k)) return -1;
+  const i = bandOrder.indexOf(k), j = BANDS.findIndex(b => b[0] === k);
+  return i >= 0 ? i : bandOrder.length + (j >= 0 ? j : BANDS.length);
+}
+// How good a band set is: assisted - no band beats any band, a lighter band beats a heavier one; resisted - the heavier band wins; then reps.
+function bandScore(s, type) {
+  const r = bandRank(s.band), top = BANDS.length * 2;
+  return (type === 'ba' ? (r < 0 ? top + 1 : top - r) : r + 1) * 1000 + (s.reps || 0);
+}
 const SET_TYPES = ['w', 'n', 'f', 'd'];   // warm-up (rozgrzewka), normal (robocza), to failure (do upadku), drop set — in menu order
 // Built-in exercises: [id, name, group, equipment, type]
 const EX_RAW = [
@@ -149,7 +184,24 @@ const EX_RAW = [
   ['marsz', 'Spacer / marsz', 'kardio', 'masa', 'c'],
   ['plywanie', 'Pływanie', 'kardio', 'masa', 'c'],
   ['skakanka', 'Skakanka', 'kardio', 'masa', 't'],
-  ['burpees', 'Burpees', 'kardio', 'masa', 'r']
+  ['burpees', 'Burpees', 'kardio', 'masa', 'r'],
+  // Resistance bands: assisted (ba) and resisted (bo)
+  ['podciag-guma', 'Podciąganie z asystą gumy', 'plecy', 'guma', 'ba'],
+  ['dipy-guma', 'Dipy z asystą gumy', 'klatka', 'guma', 'ba'],
+  ['nordic-guma', 'Nordic curl z asystą gumy', 'uda-tyl', 'guma', 'ba'],
+  ['pistol-guma', 'Przysiad na jednej nodze (pistol) z asystą gumy', 'uda-przod', 'guma', 'ba'],
+  ['triceps-guma', 'Prostowanie przedramion z gumą (triceps)', 'triceps', 'guma', 'bo'],
+  ['face-pull-guma', 'Face pull z gumą', 'barki', 'guma', 'bo'],
+  ['pull-apart', 'Rozciąganie gumy przed sobą (pull-apart)', 'barki', 'guma', 'bo'],
+  ['rotacja-zew-guma', 'Rotacja zewnętrzna ramienia z gumą', 'barki', 'guma', 'bo'],
+  ['biceps-guma', 'Uginanie ramion z gumą', 'biceps', 'guma', 'bo'],
+  ['wiosl-guma', 'Wiosłowanie z gumą', 'plecy', 'guma', 'bo'],
+  ['sciaganie-guma', 'Ściąganie gumy prostymi ramionami', 'plecy', 'guma', 'bo'],
+  ['pompki-guma', 'Pompki z gumą (opór)', 'klatka', 'guma', 'bo'],
+  ['pallof-guma', 'Pallof press z gumą', 'brzuch', 'guma', 'bo'],
+  ['monster-walk', 'Chód boczny z minibandem (monster walk)', 'posladki', 'guma', 'bo'],
+  ['odwodzenie-guma', 'Odwodzenie nóg z minibandem', 'posladki', 'guma', 'bo'],
+  ['most-guma', 'Most biodrowy z minibandem', 'posladki', 'guma', 'bo']
 ];
 // Cardio is logged as one activity (time + amount), not sets. The unit of the amount and the pace people use for it:
 // km and min/km (running, walking), km and km/h (bikes, machines), metres and time per 500 m (rowing) or per 100 m (swimming),
@@ -189,7 +241,7 @@ const EX_BUILTIN = EX_RAW.map(r => ({ id: 'e:' + r[0], name: r[1], group: r[2], 
 const numOrNull = x => x == null || x === '' ? null : (n => Number.isFinite(n) ? n : null)(typeof x === 'number' ? x : parseFloat(String(x).replace(',', '.')));
 function normSet(s) {
   s = s && typeof s === 'object' ? s : {};
-  return { type: SET_TYPES.includes(s.type) ? s.type : 'n', kg: numOrNull(s.kg), reps: numOrNull(s.reps), sec: numOrNull(s.sec), km: numOrNull(s.km), ...(s.fl != null ? { fl: numOrNull(s.fl) } : {}), done: !!s.done };
+  return { type: SET_TYPES.includes(s.type) ? s.type : 'n', kg: numOrNull(s.kg), reps: numOrNull(s.reps), sec: numOrNull(s.sec), km: numOrNull(s.km), ...(s.fl != null ? { fl: numOrNull(s.fl) } : {}), ...(isBandKey(s.band) || s.band === 'none' ? { band: s.band } : {}), done: !!s.done };
 }
 function normTarget(t) {
   if (!t || typeof t !== 'object') return null;
@@ -281,7 +333,7 @@ function bestSet(sets, type) {
   let best = null, bv = -1;
   for (const s of sets) {
     if (!s.done) continue;
-    const v = type === 'wr' ? e1rm(s.kg, s.reps) : type === 'r' ? (s.reps || 0) * 1000 + (s.kg || 0) : type === 't' ? s.sec || 0 : cAny(s) * 1e4 + (s.sec || 0);
+    const v = type === 'wr' ? e1rm(s.kg, s.reps) : type === 'r' ? (s.reps || 0) * 1000 + (s.kg || 0) : isBand(type) ? bandScore(s, type) : type === 't' ? s.sec || 0 : cAny(s) * 1e4 + (s.sec || 0);
     if (v > bv) { bv = v; best = s; }
   }
   return best;
@@ -357,6 +409,7 @@ function workoutRecords(st, w, exType) {
       const mk = Math.max(...it.sets.filter(s => s.done).map(s => s.kg || 0)), pk = Math.max(...prev.map(s => s.kg || 0));
       if (mk > pk) out.push({ ex: it.ex, kind: 'kg', value: mk });
     } else if (type === 'r') { const pr = Math.max(...prev.map(s => s.reps || 0)); if ((b.reps || 0) > pr) out.push({ ex: it.ex, kind: 'reps', value: b.reps }); }
+    else if (isBand(type)) { const pb = Math.max(...prev.map(s => bandScore(s, type))); if (bandScore(b, type) > pb) out.push({ ex: it.ex, kind: 'band', value: b.reps, band: b.band || null }); }
     else if (type === 't') { const pt = Math.max(...prev.map(s => s.sec || 0)); if ((b.sec || 0) > pt) out.push({ ex: it.ex, kind: 'sec', value: b.sec }); }
     else { const pd = Math.max(...prev.map(cAny)); if (cAny(b) > pd) out.push({ ex: it.ex, kind: b.fl != null ? 'fl' : 'km', value: cAny(b) }); }
   }
@@ -365,10 +418,10 @@ function workoutRecords(st, w, exType) {
 function workoutsCSV(st, exName) {
   const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const n = (x, d) => x == null ? '' : plNum(x, d);
-  const lines = [['data', 'trening', 'ćwiczenie', 'seria', 'typ', 'kg', 'powtórzenia', 'czas_s', 'km', 'piętra'].join(';')];
+  const lines = [['data', 'trening', 'ćwiczenie', 'seria', 'typ', 'kg', 'powtórzenia', 'czas_s', 'km', 'piętra', 'guma'].join(';')];
   const TYPE = { n: 'robocza', w: 'rozgrzewka', d: 'drop set', f: 'do upadku' };
   for (const w of liveWorkouts(st).filter(w => w.endedAt).sort((a, b) => -workoutOrder(a, b)))
     for (const it of w.items) it.sets.filter(s => s.done).forEach((s, i) =>
-      lines.push([w.date, q(w.name), q(exName(it.ex)), i + 1, TYPE[s.type], n(s.kg, s.kg % 1 ? 2 : 0), n(s.reps, 0), n(s.sec, 0), n(s.km, 2), n(s.fl, s.fl % 1 ? 1 : 0)].join(';')));
+      lines.push([w.date, q(w.name), q(exName(it.ex)), i + 1, TYPE[s.type], n(s.kg, s.kg % 1 ? 2 : 0), n(s.reps, 0), n(s.sec, 0), n(s.km, 2), n(s.fl, s.fl % 1 ? 1 : 0), BAND_L[s.band] || (s.band === 'none' ? 'bez gumy' : '')].join(';')));
   return '﻿' + lines.join('\r\n') + '\r\n';
 }

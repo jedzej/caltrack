@@ -269,13 +269,26 @@ $('custom-form').addEventListener('submit', (ev) => {
   commit();
 });
 $('entry-form').addEventListener('submit', (ev) => { ev.preventDefault(); saveEntry(); });
-$('entry-grams').addEventListener('input', updatePreview);
-$('entry-unit').addEventListener('change', () => {   // keep the amount: convert it to the new unit
+$('entry-grams').addEventListener('input', () => { ui.entryTyped = true; updatePreview(); });
+// A unit change converts the amount (2 kromki -> 70 g) unless you typed the amount yourself: then the number stays (100 -> 100 g).
+$('entry-unit').addEventListener('change', () => {
   const g = entryGrams(), i = +$('entry-unit').value, u = ui.entryUnits[i];
+  if (ui.entryTyped) { ui.entryUnit = i; updatePreview(); return; }
   setEntryUnit(i, g > 0 ? (u.g === 1 ? Math.round(g * 10) / 10 : Math.round(g / u.g * 4) / 4) : '');
   updatePreview();
 });
 $('weight-form').addEventListener('submit', saveWeight);
+document.addEventListener('submit', ev => {   // Ustawienia → Trening → Twoje gumy: "+ Własna guma" (name + colour, synced in settings)
+  if (ev.target.id !== 'band-new') return;
+  ev.preventDefault();
+  const name = $('bn-name').value.replace(/[<>&"']/g, '').trim();
+  if (!name) { $('bn-name').focus(); flash('Podaj nazwę gumy.'); return; }
+  const k = 'c:' + uuid().replace(/[^a-z0-9]/g, '').slice(0, 10);
+  state.settings.bands = normBands((state.settings.bands || []).concat({ k, name, color: $('bn-color').value }));
+  touchSettings(); setCustomBands(state.settings.bands);
+  const l = fitPref('bands'); l.push(k); prefSet('fit:bands', l.join(',')); setBandOrder(l);
+  commit(); renderFitSettings();
+});
 /* Chart cursor: drag a finger / move the mouse over a chart to see the day and value. Charts with the same data-sync
    (the History charts) share one cursor. Releasing the finger / clicking pins it and adds a "Zobacz dzień" link to the diary. */
 (() => {

@@ -10,6 +10,7 @@ function productButton(p, idx) {
     '<span class="rb">' + (esc(meta) || '&nbsp;') + '</span></button>';
 }
 function render() {
+  setCustomBands(state.settings && state.settings.bands);   // your own bands (synced): names and colours for sets and pickers
   document.documentElement.dataset.blind = blind() ? '1' : '0';
   document.documentElement.dataset.dl = twoLine() ? '2' : 'cols';
   // Entering the Diary (from another view, at start, or back to the app after 30 s away): every meal folded but the current one

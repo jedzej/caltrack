@@ -308,7 +308,7 @@ test('training: plan diff ignores order, set counts and skipped optional exercis
 test('training: built-in exercise ids are unique and every row is complete', () => {
   const ids = new Set(EX_BUILTIN.map(x => x.id));
   assert.equal(ids.size, EX_BUILTIN.length);
-  for (const x of EX_BUILTIN) assert.ok(x.name && x.group && x.equip && ['wr', 'r', 't', 'c'].includes(x.type), x.id);
+  for (const x of EX_BUILTIN) assert.ok(x.name && x.group && x.equip && ['wr', 'r', 'ba', 'bo', 't', 'c'].includes(x.type), x.id);
 });
 
 // ---------- goals per day ----------
@@ -479,5 +479,22 @@ test('qrEncode: size per version, finder patterns, capacity limits', () => {
   const big = qrEncode('x'.repeat(2953)); assert.equal(big.ver, 40); assert.equal(big.size, 177);
   assert.equal(qrEncode('x'.repeat(2954)), null);
   const url = qrEncode('https://example.org/caltrack/#share=' + 'A'.repeat(600)); assert.ok(url.ver > 10 && url.ver < 25);
+});
+test('training: band sets keep their colour; assisted: lighter band (or none) wins, resisted: heavier band wins', () => {
+  const b = (band, reps) => ({ type: 'n', band, reps, done: true });
+  const st = normalizeState({ ...defaultState('A'), workouts: [{ id: 'w', date: '2026-12-01', items: [{ ex: 'e:podciag-guma', sets: [b('niebieska', 8), b('zla', 5)] }] }] });
+  const sets = st.workouts[0].items[0].sets;
+  assert.equal(sets[0].band, 'niebieska'); assert.ok(!('band' in sets[1]));   // unknown colours dropped
+  assert.equal(bestSet([b('niebieska', 10), b('zolta', 6)], 'ba').band, 'zolta');
+  assert.equal(bestSet([b('niebieska', 10), b(undefined, 3)], 'ba').band, undefined);
+  assert.equal(bestSet([b('niebieska', 10), b('zolta', 20)], 'bo').band, 'niebieska');
+  assert.ok(EX_BUILTIN.some(x => x.id === 'e:triceps-guma' && x.type === 'bo') && EX_BUILTIN.some(x => x.id === 'e:face-pull-guma'));
+});
+test('training: own bands sync in settings (sanitised), sets keep their keys', () => {
+  const st = normalizeState({ ...defaultState('A'), settings: { bands: [{ k: 'c:abc123', name: ' różowa <b>15</b> ', color: '#E05297' }, { k: 'zly', name: 'x' }, { k: 'c:abc123', name: 'dup' }] },
+    workouts: [{ id: 'w', date: '2026-12-01', items: [{ ex: 'e:triceps-guma', sets: [{ band: 'c:abc123', reps: 10, done: true }] }] }] });
+  assert.deepEqual(st.settings.bands, [{ k: 'c:abc123', name: 'różowa b15/b', color: '#e05297' }]);
+  assert.equal(st.workouts[0].items[0].sets[0].band, 'c:abc123');
+  assert.deepEqual(normalizeState(st).settings.bands, st.settings.bands);
 });
 console.log(`\n${passed} tests passed`);

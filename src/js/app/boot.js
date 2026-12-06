@@ -1,6 +1,7 @@
 /* ---------- Boot ---------- */
 async function boot() {
   applyTheme();
+  setBandOrder(fitPref('bands'));
   if (prefGet('mode') === 'fit') { ui.mode = 'fit'; const v = prefGet('view:fit'); ui.view = FIT_VIEWS.includes(v) ? v : 'workout'; }
   render();
   const storeP = Store.open();   // start IndexedDB before the CPU-heavy DB decode so its callbacks are not starved

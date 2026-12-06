@@ -18,8 +18,39 @@ function lineChart(pts, unit, aria, minSpan = 1) {   // pts: [{ k: dateKey, v, b
   const every = Math.max(1, Math.ceil(pts.length / 6));
   pts.forEach((p, i) => { if ((pts.length - 1 - i) % every === 0) { const d = parseKey(p.k); s += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '</text>'; } });
   s += '</g><path class="ln" d="' + pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1)).join('') + '"/>';
-  pts.forEach((p, i) => { if (pts.length > 20 && !p.best && i !== pts.length - 1) return;   // dense series: line only, plus the best and the latest point
-    s += '<circle class="dt' + (p.best ? ' best' : '') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="' + (p.best ? 5 : 3.5) + '"><title>' + tipDay(p.k) + ': ' + esc(p.tip || fmt(p.v, p.v % 1 ? 1 : 0) + ' ' + unit) + '</title></circle>'; });
+  pts.forEach((p, i) => { if (pts.length > 20 && !p.best && !p.color && i !== pts.length - 1) return;   // dense series: line only, plus the best and the latest point
+    s += '<circle class="dt' + (p.best ? ' best' : '') + (p.color ? ' band' : '') + '"' + (p.color ? ' style="--bc:' + p.color + '"' : '') + ' cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="' + (p.best ? 5 : 3.5) + '"><title>' + tipDay(p.k) + ': ' + esc(p.tip || fmt(p.v, p.v % 1 ? 1 : 0) + ' ' + unit) + '</title></circle>'; });
+  return s + '</svg>';
+}
+// Band level chart: one row per band (better band higher: assisted - "bez gumy" on top, then lightest first; resisted - heaviest on top),
+// one column per session; a point for each band used in that session (its best set), in the band's colour with the reps above. No line.
+// days: [dateKey] chronological; pts: [{ i: day index, band, reps, tip, best }]
+function bandChart(days, pts, type, aria) {
+  const key = b => BAND_L[b] ? b : '';
+  const used = new Set(pts.map(p => key(p.band)));
+  let levels = fitPref('bands').filter(k => BAND_L[k]);
+  for (const k of used) if (k && !levels.includes(k)) levels.push(k);
+  levels.sort((a, b) => bandRank(a) - bandRank(b));
+  const idx = levels.map(k => used.has(k)).reduce((r, u, i) => u ? [Math.min(r[0], i), Math.max(r[1], i)] : r, [Infinity, -Infinity]);
+  levels = idx[0] <= idx[1] ? levels.slice(idx[0], idx[1] + 1) : [];   // from the weakest to the strongest band used, with the ones between
+  // rows top to bottom = best to worst: assisted - no band, then lightest -> heaviest; resisted - heaviest -> lightest, then no band
+  if (type === 'bo') levels.reverse();
+  if (used.has('')) levels = type === 'ba' ? [''].concat(levels) : levels.concat('');
+  const W = 600, rowH = 30, padL = 112, padR = 16, padT = 22, padB = 28, H = padT + padB + rowH * Math.max(1, levels.length - 1);
+  const x = i => days.length === 1 ? (padL + W - padR) / 2 : padL + (W - padL - padR) * i / (days.length - 1);
+  const y = b => padT + rowH * levels.indexOf(key(b));
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '"><g class="grid">';
+  levels.forEach(k => { s += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(k) + '" y2="' + y(k) + '"/>'; });
+  s += '</g><g class="axis">';
+  levels.forEach(k => { const yy = y(k); s += (k ? '<circle cx="' + (padL - 98) + '" cy="' + yy + '" r="5" style="fill:' + BAND_C[k] + ';stroke:var(--muted);stroke-width:.8"/>' : '<circle cx="' + (padL - 98) + '" cy="' + yy + '" r="4.5" style="fill:none;stroke:var(--muted);stroke-dasharray:2 2"/>') +
+    '<text x="' + (padL - 88) + '" y="' + (yy + 4) + '">' + esc(k ? BAND_L[k] : 'bez gumy') + '</text>'; });
+  const every = Math.max(1, Math.ceil(days.length / 6));
+  days.forEach((k, i) => { if ((days.length - 1 - i) % every === 0) { const d = parseKey(k); s += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '</text>'; } });
+  s += '</g>';
+  const label = days.length <= 20;
+  pts.forEach(p => { const cx = x(p.i).toFixed(1), cy = y(p.band);
+    s += '<circle class="dt band' + (p.best ? ' best' : '') + '" style="--bc:' + (BAND_C[key(p.band)] || 'var(--card)') + '" cx="' + cx + '" cy="' + cy + '" r="' + (p.best ? 6 : 5) + '"><title>' + tipDay(days[p.i]) + ': ' + esc(p.tip) + '</title></circle>';
+    if (label || p.best) s += '<text class="br" x="' + cx + '" y="' + (cy - 9) + '" text-anchor="middle">' + (p.reps || 0) + '</text>'; });
   return s + '</svg>';
 }
 function openExInfo(id) {
@@ -59,6 +90,17 @@ function openExInfo(id) {
     h += '<div><h3 class="eyebrow" style="margin:0 0 6px">Szacowany ciężar na liczbę powtórzeń</h3><table class="xi-est"><thead><tr><th>Powt.</th><th>Szacunek</th><th>Twój rekord</th></tr></thead><tbody>' +
       [1, 2, 3, 5, 6, 8, 10, 12, 15].map(r => { const est = roundTo(weightForReps(base, r), step), act = all.filter(a => (a.s.reps || 0) >= r).reduce((m, a) => Math.max(m, a.s.kg || 0), 0); return '<tr' + (act && act >= est ? ' class="hit"' : '') + '><td>' + r + '</td><td><b>' + fmtW(est) + ' kg</b></td><td>' + (act ? fmtW(act) + ' kg' : '—') + '</td></tr>'; }).join('') +
       '</tbody></table><div class="muted small" style="margin-top:4px">Z najlepszej serii z ostatnich 8 tygodni' + (recent.length ? '' : ' (brak, więc z całej historii)') + ', zaokrąglone do ' + fmtW(step) + ' kg. Szacunki dla wielu powtórzeń (12+) są mniej dokładne. „Twój rekord” to największy ciężar, z którym udało się zrobić co najmniej tyle powtórzeń.</div></div>';
+  } else if (isBand(type)) {
+    const work = all.filter(a => a.s.type !== 'w'), list = work.length ? work : all;
+    const best = list.reduce((m, a) => bandScore(a.s, type) > bandScore(m.s, type) ? a : m, list[0]);
+    h += '<div class="xi-top"><span class="eyebrow">Najlepsza seria</span><span class="big">' + (BAND_L[best.s.band] ? bandDot(best.s.band) : '') + esc(setText(best.s, type, id)) + '</span><span class="muted small">' + longDate(best.date) + ' · ' + (type === 'ba' ? 'guma z asystą: im lżejsza, tym lepiej' : 'guma jako opór: im mocniejsza, tym lepiej') + '</span></div>';
+    // the most reps on each band, lightest band first (assisted: no band on top, it is the goal)
+    const by = new Map(); for (const a of list) { const k = BAND_L[a.s.band] ? a.s.band : ''; const o = by.get(k); if (!o || (a.s.reps || 0) > (o.s.reps || 0) || ((a.s.reps || 0) === (o.s.reps || 0) && a.date > o.date)) by.set(k, a); }
+    const keys = [...by.keys()].sort((x, y) => (x ? bandRank(x) : type === 'ba' ? -1 : -2) - (y ? bandRank(y) : type === 'ba' ? -1 : -2));
+    h += '<div><h3 class="eyebrow" style="margin:0 0 6px">Rekordy na każdej gumie</h3><table class="xi-est xi-bands"><thead><tr><th>Guma</th><th>Najwięcej powt.</th><th>Kiedy</th></tr></thead><tbody>' +
+      keys.map(k => { const a = by.get(k); return '<tr><td>' + (k ? bandDot(k) + BAND_L[k] : 'bez gumy') + '</td><td><b>' + (a.s.reps || 0) + '</b></td><td>' + shortDate(a.date) + '</td></tr>'; }).join('') +
+      '</tbody></table><div class="muted small" style="margin-top:4px">Kolejność gum (od najlżejszej) ustawisz w Ustawienia → Trening → Twoje gumy.</div></div>';
+    h += '<div class="xi-sug"><b>Ostatnio (' + shortDate(last.date) + '):</b> ' + esc(last.sets.map(x => setText(x, type, id)).join(', ')) + '</div>';
   } else {
     const cp = profOf(id), val = type === 'r' ? a => a.s.reps || 0 : type === 't' ? a => a.s.sec || 0 : a => cAny(a.s);
     const best = all.reduce((m, a) => val(a) > val(m) ? a : m, all[0]);
@@ -78,8 +120,9 @@ function openExInfo(id) {
     void unit;
   }
   // Progress chart: best of each session, oldest -> newest (last 30 sessions)
-  const metric = type === 'wr' ? s => Math.round(e1rm((bestSet(s.sets, type) || {}).kg, (bestSet(s.sets, type) || {}).reps) * 10) / 10 : type === 'r' ? s => (bestSet(s.sets, type) || {}).reps || 0 : type === 't' ? s => (bestSet(s.sets, type) || {}).sec || 0 : s => { const b = bestSet(s.sets, type) || {}, p = profOf(id), a = cAmt(b, p); return a > 0 ? (p.dist === 'm' ? Math.round(a * 1000) : a) : Math.round((b.sec || 0) / 60); };
+  const metric = isBand(type) ? s => (bestSet(s.sets, type) || {}).reps || 0 : type === 'wr' ? s => Math.round(e1rm((bestSet(s.sets, type) || {}).kg, (bestSet(s.sets, type) || {}).reps) * 10) / 10 : type === 'r' ? s => (bestSet(s.sets, type) || {}).reps || 0 : type === 't' ? s => (bestSet(s.sets, type) || {}).sec || 0 : s => { const b = bestSet(s.sets, type) || {}, p = profOf(id), a = cAmt(b, p); return a > 0 ? (p.dist === 'm' ? Math.round(a * 1000) : a) : Math.round((b.sec || 0) / 60); };
   const pts = sess.slice(0, 30).reverse().map(s => ({ k: s.date, v: metric(s) }));
+  if (isBand(type)) sess.slice(0, 30).reverse().forEach((s, i) => { const b = bestSet(s.sets, type) || {}; pts[i].color = BAND_C[b.band] || null; pts[i].score = bandScore(b, type); pts[i].tip = setText(b, type, id); });
   const chart = (title, sub, cp, unit, minSpan) => { const mxv = Math.max(...cp.map(p => p.v)); cp.forEach(p => { p.best = p.v === mxv; });
     return '<div class="macro-chart"><div class="mc-head"><b>' + title + '</b><span class="muted small">' + sub + '</span></div><div class="chart-wrap">' + lineChart(cp, unit, title + ': ' + ex.name, minSpan) + '</div></div>'; };
   const recent = sess.slice(0, 30).reverse();
@@ -88,10 +131,16 @@ function openExInfo(id) {
     const how = o => setText(o.b.s, 'r', id) + ' przy ' + fmtKg(bwOf(o.date)) + ' kg masy ciała';
     h += chart('Powtórzenia bez obciążenia', 'najlepsza seria, dodatkowe kg przeliczone na powtórzenia', bs.map(o => ({ k: o.date, v: r1(o.b.c.reps), tip: fmt(o.b.c.reps, 1) + ' powt. · ' + how(o) })), 'powt.');
     h += chart('Szacowany 1RM: ciało + obciążenie', (share < 1 ? Math.round(share * 100) + '% masy ciała' : 'masa ciała') + ' + dodatkowe kg', bs.map(o => ({ k: o.date, v: r1(o.b.c.e1rm), tip: fmtW(r1(o.b.c.e1rm)) + ' kg · ' + fmt(o.b.c.ratio, 2) + '× masy ciała · ' + how(o) })), 'kg');
+  } else if (isBand(type) && pts.length >= 2) {   // bands: per session, the best set on each band used (no line between sessions)
+    const ss = sess.slice(0, 30).reverse(), bp = [];
+    ss.forEach((s, i) => { const by = new Map(); for (const x of workSets(s.sets).length ? workSets(s.sets) : s.sets) { const k = BAND_L[x.band] ? x.band : '', o = by.get(k); if (!o || (x.reps || 0) > (o.reps || 0)) by.set(k, x); }
+      for (const x of by.values()) bp.push({ i, band: x.band || '', reps: x.reps || 0, tip: setText(x, type, id), score: bandScore(x, type) }); });
+    const mx = Math.max(...bp.map(p => p.score)); bp.forEach(p => { p.best = p.score === mx; });
+    h += '<div class="macro-chart"><div class="mc-head"><b>Poziom gumy</b><span class="muted small">najlepsza seria na każdej gumie w treningu, liczba = powtórzenia</span></div><div class="chart-wrap">' + bandChart(ss.map(s => s.date), bp, type, 'Poziom gumy: ' + ex.name) + '</div></div>';
   } else if (pts.length >= 2) {
-    const mxv = Math.max(...pts.map(p => p.v)); pts.forEach(p => { p.best = p.v === mxv; });
-    const unit = type === 'wr' ? 'kg' : type === 'r' ? 'powt.' : type === 't' ? 's' : sess.some(s => s.sets.some(x => cAmt(x, profOf(id)) > 0)) ? (profOf(id).dist === 'fl' ? 'piętra' : profOf(id).dist) : 'min';
-    h += '<div class="macro-chart"><div class="mc-head"><b>' + (type === 'wr' ? 'Szacowany 1RM' : type === 'r' ? 'Najwięcej powtórzeń' : type === 't' ? 'Najdłuższy czas (s)' : unit === 'piętra' ? 'Piętra' : unit === 'min' ? 'Czas (min)' : 'Dystans (' + unit + ')') + '</b><span class="muted small">' + (type === 'c' ? 'z każdego treningu' : 'najlepsza seria z każdego treningu') + '</span></div><div class="chart-wrap">' + lineChart(pts, unit, 'Postęp: ' + ex.name) + '</div></div>';
+    const mxv = Math.max(...pts.map(p => p.score != null ? p.score : p.v)); pts.forEach(p => { p.best = (p.score != null ? p.score : p.v) === mxv; });
+    const unit = type === 'wr' ? 'kg' : type === 'r' || isBand(type) ? 'powt.' : type === 't' ? 's' : sess.some(s => s.sets.some(x => cAmt(x, profOf(id)) > 0)) ? (profOf(id).dist === 'fl' ? 'piętra' : profOf(id).dist) : 'min';
+    h += '<div class="macro-chart"><div class="mc-head"><b>' + (type === 'wr' ? 'Szacowany 1RM' : type === 'r' ? 'Najwięcej powtórzeń' : isBand(type) ? 'Powtórzenia i guma' : type === 't' ? 'Najdłuższy czas (s)' : unit === 'piętra' ? 'Piętra' : unit === 'min' ? 'Czas (min)' : 'Dystans (' + unit + ')') + '</b><span class="muted small">' + (type === 'c' ? 'z każdego treningu' : isBand(type) ? 'najlepsza seria, kolor punktu = guma' : 'najlepsza seria z każdego treningu') + '</span></div><div class="chart-wrap">' + lineChart(pts, unit, 'Postęp: ' + ex.name) + '</div></div>';
   }
   if (type === 'wr' && ws.length) {   // relative strength: e1RM ÷ that day's body weight
     const rel = recent.map(s => { const b = bestSet(s.sets, type) || {}, e = e1rm(b.kg, b.reps), m = bwOf(s.date); return { k: s.date, v: Math.round(e / m * 100) / 100, tip: fmt(e / m, 2) + '× masy ciała · 1RM ' + fmtW(r1(e)) + ' kg przy ' + fmtKg(m) + ' kg' }; }).filter(p => p.v > 0);
@@ -100,7 +149,7 @@ function openExInfo(id) {
   if ((type === 'wr' || share > 0) && !ws.length && pts.length >= 2) h += '<div class="muted small">Wykresy względem masy ciała pojawią się po dodaniu pomiaru wagi (Pomiar).</div>';
   h += '<div><h3 class="eyebrow" style="margin:0 0 4px">Historia (' + sess.length + ')</h3><div class="xi-sess">' + sess.slice(0, 40).map(s => {
     const b = bestSet(s.sets, type);
-    return '<div class="ss"><span class="d">' + shortDate(s.date) + '</span><span>' + s.sets.map(x => (x.type === 'w' ? '<span class="muted">' : '') + esc(setText(x, type, id)) + (x.type === 'w' ? '</span>' : '')).join(', ') + '</span><span class="b">' + (type === 'wr' && b ? fmtW(Math.round(e1rm(b.kg, b.reps))) + ' kg' : '') + '</span></div>';
+    return '<div class="ss"><span class="d">' + shortDate(s.date) + '</span><span>' + s.sets.map(x => (x.type === 'w' ? '<span class="muted">' : '') + (isBand(type) && BAND_L[x.band] ? bandDot(x.band) : '') + esc(setText(x, type, id)) + (x.type === 'w' ? '</span>' : '')).join(', ') + '</span><span class="b">' + (type === 'wr' && b ? fmtW(Math.round(e1rm(b.kg, b.reps))) + ' kg' : '') + '</span></div>';
   }).join('') + '</div></div>';
   $('xi-body').innerHTML = h;
   openDialog($('dlg-exinfo'));
@@ -115,7 +164,7 @@ function openCexDialog(x, name) {
   const g0 = x ? x.group : (ui.xp && ui.xp.group) || (ui.lib && ui.lib.group) || 'klatka', e0 = x ? x.equip : (ui.xp && ui.xp.equip) || (ui.lib && ui.lib.equip) || 'maszyna';
   $('cx-group').innerHTML = EX_GROUPS.map(([k, l]) => '<option value="' + k + '"' + (k === g0 ? ' selected' : '') + '>' + l + '</option>').join('');
   $('cx-equip').innerHTML = EX_EQUIP.map(([k, l]) => '<option value="' + k + '"' + (k === e0 ? ' selected' : '') + '>' + l + '</option>').join('');
-  const t0 = x ? x.type : g0 === 'kardio' ? 'c' : e0 === 'masa' ? 'r' : 'wr';
+  const t0 = x ? x.type : g0 === 'kardio' ? 'c' : e0 === 'masa' ? 'r' : e0 === 'guma' ? 'bo' : 'wr';
   $('cx-type').innerHTML = EX_TYPES.map(([k, l]) => '<option value="' + k + '"' + (k === t0 ? ' selected' : '') + '>' + l + '</option>').join('');
   const u0 = x && x.unit || 'km';
   $('cx-unit').innerHTML = Object.entries(CARDIO_UNITS).map(([k, u]) => '<option value="' + k + '"' + (k === u0 ? ' selected' : '') + '>' + u.label + '</option>').join('');
@@ -163,6 +212,10 @@ function renderFitSettings() {
   $('fs-rest').innerHTML = REST_OPTS.filter(o => o).map(o => '<option value="' + o + '"' + (fitPref('rest') === o ? ' selected' : '') + '>' + restLabel(o) + '</option>').join('');
   $('fs-step').value = String(fitPref('step'));
   $('fs-alert').value = fitPref('alert');
+  const mine = fitPref('bands').filter(k => BAND_L[k]), btn = (a, k, label, txt, off) => '<button type="button" class="ico" data-action="' + a + '" data-b="' + k + '" aria-label="' + label + '"' + (off ? ' disabled' : '') + '>' + txt + '</button>';
+  $('fs-bands').innerHTML = (mine.length ? '<ol class="band-list">' + mine.map((k, i) => '<li>' + bandDot(k) + '<span>' + BAND_L[k] + (mine.length > 1 && !i ? ' <small class="band-end">najsłabsza</small>' : mine.length > 1 && i === mine.length - 1 ? ' <small class="band-end">najmocniejsza</small>' : '') + '</span>' + btn('band-up', k, 'Lżejsza: ' + BAND_L[k], '↑', !i) + btn('band-down', k, 'Mocniejsza: ' + BAND_L[k], '↓', i === mine.length - 1) + btn('band-del', k, 'Usuń: ' + BAND_L[k], '×') + '</li>').join('') + '</ol>' : '<div class="muted small">Brak gum. Dodaj swoje kolory poniżej.</div>') +
+    (allBands().some(b => !mine.includes(b[0])) ? '<div class="bands">' + allBands().filter(b => !mine.includes(b[0])).map(b => '<button type="button" data-action="band-add" data-b="' + b[0] + '">' + bandDot(b[0]) + '+ ' + esc(b[1]) + '</button>').join('') + '</div>' : '') +
+    '<form class="band-new" id="band-new"><input type="color" id="bn-color" value="#e05297" aria-label="Kolor gumy"><input type="text" id="bn-name" maxlength="30" placeholder="Nazwa, np. różowa 15 kg" autocomplete="off" aria-label="Nazwa gumy"><button type="submit" class="btn sm">+ Własna guma</button></form>';
 }
 
 /* Training actions (called from the main click handler; returns true when handled) */
@@ -196,7 +249,7 @@ function fitAction(a, t) {
     case 'st-type': { const m = ui.stMenu, f = m && findItem(m.itemId), st = f && f.it.sets[m.si]; if (st) { st.type = t.dataset.t; touchW(f.w); } closeDialog($('dlg-stype')); ui.stMenu = null; commit(); return true; }
     case 'st-delete': { const m = ui.stMenu; closeDialog($('dlg-stype')); ui.stMenu = null; if (m) deleteSet(m.itemId, m.si); return true; }
     case 'set-del': deleteSet(t.dataset.item, +t.dataset.si); return true;
-    case 'set-prev': { const f = findItem(t.dataset.item); if (!f) return true; const p = prevSession(f.w, f.it.ex), si = +t.dataset.si, ps = p && p.sets[si]; if (!ps) return true; Object.assign(f.it.sets[si], { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km, fl: ps.fl }); touchW(f.w); commit(); return true; }
+    case 'set-prev': { const f = findItem(t.dataset.item); if (!f) return true; const p = prevSession(f.w, f.it.ex), si = +t.dataset.si, ps = p && p.sets[si]; if (!ps) return true; Object.assign(f.it.sets[si], { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km, fl: ps.fl, band: ps.band || null }); touchW(f.w); commit(); return true; }
     case 'set-add': {   // a working set at the end; a warm-up after the last warm-up (else first)
       const f = findItem(t.dataset.item); if (!f) return true; const sets = f.it.sets;
       if (t.dataset.t === 'w') { let at = 0; sets.forEach((x, j) => { if (x.type === 'w') at = j + 1; }); sets.splice(at, 0, normSet({ type: 'w' })); }
@@ -206,6 +259,16 @@ function fitAction(a, t) {
     case 'set-delete': { const ed = ui.setEd, f = ed && findItem(ed.itemId); if (f) { f.it.sets.splice(ed.si, 1); touchW(f.w); } closeDialog($('dlg-set')); ui.setEd = null; commit(); return true; }
     case 'set-save': saveSetDialog(false); return true;
     case 'ds-type': ui.setEd.type = t.dataset.t; renderSetType(); return true;
+    case 'set-band': openBandPick(t.dataset.item, +t.dataset.si); return true;
+    case 'bp-pick': { const p = ui.bandPick, f = p && findItem(p.itemId), s = f && f.it.sets[p.si]; closeDialog($('dlg-band')); ui.bandPick = null; if (!s) return true; s.band = t.dataset.b || null; touchW(f.w); commit(); return true; }
+    case 'ds-band': { ui.setEd.band = t.dataset.b || null; const f = findItem(ui.setEd.itemId); if (f) renderDsBands(exById(f.it.ex).type); return true; }
+    case 'band-up': case 'band-down': case 'band-del': case 'band-add': {   // Ustawienia → Trening → Twoje gumy
+      const l = fitPref('bands'), k = t.dataset.b, i = l.indexOf(k);
+      if (a === 'band-add') { if (i < 0) l.push(k); }
+      else if (a === 'band-del') { if (i >= 0) l.splice(i, 1); }
+      else { const j = i + (a === 'band-up' ? -1 : 1); if (i >= 0 && j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; }
+      prefSet('fit:bands', l.join(',')); setBandOrder(l); renderFitSettings(); return true;
+    }
     case 'stp': { const el = $(t.dataset.f); const v = numOrNull(el.value) || 0, d = +t.dataset.d; const n = Math.max(0, Math.round((v + d) * 100) / 100); el.value = String(n).replace('.', ','); updateDsPace(); return true; }
     case 'stp-set': $(t.dataset.f).value = String(t.dataset.v).replace('.', ','); if (t.dataset.f === 'ds-min' && $('ds-s') && !$('ds-s').value) $('ds-s').value = '00'; updateDsPace(); return true;
     case 'it-up': { const w = curWorkout(), i = w.items.findIndex(x => x.id === t.dataset.item); if (i > 0) { w.items.splice(i - 1, 0, w.items.splice(i, 1)[0]); touchW(w); commit(); } return true; }

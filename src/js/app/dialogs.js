@@ -29,7 +29,7 @@ function openEntryDialog(product, entry, opts) {
   const units = product.units || [];
   const lastP = entry ? entry.portion : lastPortionOf(product);
   const uopts = unitsFor(product, lastP);
-  ui.entryUnits = uopts;
+  ui.entryUnits = uopts; ui.entryTyped = false;   // typed by hand: a unit change then keeps the number
   $('entry-unit').innerHTML = unitOptions(uopts);
   $('entry-unit').disabled = uopts.length < 2;   // grams only: nothing to choose
   let ui0 = 0, val;
@@ -64,7 +64,7 @@ function openEntryDialog(product, entry, opts) {
   $('entry-grams').focus(); selectAll($('entry-grams'));   // synchronously, inside the tap: iOS opens the keyboard only then (selectAll picks the value)
 }
 function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('de-fav'); b.innerHTML = STAR(on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'; }
-function setEntryUnit(i, val) { ui.entryUnit = i; $('entry-unit').value = String(i); $('entry-grams').value = numIn(val); }
+function setEntryUnit(i, val) { ui.entryUnit = i; ui.entryTyped = false; $('entry-unit').value = String(i); $('entry-grams').value = numIn(val); }
 const entryUnitObj = () => (ui.entryUnits || [])[ui.entryUnit || 0] || { one: 'g', g: 1 };
 function entryGrams() { const v = num(String($('entry-grams').value).replace(',', '.'), NaN), u = entryUnitObj(); return v * u.g; }
 function recentGrams(p) {   // last 3 distinct amounts used for this product

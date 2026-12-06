@@ -242,6 +242,9 @@
         </div>
         <div class="row"><button type="button" class="btn sm" data-action="rest-test">Testuj sygnał</button><span class="muted small">Na iPhonie dźwięk gra tylko przy wyłączonym wyciszeniu (przełącznik z boku) i gdy aplikacja jest otwarta.</span></div>
         <div class="muted small">Ustawienia tego urządzenia. Przerwę można też zmienić osobno dla każdego ćwiczenia w treningu i w planie.</div>
+        <h3 class="eyebrow" style="margin:6px 0 0">Twoje gumy</h3>
+        <div class="muted small">Od najlżejszej do najmocniejszej. Te kolory wybierasz w seriach ćwiczeń z gumą, a kolejność decyduje, co jest postępem (przy asyście lżejsza guma, przy oporze mocniejsza). Producenci różnie oznaczają gumy kolorami, więc ułóż je jak w swoim zestawie, a gumę spoza listy dodaj z własną nazwą i kolorem.</div>
+        <div id="fs-bands" class="fs-bands"></div>
       </div>
 
       <div class="set-group" data-stab="cele">
@@ -540,6 +543,13 @@
   </div>
 </dialog>
 
+<dialog id="dlg-band" class="dlg-top" aria-labelledby="bp-title">
+  <div class="dlg de">
+    <div class="de-head"><div class="eyebrow" id="bp-eyebrow">Guma</div><h2 id="bp-title">Ćwiczenie</h2></div>
+    <div class="bands bp-list" id="bp-list" role="group" aria-label="Kolor gumy"></div>
+    <div class="de-actions"><span></span><button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button></div>
+  </div>
+</dialog>
 <dialog id="dlg-stype" class="dlg-top" aria-labelledby="st-title">
   <div class="dlg de">
     <div class="de-head"><div class="eyebrow" id="st-eyebrow">Seria 1</div><h2 id="st-title">Ćwiczenie</h2></div>
