@@ -248,6 +248,32 @@ function e1rm(kg, reps) {
   return reps === 1 ? kg : kg * (1 + Math.min(reps, 12) / 30);
 }
 function weightForReps(oneRm, reps) { return reps <= 1 ? oneRm : oneRm / (1 + reps / 30); }
+// Share of body weight moved in a bodyweight exercise (approximate, from studies): pull-ups and dips lift the whole body, push-ups about 64%.
+// Other built-in bodyweight exercises (crunches, planks…) get no body-weight analysis; a custom one does once a set has extra kg.
+const BW_SHARE = { 'e:podciag-nachwyt': 1, 'e:podciag-podchwyt': 1, 'e:dipy': 1, 'e:pompki': 0.64, 'e:pompki-diament': 0.64 };
+function bwShare(ex, sets) {
+  if (!ex || ex.type !== 'r') return 0;
+  if (BW_SHARE[ex.id]) return BW_SHARE[ex.id];
+  return !ex.builtin && (sets || []).some(s => s.kg > 0) ? 1 : 0;
+}
+// Body weight on day k: the average of the weigh-ins in the 7 days up to k, else the closest weigh-in (before or after).
+// ws: dayWeights() list, sorted by date. null without any weigh-in.
+function bodyWeightAt(ws, k) {
+  if (!ws || !ws.length) return null;
+  const from = addDays(k, -6), win = ws.filter(w => w.date >= from && w.date <= k);
+  if (win.length) return win.reduce((t, w) => t + w.kg, 0) / win.length;
+  let best = null, bd = Infinity;
+  for (const w of ws) { const d = Math.abs(daysBetween(w.date, k)); if (d < bd) { bd = d; best = w; } }
+  return best.kg;
+}
+// A bodyweight set converted with body weight bw (share: of it moved): e1rm = estimated 1RM of the whole load (body + extra kg),
+// reps = the reps that load is worth with no extra weight (Epley both ways, not capped: a set of 20 counts as 20).
+function bwSetCalc(s, bw, share) {
+  const body = bw * share, load = body + (s.kg || 0);
+  if (!(body > 0) || !(load > 0) || !(s.reps > 0)) return null;
+  const e = load * (1 + s.reps / 30);
+  return { load, e1rm: e, reps: Math.max(0, 30 * e / body - 30), ratio: e / bw };
+}
 const roundTo = (x, step) => Math.round(x / step) * step;
 const workSets = sets => sets.filter(s => s.done && s.type !== 'w');
 // The set that best represents the session: highest e1RM (kg × reps), most reps (bodyweight), longest time, longest distance (cardio).

@@ -267,7 +267,7 @@ function exListHTML(f, opts) {
   if (!list.length) return '<div class="empty">Nic nie znaleziono. Możesz dodać własne ćwiczenie.</div>';
   let h = '';
   if (!f.q && !f.group && !f.equip) {
-    const rec = recentExIds(8);
+    const rec = recentExIds(opts.lib ? 15 : 8);   // the Ćwiczenia tab shows more than the exercise picker
     if (rec.length) h += '<div class="xp-sub">Ostatnio</div>' + rec.map(id => exRowHTML(exById(id), opts)).join('');
     let g = null;
     for (const x of list) { if (x.group !== g) { g = x.group; h += '<div class="xp-sub">' + GROUP_L[g] + '</div>'; } h += exRowHTML(x, opts); }

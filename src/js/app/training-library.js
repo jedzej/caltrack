@@ -4,21 +4,22 @@ function renderExLib() {
   $('exlib-filters').innerHTML = filterHTML(ui.lib, 'xl-filter');
   $('exlib-list').innerHTML = exListHTML(ui.lib, { action: 'ex-info', lib: true });
 }
-function lineChart(pts, unit, aria) {   // pts: [{ k: dateKey, v, best }] chronological
+function lineChart(pts, unit, aria, minSpan = 1) {   // pts: [{ k: dateKey, v, best, tip? }] chronological; tip replaces the value in the tooltip
   const W = 600, H = 190, padL = 44, padR = 12, padT = 14, padB = 26;
   const vals = pts.map(p => p.v), mx = Math.max(...vals), mn = Math.min(...vals);
-  const step = niceStep(Math.max(mx - mn, mx * 0.2, 1) * 1.6), lo = Math.max(0, Math.floor((mn - step / 2) / step) * step), top = Math.ceil((mx + step / 4) / step) * step;
+  const step = niceStep(Math.max(mx - mn, mx * 0.2, minSpan) * 1.6), lo = Math.max(0, Math.floor((mn - step / 2) / step) * step), top = Math.ceil((mx + step / 4) / step) * step;
   const x = i => pts.length === 1 ? (padL + W - padR) / 2 : padL + (W - padL - padR) * i / (pts.length - 1);
   const y = v => padT + (H - padT - padB) * (1 - (v - lo) / (top - lo || 1));
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '"><g class="grid">';
   for (let v = lo; v <= top + 1e-9; v += step) s += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
   s += '</g><g class="axis">';
-  for (let v = lo; v <= top + 1e-9; v += step) s += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v, step % 1 ? 1 : 0) + '</text>';
+  const dec = step % 1 ? (Math.abs(step * 10 - Math.round(step * 10)) < 1e-9 ? 1 : 2) : 0;
+  for (let v = lo; v <= top + 1e-9; v += step) s += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v, dec) + '</text>';
   const every = Math.max(1, Math.ceil(pts.length / 6));
   pts.forEach((p, i) => { if ((pts.length - 1 - i) % every === 0) { const d = parseKey(p.k); s += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '</text>'; } });
   s += '</g><path class="ln" d="' + pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1)).join('') + '"/>';
   pts.forEach((p, i) => { if (pts.length > 20 && !p.best && i !== pts.length - 1) return;   // dense series: line only, plus the best and the latest point
-    s += '<circle class="dt' + (p.best ? ' best' : '') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="' + (p.best ? 5 : 3.5) + '"><title>' + tipDay(p.k) + ': ' + fmt(p.v, p.v % 1 ? 1 : 0) + ' ' + unit + '</title></circle>'; });
+    s += '<circle class="dt' + (p.best ? ' best' : '') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="' + (p.best ? 5 : 3.5) + '"><title>' + tipDay(p.k) + ': ' + esc(p.tip || fmt(p.v, p.v % 1 ? 1 : 0) + ' ' + unit) + '</title></circle>'; });
   return s + '</svg>';
 }
 function openExInfo(id) {
@@ -31,6 +32,14 @@ function openExInfo(id) {
   const all = []; for (const s of sess) for (const x of s.sets) all.push({ s: x, date: s.date });
   const step = fitPref('step');
   const last = sess[0];
+  // Body weight (that day's 7-day average): relative strength for lifts; pull-ups, dips (…) count the body in the load.
+  const ws = liveWeights(), bwOf = k => bodyWeightAt(ws, k), share = bwShare(ex, all.map(a => a.s)), bw = share > 0 && ws.length > 0;
+  const r1 = x => Math.round(x * 10) / 10;
+  const bwBest = list => {   // [{ s, date }] -> the working set with the most reps worth at body weight alone, as { c, s, date }
+    let b = null;
+    for (const a of list) { if (a.s.type === 'w') continue; const c = bwSetCalc(a.s, bwOf(a.date), share); if (c && (!b || c.reps > b.c.reps)) b = { c, s: a.s, date: a.date }; }
+    return b;
+  };
   if (type === 'wr') {
     let best = null; for (const a of all) if (a.s.type !== 'w' && (!best || e1rm(a.s.kg, a.s.reps) > e1rm(best.s.kg, best.s.reps))) best = a;
     if (!best) best = all[0];
@@ -60,17 +69,35 @@ function openExInfo(id) {
       const tot = all.reduce((t, a) => t + A(a.s), 0), totS = all.reduce((t, a) => t + (a.s.sec || 0), 0);
       h += '<div class="xi-recs"><div><span>Najdłuższy czas</span><b>' + durText(lt.s.sec || 0) + '</b><small>' + shortDate(lt.date) + '</small></div><div><span>' + (prof.pace === 'kmh' ? 'Najwyższa prędkość' : 'Najlepsze tempo') + '</span><b>' + (pace ? cardioPace(pace.s.sec, A(pace.s), prof) : '—') + '</b><small>' + (pace ? shortDate(pace.date) : '') + '</small></div>' +
         '<div><span>' + (prof.dist === 'fl' ? 'Razem piętra' : 'Razem dystans') + '</span><b>' + (tot ? distText(tot, prof) : '—') + '</b><small>' + sess.length + ' ' + (sess.length === 1 ? 'trening' : [2, 3, 4].includes(sess.length % 10) && ![12, 13, 14].includes(sess.length % 100) ? 'treningi' : 'treningów') + '</small></div><div><span>Razem czas</span><b>' + durText(totS) + '</b><small>h:mm:ss</small></div></div>'; }
-    if (type === 'r') { const hk = all.reduce((m, a) => (a.s.kg || 0) > (m.s.kg || 0) ? a : m, all[0]); if (hk.s.kg > 0) h += '<div class="xi-recs"><div><span>Największe obciążenie</span><b>+' + fmtW(hk.s.kg) + ' kg</b><small>× ' + hk.s.reps + ' · ' + shortDate(hk.date) + '</small></div><div><span>Treningi</span><b>' + sess.length + '</b><small></small></div></div>'; }
+    if (type === 'r') {
+      const hk = all.reduce((m, a) => (a.s.kg || 0) > (m.s.kg || 0) ? a : m, all[0]), b = bw && bwBest(all);
+      let recs = b ? '<div><span>Szac. 1RM (ciało + kg)</span><b>' + fmtW(r1(b.c.e1rm)) + ' kg</b><small>' + fmt(b.c.ratio, 2) + '× masy ciała · ' + shortDate(b.date) + '</small></div><div><span>Bez obciążenia</span><b>' + fmt(b.c.reps, b.c.reps % 1 ? 1 : 0) + ' powt.</b><small>przeliczone · ' + shortDate(b.date) + '</small></div>' : '';
+      if (hk.s.kg > 0) recs += '<div><span>Największe obciążenie</span><b>+' + fmtW(hk.s.kg) + ' kg</b><small>× ' + hk.s.reps + ' · ' + shortDate(hk.date) + '</small></div><div><span>Treningi</span><b>' + sess.length + '</b><small></small></div>';
+      if (recs) h += '<div class="xi-recs">' + recs + '</div>';
+    }
     void unit;
   }
   // Progress chart: best of each session, oldest -> newest (last 30 sessions)
   const metric = type === 'wr' ? s => Math.round(e1rm((bestSet(s.sets, type) || {}).kg, (bestSet(s.sets, type) || {}).reps) * 10) / 10 : type === 'r' ? s => (bestSet(s.sets, type) || {}).reps || 0 : type === 't' ? s => (bestSet(s.sets, type) || {}).sec || 0 : s => { const b = bestSet(s.sets, type) || {}, p = profOf(id), a = cAmt(b, p); return a > 0 ? (p.dist === 'm' ? Math.round(a * 1000) : a) : Math.round((b.sec || 0) / 60); };
   const pts = sess.slice(0, 30).reverse().map(s => ({ k: s.date, v: metric(s) }));
-  if (pts.length >= 2) {
+  const chart = (title, sub, cp, unit, minSpan) => { const mxv = Math.max(...cp.map(p => p.v)); cp.forEach(p => { p.best = p.v === mxv; });
+    return '<div class="macro-chart"><div class="mc-head"><b>' + title + '</b><span class="muted small">' + sub + '</span></div><div class="chart-wrap">' + lineChart(cp, unit, title + ': ' + ex.name, minSpan) + '</div></div>'; };
+  const recent = sess.slice(0, 30).reverse();
+  const bs = bw ? recent.map(s => ({ date: s.date, b: bwBest(s.sets.map(x => ({ s: x, date: s.date }))) })).filter(o => o.b) : [];
+  if (bs.length >= 2) {   // bodyweight exercise: replaces "Najwięcej powtórzeń" (raw reps mix sets with and without extra kg)
+    const how = o => setText(o.b.s, 'r', id) + ' przy ' + fmtKg(bwOf(o.date)) + ' kg masy ciała';
+    h += chart('Powtórzenia bez obciążenia', 'najlepsza seria, dodatkowe kg przeliczone na powtórzenia', bs.map(o => ({ k: o.date, v: r1(o.b.c.reps), tip: fmt(o.b.c.reps, 1) + ' powt. · ' + how(o) })), 'powt.');
+    h += chart('Szacowany 1RM: ciało + obciążenie', (share < 1 ? Math.round(share * 100) + '% masy ciała' : 'masa ciała') + ' + dodatkowe kg', bs.map(o => ({ k: o.date, v: r1(o.b.c.e1rm), tip: fmtW(r1(o.b.c.e1rm)) + ' kg · ' + fmt(o.b.c.ratio, 2) + '× masy ciała · ' + how(o) })), 'kg');
+  } else if (pts.length >= 2) {
     const mxv = Math.max(...pts.map(p => p.v)); pts.forEach(p => { p.best = p.v === mxv; });
     const unit = type === 'wr' ? 'kg' : type === 'r' ? 'powt.' : type === 't' ? 's' : sess.some(s => s.sets.some(x => cAmt(x, profOf(id)) > 0)) ? (profOf(id).dist === 'fl' ? 'piętra' : profOf(id).dist) : 'min';
     h += '<div class="macro-chart"><div class="mc-head"><b>' + (type === 'wr' ? 'Szacowany 1RM' : type === 'r' ? 'Najwięcej powtórzeń' : type === 't' ? 'Najdłuższy czas (s)' : unit === 'piętra' ? 'Piętra' : unit === 'min' ? 'Czas (min)' : 'Dystans (' + unit + ')') + '</b><span class="muted small">' + (type === 'c' ? 'z każdego treningu' : 'najlepsza seria z każdego treningu') + '</span></div><div class="chart-wrap">' + lineChart(pts, unit, 'Postęp: ' + ex.name) + '</div></div>';
   }
+  if (type === 'wr' && ws.length) {   // relative strength: e1RM ÷ that day's body weight
+    const rel = recent.map(s => { const b = bestSet(s.sets, type) || {}, e = e1rm(b.kg, b.reps), m = bwOf(s.date); return { k: s.date, v: Math.round(e / m * 100) / 100, tip: fmt(e / m, 2) + '× masy ciała · 1RM ' + fmtW(r1(e)) + ' kg przy ' + fmtKg(m) + ' kg' }; }).filter(p => p.v > 0);
+    if (rel.length >= 2) h += chart('Względem masy ciała', 'szacowany 1RM ÷ masa ciała', rel, '×', 0.2);
+  }
+  if ((type === 'wr' || share > 0) && !ws.length && pts.length >= 2) h += '<div class="muted small">Wykresy względem masy ciała pojawią się po dodaniu pomiaru wagi (Pomiar).</div>';
   h += '<div><h3 class="eyebrow" style="margin:0 0 4px">Historia (' + sess.length + ')</h3><div class="xi-sess">' + sess.slice(0, 40).map(s => {
     const b = bestSet(s.sets, type);
     return '<div class="ss"><span class="d">' + shortDate(s.date) + '</span><span>' + s.sets.map(x => (x.type === 'w' ? '<span class="muted">' : '') + esc(setText(x, type, id)) + (x.type === 'w' ? '</span>' : '')).join(', ') + '</span><span class="b">' + (type === 'wr' && b ? fmtW(Math.round(e1rm(b.kg, b.reps))) + ' kg' : '') + '</span></div>';
@@ -144,9 +171,9 @@ function fitAction(a, t) {
     case 'mode': {
       const m = ui.mode === 'fit' ? 'eat' : 'fit';   // a tap anywhere on the switch flips to the other mode
       ui.mode = m; prefSet('mode', m);
-      const v = prefGet('view:' + m), list = m === 'fit' ? FIT_VIEWS : EAT_VIEWS;
-      ui.view = list.includes(v) ? v : list[0];
-      if (ui.view === 'workout') ui.wkId = null;
+      // Ćwicz always opens Trening (the active workout if there is one), Jedz always the Dziennik
+      if (m === 'fit') { ui.view = 'workout'; prefSet('view:fit', 'workout'); ui.wkId = null; ui.wkSummary = null; }
+      else { ui.view = 'diary'; prefSet('view:eat', 'diary'); }
       render(); scrollTop(); return true;
     }
     case 'wk-empty': startWorkout({}); return true;
