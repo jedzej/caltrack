@@ -342,6 +342,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .ai-dir.on:has(.ai-more) button { padding-bottom: 4px; }
 .ai-more { padding: 0 12px 10px 44px; font-size: 13.5px; }
 .ai-dir ol { margin: 2px 0 8px; padding-left: 18px; display: grid; gap: 4px; line-height: 1.4; }
+.ai-warn { margin-top: 4px; padding: 8px 10px; border-left: 4px solid var(--warn); background: var(--card); font-size: 13px; line-height: 1.4; }
+.ai-warn b { color: var(--warn); }
 .ai-ptext { margin: 2px 0 8px; white-space: pre-wrap; line-height: 1.4; }
 .ai-dir.saved b::after { content: 'mój'; margin-left: 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 4px; vertical-align: 2px; }
 .ai-own { display: grid; gap: 10px; }

@@ -102,7 +102,8 @@ function aiContext() {
     '- Pojedyncze ważenia wahają się o 1–2 kg (woda, sól, glikogen, treść jelit). Patrz na trend (średnie 7-dniowe), nie na różnice z dnia na dzień.',
     '- Nie znasz mojego wieku, płci, wzrostu, aktywności poza treningami ani stanu zdrowia. Jeśli są potrzebne do wniosku, zapytaj.',
     '- Nie jesteś lekarzem ani dietetykiem. Przy niepokojących sygnałach (bardzo niskie spożycie, szybki spadek wagi, objawy przetrenowania) zasugeruj konsultację ze specjalistą.',
-    '- Odpowiadaj po polsku i konkretnie: najpierw najważniejsze wnioski, potem szczegóły. Tabele tam, gdzie porównujesz liczby.',
+    '- Odpowiadaj po polsku, celnie i zwięźle: bez wstępów, uprzejmości, powtarzania moich danych i ogólnych porad, które pasują do każdego. Krótkie zdania, punkty i tabele zamiast akapitów; każde zdanie ma nieść informację.',
+    '- Najpierw najważniejsze wnioski (kilka punktów), potem tylko te szczegóły, które je uzasadniają. Rozwijaj temat dopiero, gdy o to poproszę.',
     '- Na końcu zaproponuj 2–3 pytania, które mogę zadać dalej. To początek rozmowy: potem odpowiadaj na moje pytania, korzystając z tych samych danych.'
   ].join('\n');
 }

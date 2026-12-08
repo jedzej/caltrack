@@ -30,6 +30,12 @@ function aiBuild() {
   if (!AI_SCOPE_KEYS.some(k => sc[k])) return { err: 'Zaznacz, które dane udostępnić.' };
   return { ...aiReport(state, { from: r.from, to: r.to, scopes: sc, task, today: todayKey(), bandOrder: fitPref('bands') }), name: 'caltrack-analiza-' + r.from + '_' + r.to + '.md' };
 }
+// What the direction needs; a warning when some of it is not shared (nothing is checked for you).
+function aiNeedsHTML(d, sc) {
+  const miss = d.needs.filter(k => !sc[k]), label = k => '„' + AI_SCOPES.find(s => s[0] === k)[1] + '”';
+  return miss.length ? '<div class="ai-warn" role="note"><b>Brakuje danych do tej analizy:</b> ' + miss.map(label).join(', ') + '. Zaznacz je wyżej w „Dane do udostępnienia”, inaczej analiza będzie niepełna.</div>'
+    : '<div class="muted small">Potrzebne dane: ' + d.needs.map(k => AI_SCOPE_SHORT[k]).join(', ') + '.</div>';
+}
 let aiHtml = { scopes: '', dirs: '' };   // re-render only on change: keeps an armed "Usuń"
 function renderAi() {
   if (ui.stab !== 'ai') return;
@@ -39,7 +45,7 @@ function renderAi() {
   renderRange($('ai-range'), 'aiRange', 28);
   const card = (id, title, short, body, cls) => '<div class="ai-dir' + (cls || '') + (c === id ? ' on' : '') + '"><button type="button" role="radio" aria-checked="' + (c === id) + '" data-action="ai-dir" data-id="' + esc(id) + '"><i aria-hidden="true"></i><span><b>' + esc(title) + '</b><small>' + esc(short) + '</small></span></button>' +
     (body && c === id ? '<div class="ai-more">' + body + '</div>' : '') + '</div>';   // the points only under the chosen one
-  const dh = AI_DIRS.map(d => card('d:' + d.id, d.title, d.short, '<ol>' + d.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ol><div class="muted small">Potrzebne dane: ' + d.needs.map(k => AI_SCOPE_SHORT[k]).join(', ') + ' (zaznaczają się same po wybraniu).</div>')).join('') +
+  const dh = AI_DIRS.map(d => card('d:' + d.id, d.title, d.short, '<ol>' + d.points.map(p => '<li>' + esc(p) + '</li>').join('') + '</ol>' + aiNeedsHTML(d, sc))).join('') +
     aiSaved().map(p => card('p:' + p.id, p.name, p.text.length > 90 ? p.text.slice(0, 88).trimEnd() + '…' : p.text, '<p class="ai-ptext">' + esc(p.text) + '</p><div class="row"><button type="button" class="btn sm" data-action="ai-edit" data-id="' + esc(p.id) + '">Edytuj</button><button type="button" class="btn sm danger" data-action="ai-del" data-id="' + esc(p.id) + '" data-arm-label="Usunąć?">Usuń</button></div>', ' saved')).join('') +
     card('own', 'Własny prompt', 'Napisz, o co chcesz zapytać; możesz go zapisać na później.', '', ' own');
   if (dh !== aiHtml.dirs) { $('ai-dirs').innerHTML = dh; aiHtml.dirs = dh; }
@@ -89,8 +95,6 @@ function aiAction(a, t) {
   switch (a) {
     case 'ai-dir': {
       const id = t.dataset.id; prefSet('ai:dir', id); aiMsg('');
-      const d = id.startsWith('d:') && AI_DIRS.find(x => 'd:' + x.id === id);
-      if (d) { const sc = aiScopes(); for (const k of d.needs) sc[k] = true; prefSet('ai:scopes', JSON.stringify(sc)); }
       renderAi(); if (id === 'own') $('ai-text').focus(); return true;
     }
     case 'ai-edit': {
