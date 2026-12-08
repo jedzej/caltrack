@@ -245,8 +245,8 @@ html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76p
 .diary-head .day-bar .db-bal .db-s { margin-top: 3px; }
 .diary-head .day-bar .wg-tip, .diary-head .day-bar .kleft { grid-row: 3; }
 .diary-head .day-bar .blind-bar { grid-column: 1 / 6; grid-row: 1 / span 2; }
-html[data-dl="2"] .add-bar:not(:has(#day-sum-back:not([hidden]))) { padding-block: 0; border-top: 0; }   /* empty unless the day summary's "Wróć do dziennika" shows */
-html[data-dl="2"] .add-bar #add-open { display: none; }   /* no big "Dodaj": every meal has its own [+] */
+.add-bar:not(:has(#day-sum-back:not([hidden]))) { padding-block: 0; border-top: 0; }   /* empty unless the day summary's "Wróć do dziennika" shows */
+.add-bar #add-open { display: none; }   /* no big "Dodaj": every meal has its own [+] */
 .btn.big { min-height: 56px; font-size: 17px; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; letter-spacing: .03em; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

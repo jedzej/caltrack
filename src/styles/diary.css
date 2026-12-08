@@ -219,31 +219,12 @@
 .entry .eg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; grid-row: span 2; }
 .entry .em { font-size: 12px; color: var(--muted); grid-column: 1; }
 #day-meals .entry .eg { grid-row: span 3; align-self: start; }
-.drow { display: grid; grid-template-columns: minmax(0, 1fr) 46px 40px 26px 26px 30px; gap: 0 6px; align-items: baseline; font-variant-numeric: tabular-nums; }
-.drow.blind { grid-template-columns: minmax(0, 1fr) 52px; }
-.drow > span:not(:first-child) { text-align: right; white-space: nowrap; }
-.dentry.planned { opacity: .62; }
-.meal-head .plan-sum { color: var(--muted); font-weight: 400; font-style: italic; white-space: nowrap; }
-.meal-head .plan-col ~ .dm { opacity: .6; }
-.dentry.planned .dn { font-style: italic; }
 .tag.plan-tag { border-color: var(--muted); color: var(--muted); font-style: normal; }
 .meal-actions .eaten-btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
-.dentry { width: 100%; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 7px 0; text-align: left; cursor: pointer; color: var(--ink); font-size: 14px; }
-@media (hover: hover) { .dentry:hover { background: var(--soft); } }
-.dentry .dn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dentry .dn small { color: var(--muted); font-size: 11.5px; }
-.dentry .dg { font-weight: 600; }
-.dentry .dg small, .dentry .dm { color: var(--muted); font-size: 12.5px; }
-.dentry .dg small { margin-left: 1px; font-weight: 400; }
-.dentry .dk { font-weight: 600; font-size: 13px; }
-.meal-head.drow .dk, .meal-head.drow .dm { font-size: 12.5px; color: var(--muted); }
-.meal-head.drow .dk b { color: var(--ink); }
-.dlegend { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--muted); margin-top: 10px; padding: 0 0 5px; border-bottom: 1px solid var(--hair); }   /* part of the sticky date bar */
 #day-meals { gap: 12px; }
 #day-meals .meal { background: var(--card); border-radius: 0; padding: 7px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }   /* edge to edge: the card spans the whole gutter, its contents keep the page's width */
-#day-meals .dentry, #day-meals .dentry2 { border-bottom-color: var(--sep, var(--hair)); }   /* separators darker than the card, not lighter */
-.diary-head:has(.dlegend:not([hidden])) + #day-meals, .diary-head:has(#day-bar:not([hidden])) + #day-meals { margin-top: -12px; }   /* under the column legend: 6px, not the view's 18px gap */
-.diary-head .dlegend { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }   /* the line under the legend runs the full width */
+#day-meals .dentry2 { border-bottom-color: var(--sep, var(--hair)); }   /* separators darker than the card, not lighter */
+.diary-head:has(#day-bar:not([hidden])) + #day-meals { margin-top: -12px; }   /* under the day bar: 6px, not the view's 18px gap */
 #day-meals .meal-head { border-bottom-color: color-mix(in srgb, var(--ink) 30%, transparent); }   /* softer line under the meal name */
 #day-meals .meal-actions .lnk, #day-meals .meal-add { min-height: 34px; padding: 4px 0; }
 .meal-add, #day-meals .meal-add { background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 0 8px; min-height: 28px; border-radius: 4px; }

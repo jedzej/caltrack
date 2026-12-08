@@ -7,12 +7,13 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
 const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
+const { aiReport, normAiPrompts, AI_DIRS } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -496,5 +497,35 @@ test('training: own bands sync in settings (sanitised), sets keep their keys', (
   assert.deepEqual(st.settings.bands, [{ k: 'c:abc123', name: 'różowa b15/b', color: '#e05297' }]);
   assert.equal(st.workouts[0].items[0].sets[0].band, 'c:abc123');
   assert.deepEqual(normalizeState(st).settings.bands, st.settings.bands);
+});
+test('Analiza AI: the Markdown file has the context, task and only the data chosen; saved prompts sync in settings', () => {
+  const s = normalizeState({ ...defaultState('A'),
+    settings: { aiPrompts: [{ id: 'p1', name: ' Nogi ', text: ' Porównaj tygodnie ' }, { id: 'p2', name: 'pusty', text: '  ' }, { id: 'p1', name: 'dup', text: 'x' }] },
+    entries: [entry('a', 1, { date: '2026-12-01', meal: 'sniadanie', name: 'Owsianka', grams: 80, portion: { u: 'g', n: 80 } }), entry('b', 1, { date: '2026-12-01', meal: 'obiad', planned: true }), entry('c', 1, { date: '2026-11-01' })],
+    weights: [{ id: 'w1', date: '2026-11-30', kg: 80 }, { id: 'w2', date: '2026-12-01', kg: 79 }],
+    workouts: [{ id: 'w', date: '2026-12-02', name: 'Góra', startedAt: 0, endedAt: 3600000, items: [
+      { ex: 'e:wyc-sztanga-plaska', sets: [{ type: 'w', kg: 40, reps: 10, done: true }, { kg: 80, reps: 8, done: true }, { kg: 85, reps: 5, done: false }] },
+      { ex: 'e:podciag-guma', sets: [{ band: 'czerwona', reps: 8, done: true }, { band: 'none', reps: 3, type: 'f', done: true }] }] }],
+    plans: [{ id: 'pl', name: 'Push', items: [{ ex: 'e:wyc-sztanga-plaska', sets: 4, rmin: 6, rmax: 8, kg: 80, rest: 150 }] }] });
+  assert.deepEqual(s.settings.aiPrompts, [{ id: 'p1', name: 'Nogi', text: 'Porównaj tygodnie' }]);
+  assert.deepEqual(normalizeState(s).settings.aiPrompts, s.settings.aiPrompts);
+  const all = { meals: true, weights: true, goals: true, workouts: true, plans: true };
+  const { md, counts } = aiReport(s, { from: '2026-11-30', to: '2026-12-02', scopes: all, task: { title: 'T', text: 'Zrób to' }, today: '2026-12-02', bandOrder: ['zolta', 'czerwona'] });
+  for (const h of ['## Kontekst (instrukcja systemowa)', '## Zadanie', '**T**', 'Zrób to', '## Jak czytać dane', '## Cele', '## Dzień po dniu', '## Posiłki', '## Treningi', '## Plany treningowe', 'Moje gumy od najlżejszej do najmocniejszej: żółta, czerwona.'])
+    assert.ok(md.includes(h), h);
+  assert.ok(md.includes('- Owsianka, 80 g: 80 kcal, B 0.8'), 'entry line');
+  assert.ok(!md.includes('Pb'), 'planned entry left out');
+  const ean = aiReport(normalizeState({ ...defaultState('A'), entries: [entry('e', 1, { date: '2026-12-01', code: '5900864784724', name: 'Jogurt' })] }), { from: '2026-12-01', to: '2026-12-01', scopes: { meals: true }, task: { text: 'x' } }).md;
+  assert.ok(ean.includes('- Jogurt [EAN 5900864784724], 100 g'), 'barcode for Open Food Facts');
+  assert.ok(!md.includes('2026-11-01'), 'outside the range');
+  assert.ok(md.includes('| 2026-11-30 | pn | – | – | – | – | brak zapisu |'), 'an empty day says so');
+  assert.ok(md.includes('R 40×10 · 80×8, 1RM ≈ 101 kg'), 'warm-up mark, not-done set dropped, e1RM');
+  assert.ok(md.includes('Podciąganie z asystą gumy (plecy, guma, asysta): czerwona×8 · bez gumy×3 U'), 'bands');
+  assert.ok(md.includes('Serie robocze: 3, objętość 640 kg.'), 'work sets without the warm-up');
+  assert.ok(md.includes(': 4 × 6–8, start 80 kg, przerwa 2:30'), 'plan item');
+  assert.deepEqual([counts.entries, counts.weights, counts.workouts, counts.plans, counts.days], [1, 2, 1, 1, 3]);
+  const only = aiReport(s, { from: '2026-11-30', to: '2026-12-02', scopes: { workouts: true }, task: { text: 'x' } }).md;
+  for (const h of ['## Posiłki', '## Cele', '## Plany', 'waga', 'Owsianka']) assert.ok(!only.includes(h), 'not chosen: ' + h);
+  assert.ok(AI_DIRS.length >= 5 && AI_DIRS.length <= 8);
 });
 console.log(`\n${passed} tests passed`);

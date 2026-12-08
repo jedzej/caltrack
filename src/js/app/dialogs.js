@@ -155,9 +155,6 @@ function saveEntry() {
 
 /* ---------- Two-step confirm ---------- */
 const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M11 13l9-9M14 4h6v6"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>', more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>', plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
-// Diary layout (per device): '2' = every entry on two lines (name + portion, then kcal · B · T · W); meal icons in the
-// header line, the meal's total next to "+ Dodaj". 'cols' = the original one-line rows under the g/kcal/B/T/W legend.
-const twoLine = () => (prefGet('dlayout') || '2') === '2';
 // The meal's "⋮": a modal with what can be done with the meal as tiles (copy from / to another day, save as recipe, share;
 // all but the first need entries) and "Usuń posiłek" on the left of the footer, by "Anuluj".
 const mealMenuHTML = m => '<button type="button" class="mh-ico" data-action="meal-menu" data-meal="' + m + '" aria-haspopup="dialog" title="Więcej" aria-label="Więcej: ' + MEAL_LABELS[m] + '">' + ICONS.more + '</button>';

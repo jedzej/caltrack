@@ -245,7 +245,7 @@ function macroGramsFromPct(kcal, pp, fp, cp) {
   return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
 }
 function defaultState(deviceId) {
-  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
 }
 function normalizeState(s) {
   if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
@@ -256,7 +256,7 @@ function normalizeState(s) {
   const g = st.goals || {};
   base.settings = {
     goals: { kcal: num(g.kcal, DEFAULT_GOALS.kcal), p: num(g.p, DEFAULT_GOALS.p), f: num(g.f, DEFAULT_GOALS.f), c: num(g.c, DEFAULT_GOALS.c) },
-    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), bands: normBands(st.bands), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
+    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), bands: normBands(st.bands), aiPrompts: normAiPrompts(st.aiPrompts), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
   };
   base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({
     id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'kolacja', code: e.code || null, customId: e.customId || null,

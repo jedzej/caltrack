@@ -61,7 +61,6 @@
         <div class="label"><button type="button" class="date-pick" data-action="cal-open" aria-haspopup="dialog" aria-label="Wybierz dzień z kalendarza"><strong id="date-label">Dziś</strong><span id="date-sub" class="muted small"></span> <span class="cal-ico" aria-hidden="true">▾</span></button></div>
         <button type="button" class="iconbtn" id="date-next" data-action="date-next" aria-label="Następny dzień">&#8250;</button>
       </div>
-      <div class="drow dlegend" id="dlegend" aria-hidden="true"><span></span><span class="dg">g</span><span class="dk">kcal</span><span class="dm">B</span><span class="dm">T</span><span class="dm">W</span></div>
       </div>
       <div id="day-meals" class="view"></div>
       <div id="day-sum" class="day-sum" hidden>
@@ -98,7 +97,7 @@
       <div class="history-box">
         <div id="history-content" class="history-box"></div>
         <div id="history-veil" class="veil" hidden>
-          <p style="margin:0;font-weight:600">Tryb w ciemno ukrywa historię kalorii.</p>
+          <p style="margin:0;font-weight:600">Kalorie ukryte: historia kalorii też jest niewidoczna.</p>
           <button type="button" class="btn" id="history-reveal" data-action="history-reveal">Pokaż mimo to</button>
         </div>
       </div>
@@ -150,6 +149,7 @@
         <button type="button" role="tab" data-action="stab" data-tab="trening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11"/></svg><span>Trening</span></button>
         <button type="button" role="tab" data-action="stab" data-tab="wyglad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg><span>Wygląd</span></button>
         <button type="button" role="tab" data-action="stab" data-tab="dane"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7"/></svg><span>Dane</span></button>
+        <button type="button" role="tab" data-action="stab" data-tab="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5l1.6 4.4a3 3 0 0 0 1.8 1.8L17.8 11.3l-4.4 1.6a3 3 0 0 0-1.8 1.8L10 19.1l-1.6-4.4a3 3 0 0 0-1.8-1.8L2.2 11.3l4.4-1.6a3 3 0 0 0 1.8-1.8z"/><path d="M18 3v4M16 5h4M18.5 15.5v3M17 17h3"/></svg><span>Analiza AI</span></button>
         <button type="button" role="tab" data-action="stab" data-tab="info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span>Info</span></button>
       </div>
 
@@ -216,7 +216,7 @@
       </div>
 
       <div class="set-group" data-stab="cele" id="goal-hist-set">
-        <div id="goal-hist" class="goal-hist"></div>
+        <div class="row"><button type="button" class="btn" data-action="goal-hist-open" aria-haspopup="dialog" id="goal-hist-btn">Pokaż historię celów</button></div>
       </div>
 
       <div class="set-group" id="meals-set" data-stab="posilki">
@@ -247,10 +247,6 @@
         <div id="fs-bands" class="fs-bands"></div>
       </div>
 
-      <div class="set-group" data-stab="cele">
-        <h3 class="eyebrow" style="margin:0">Tryb w ciemno</h3>
-        <div class="row"><span class="grow muted small">Ukrywa kalorie, makro i historię. Przez cały dzień tylko dodajesz, a wynik sprawdzasz przyciskiem „Sprawdź cel”.</span><button type="button" class="btn" id="set-blind" data-action="toggle-blind">Włącz</button></div>
-      </div>
 
       <div class="set-group" data-stab="wyglad">
         <h3 class="eyebrow" style="margin:0">Motyw</h3>
@@ -261,13 +257,8 @@
             <button type="button" id="theme-dark" data-action="theme" data-theme-val="dark">Ciemny</button>
           </div>
         </div>
-        <h3 class="eyebrow" style="margin:6px 0 0">Układ dziennika</h3>
-        <div class="row">
-          <div class="seg" role="group" aria-label="Układ dziennika">
-            <button type="button" id="dlayout-2" data-action="dlayout" data-v="2">Dwie linie</button>
-            <button type="button" id="dlayout-cols" data-action="dlayout" data-v="cols">Kolumny</button>
-          </div>
-        </div>
+        <h3 class="eyebrow" style="margin:6px 0 0">Ukryj kalorie</h3>
+        <div class="row"><span class="grow muted small">Ukrywa kalorie, makro i historię. Przez cały dzień tylko dodajesz, a wynik sprawdzasz przyciskiem „Sprawdź cel”.</span><button type="button" class="btn" id="set-blind" data-action="toggle-blind">Włącz</button></div>
       </div>
 
       <div class="set-group" data-stab="dane" id="import-section">
@@ -350,6 +341,38 @@
           <div class="row"><button type="button" class="btn danger" id="wipe-go" data-action="wipe-go" disabled>Usuń wszystkie dane</button><button type="button" class="btn ghost" data-action="wipe-cancel">Anuluj</button></div>
         </div>
         <div id="wipe-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group" data-stab="ai" id="ai-data">
+        <h3 class="eyebrow" style="margin:0">Dane do udostępnienia</h3>
+        <div class="muted small">Powstaje plik Markdown: opis kontekstu dla modelu (instrukcja systemowa), zadanie i wybrane dane. Udostępnisz go do aplikacji Claude, ChatGPT albo innego czatu i porozmawiasz o swoich danych.</div>
+        <div id="ai-scopes" class="ai-scopes"></div>
+        <h3 class="eyebrow" style="margin:6px 0 0">Zakres czasu</h3>
+        <div id="ai-range" class="ai-range"></div>
+        <div id="ai-count" class="muted small" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group" data-stab="ai" id="ai-task">
+        <h3 class="eyebrow" style="margin:0">Co przeanalizować</h3>
+        <div id="ai-dirs" class="ai-dirs" role="radiogroup" aria-label="Kierunek analizy"></div>
+        <div id="ai-own" class="ai-own" hidden>
+          <label class="f" for="ai-text">Twój prompt<textarea id="ai-text" rows="5" placeholder="Np. Porównaj moje tygodnie z treningiem nóg i bez: ile jem i jak śpię… (dane i kontekst dołączę sam)"></textarea></label>
+          <div class="ai-save">
+            <label class="f" for="ai-name">Nazwa do zapisania<input type="text" id="ai-name" autocomplete="off" maxlength="60" placeholder="Np. Tygodnie nóg"></label>
+            <button type="button" class="btn" id="ai-save" data-action="ai-save">Zapisz prompt</button>
+          </div>
+          <div id="ai-own-msg" class="msg" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="set-group" data-stab="ai" id="ai-go">
+        <div class="data-btns">
+          <button type="button" class="btn primary" data-action="ai-share">Udostępnij do czatu z AI</button>
+          <button type="button" class="btn" data-action="ai-copy">Kopiuj do schowka</button>
+          <button type="button" class="btn" data-action="ai-download">Pobierz plik .md</button>
+        </div>
+        <div id="ai-msg" class="msg" aria-live="polite"></div>
+        <div class="muted small">W aplikacji czatu wybierz plik z arkusza udostępniania i wyślij. Model najpierw zrobi analizę, potem możesz dopytywać. Dane trafiają do dostawcy tego czatu.</div>
       </div>
 
       <div class="set-group about" id="about" data-stab="info">
@@ -672,6 +695,15 @@
     </div>
 </div>
 
+<dialog id="dlg-ghist" class="dlg-top" aria-labelledby="gh-title">
+  <div class="dlg">
+    <h2 id="gh-title">Historia celów</h2>
+    <div class="muted small">Każdy cel obowiązuje od swojej daty do następnej zmiany. Usunięcie celu przenosi jego dni na cel obowiązujący wcześniej.</div>
+    <div id="goal-hist" class="goal-hist"></div>
+    <div class="dlg-actions"><div class="rightside"><button type="button" class="btn primary" data-action="dlg-close">Zamknij</button></div></div>
+  </div>
+</dialog>
+
 <dialog id="dlg-wghelp" class="dlg-top" aria-labelledby="wgh-title">
   <div class="dlg">
     <h2 id="wgh-title">Jak osiągam cel wagowy</h2>
@@ -722,6 +754,7 @@
 /*@include js/pure/core.js*/
 /*@include js/pure/training.js*/
 /*@include js/pure/goals.js*/
+/*@include js/pure/ai.js*/
 /*@include js/pure/qr.js*/
 /*@include js/app/state.js*/
 /*@include js/app/db.js*/
@@ -739,6 +772,7 @@
 /*@include js/app/training-plans.js*/
 /*@include js/app/training-library.js*/
 /*@include js/app/goals.js*/
+/*@include js/app/ai.js*/
 /*@include js/app/events.js*/
 /*@include js/app/boot.js*/
 </script>

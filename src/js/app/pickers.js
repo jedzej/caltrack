@@ -166,6 +166,7 @@ function renderSettings() {
   $('goal-fields').hidden = kind !== 'kcal';
   $('g-save').textContent = kind === 'none' ? 'Zapisz: tylko zliczanie' : 'Zapisz cele';
   renderStabs(kind);
+  renderAi();
   $('g-cancel').hidden = !ed; $('g-head').textContent = ed ? 'Edycja celu od ' + (ed.date === GOAL_START ? 'początku' : dmy(ed.date)) : ''; $('g-head').hidden = !ed;   // a heading only while editing an older goal
   const g = ed && !ed.none ? ed : curGoal || state.settings.goals;
   if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
@@ -191,7 +192,6 @@ function renderSettings() {
   if (cur) $('drive-link').textContent = driveLink(cur);
   const th = prefGet('theme') || 'system';
   for (const t of ['system', 'light', 'dark']) $('theme-' + t).setAttribute('aria-pressed', String(th === t));
-  for (const v of ['2', 'cols']) $('dlayout-' + v).setAttribute('aria-pressed', String(twoLine() === (v === '2')));
   $('about-db').textContent = DB.ready ? 'Baza produktów: ' + fmt(DB.rows.length) + ' produktów' + (DB.generated ? ', wygenerowana ' + new Date(DB.generated).toLocaleDateString('pl-PL') : '') + (DB.sample ? ' (DANE PRZYKŁADOWE)' : '') + '. Wczytana w ' + DB.ms + ' ms.' : (DB.error ? 'Baza produktów niedostępna.' : 'Baza produktów: wczytywanie…');
   if (Sync.clientId() && !Sync.envProblem()) Sync.loadGIS().catch(() => { });
   $('howto-origin').textContent = /^https?:$/.test(location.protocol) ? location.origin : '(otwórz aplikację przez http:// lub https://)';

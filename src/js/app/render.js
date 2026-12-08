@@ -12,7 +12,6 @@ function productButton(p, idx) {
 function render() {
   setCustomBands(state.settings && state.settings.bands);   // your own bands (synced): names and colours for sets and pickers
   document.documentElement.dataset.blind = blind() ? '1' : '0';
-  document.documentElement.dataset.dl = twoLine() ? '2' : 'cols';
   // Entering the Diary (from another view, at start, or back to the app after 30 s away): every meal folded but the current one
   if (ui.view === 'diary' && (ui._lastView !== 'diary' || (ui._hiddenAt && Date.now() - ui._hiddenAt > 30000))) { ui.mealOpen = {}; ui.mealReset = Date.now(); }
   ui._lastView = ui.view; ui._hiddenAt = 0;
@@ -86,7 +85,7 @@ function renderDayInfo() {
       const st = gq ? goalStatus(eaten[q], gq) : '';   // under / ok / over, as in the day bar
       return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td' + (st ? ' class="' + st + '"' : '') + '>' + fmt(eaten[q]) + ' ' + u + '</td>' + (hasPlan ? '<td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td>' : '') + '<td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (st ? ' class="' + st + '"' : '') + '>' + (gq ? (bl > 0 ? '+' : bl < 0 ? '−' : '') + fmt(Math.abs(bl)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
     '</tbody></table>' + (hasGoal ? '<div class="muted small">Cel ' + (g.source === 'auto' ? 'ustawiony automatycznie z celu wagowego' : 'ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.</div>' : '') +
-    (twoLine() && list.length ? '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>' : '') +   // two-line layout: only here
+    (list.length ? '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>' : '') +
     '</div><div class="dd-sec"><h3>Bilans</h3>';
   if (tdee) {
     const word = v => v < 0 ? 'deficyt' : v > 0 ? 'nadwyżka' : 'na zero';
@@ -120,7 +119,7 @@ function renderDiary() {
   const g = goalAt(state, k) || { kcal: 0, p: 0, f: 0, c: 0 };   // no goal: plain totals
   // Bottom bar: the day totals, or (blind mode) a short note with "Sprawdź cel"
   if (blind()) $('day-bar').classList.remove('has-bal');
-  if (blind()) $('day-bar').innerHTML = '<div class="blind-bar"><span><b>Tryb w ciemno</b> Liczby są ukryte. Dodawaj wszystko, wynik sprawdzisz na koniec dnia.</span>' +
+  if (blind()) $('day-bar').innerHTML = '<div class="blind-bar"><span><b>Kalorie ukryte</b> Liczby są niewidoczne. Dodawaj wszystko, wynik sprawdzisz na koniec dnia.</span>' +
     '<button type="button" class="btn sm" id="check-goal" data-action="check-open">Sprawdź cel</button></div>';
   else {
     const t = sumEntries(list);
@@ -144,42 +143,22 @@ function renderDiary() {
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
     const bal = balanceRow(k, r, t.kcal, g.kcal);
     $('day-bar').classList.toggle('has-bal', !!bal);
-    $('day-bar').innerHTML = (twoLine() ? '<span class="dbl" aria-hidden="true">KCAL</span><span class="dbl" aria-hidden="true">B</span><span class="dbl" aria-hidden="true">T</span><span class="dbl" aria-hidden="true">W</span>' : '') + (wgPendingAt(k) ? '<div class="wg-tip"><b>Cel wagowy: zbieram dane.</b> ' + WG_PENDING_TIP + '</div>' : '') + meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
+    $('day-bar').innerHTML = '<span class="dbl" aria-hidden="true">KCAL</span><span class="dbl" aria-hidden="true">B</span><span class="dbl" aria-hidden="true">T</span><span class="dbl" aria-hidden="true">W</span>' + (wgPendingAt(k) ? '<div class="wg-tip"><b>Cel wagowy: zbieram dane.</b> ' + WG_PENDING_TIP + '</div>' : '') + meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
   }
   const sum = !!ui.daySum && !blind();
   $('day-sum').hidden = !sum; $('day-meals').hidden = sum; $('day-bar').hidden = sum; $('add-open').hidden = sum; $('day-sum-back').hidden = !sum;   // the summary replaces the meals; the bottom bar holds only "Wróć do dziennika"
-  if (sum) { $('dlegend').hidden = true; renderDayInfo(); requestAnimationFrame(updateDiaryHead); return; }
+  if (sum) { renderDayInfo(); requestAnimationFrame(updateDiaryHead); return; }
   requestAnimationFrame(updateDiaryHead);
-  { const db = $('day-bar');   // two-line layout: the day's totals at the top, under the column legend
-    if (twoLine()) { if (db.parentNode !== $('diary-head')) $('diary-head').appendChild(db); }
-    else if (db.nextElementSibling !== $('day-sum-back')) $('day-sum-back').parentNode.insertBefore(db, $('day-sum-back')); }
+  { const db = $('day-bar');   // the day's totals at the top, in the sticky head
+    if (db.parentNode !== $('diary-head')) $('diary-head').appendChild(db); }
   let mh = '';
   const mc = mealCfg(), nowM = k === todayKey() ? nowMeal() : null;
   for (const m of MEALS) {
     const items = list.filter(e => e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
     if (!mc[m].on && !items.length) continue;
     const sum = sumEntries(items);
-    if (twoLine()) { mh += mealTwoLineHTML(m, items, sum, m === nowM, k); continue; }
-    const cols = (g, k, pp, f, c, cls) => '<span class="dg">' + g + '</span>' + (blind() ? '' : '<span class="dk' + (cls || '') + '">' + k + '</span><span class="dm">' + pp + '</span><span class="dm">' + f + '</span><span class="dm">' + c + '</span>');
-    mh += '<div class="meal" data-meal="' + m + '"><div class="meal-head drow' + (blind() ? ' blind' : '') + '"><h3>' + MEAL_LABELS[m] + (m === nowM ? ' <span class="now-clk" title="Teraz">' + CLOCK + '<span class="sr-only">teraz</span></span>' : '') + '</h3>' +
-      (items.length ? (items.every(e => e.planned) ? (() => { const ps = sumEntries(items.map(e => ({ ...e, planned: false }))); return cols('', '<span class="plan-sum">plan ' + fmt(ps.kcal) + '</span>', fmt(ps.p), fmt(ps.f), fmt(ps.c), ' plan-col'); })()
-        : cols('', '<b>' + fmt(sum.kcal) + '</b>', fmt(sum.p), fmt(sum.f), fmt(sum.c))) : '') + '</div>';
-    const planned = items.filter(e => e.planned).length;
-    for (const e of items) {
-      const n = entryNutrition(e);
-      mh += '<button type="button" class="drow dentry' + (blind() ? ' blind' : '') + (e.planned ? ' planned' : '') + '" data-action="edit-entry" data-id="' + esc(e.id) + '" title="' + esc(e.name + (e.brand ? ' · ' + e.brand : '') + (e.planned ? ' (zaplanowane)' : '')) + '"><span class="dn">' + (e.planned ? '<span class="tag plan-tag">plan</span>' : '') + esc(e.name) + (e.portion ? ' <small class="pq">' + esc(portionText(e.portion)) + '</small>' : '') + (e.brand ? ' <small>' + esc(e.brand) + '</small>' : '') + '</span>' +
-        cols(fmt(e.grams) + '<small>g</small>', fmt(n.kcal), fmt(n.p), fmt(n.f), fmt(n.c)) + '</button>';
-    }
-    mh += '<div class="meal-actions"><button type="button" class="meal-add" data-action="add-to-meal" data-meal="' + m + '" aria-label="Dodaj do: ' + MEAL_LABELS[m] + '">+ Dodaj</button>' +
-      (planned && k <= todayKey() ? '<button type="button" class="btn sm eaten-btn" data-action="meal-eaten" data-meal="' + m + '">✓ Zjedzone' + (planned > 1 ? ' (' + planned + ')' : '') + '</button>' : '') +
-      '<span class="ma-ico"><button type="button" class="ico" data-action="copy-from" data-meal="' + m + '" title="Kopiuj z innego dnia" aria-label="Kopiuj do: ' + MEAL_LABELS[m] + ' z innego dnia">' + ICONS.from + '</button>' +
-      (items.length ? '<button type="button" class="ico" data-action="copy-to" data-meal="' + m + '" title="Kopiuj do innego dnia" aria-label="Kopiuj ' + MEAL_LABELS[m] + ' do innego dnia">' + ICONS.to + '</button>' +
-        '<button type="button" class="ico" data-action="recipe-save" data-meal="' + m + '" title="Zapisz jako przepis" aria-label="Zapisz ' + MEAL_LABELS[m] + ' jako przepis">' + ICONS.recipe + '</button>' +
-        '<button type="button" class="ico" data-action="share-meal" data-meal="' + m + '" title="Udostępnij" aria-label="Udostępnij ' + MEAL_LABELS[m] + '">' + ICONS.share + '</button>' +
-        '<button type="button" class="ico danger" data-action="delete-meal" data-meal="' + m + '" data-arm-label="Usunąć?" title="Usuń posiłek" aria-label="Usuń posiłek: ' + MEAL_LABELS[m] + '">' + ICONS.del + '</button>' : '') + '</span></div></div>';
+    mh += mealTwoLineHTML(m, items, sum, m === nowM, k);
   }
-  if (list.length && !twoLine()) mh += '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>';
-  $('dlegend').hidden = blind() || twoLine();   // two-line layout: the column names are the day bar's first row
   $('day-meals').innerHTML = mh;
 }
 

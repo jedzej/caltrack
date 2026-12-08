@@ -38,7 +38,7 @@ dialog::backdrop { background: rgba(6, 8, 9, .8); }
 .unit-sel { width: auto !important; height: 44px; min-height: 44px !important; min-width: 56px; max-width: 170px; padding: 0 26px 0 10px !important; font-weight: 700; font-size: 16px; border: 2px solid var(--ink) !important; border-radius: 4px;
   -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888f94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; background-size: 11px 8px; }
 .unit-sel:disabled { opacity: 1; border-color: var(--hair) !important; color: var(--muted); background-image: none; -webkit-appearance: none; appearance: none; padding: 0 10px !important; }
-.dentry .dn small.pq, .pq { color: var(--accent); font-size: 11.5px; font-weight: 600; }
+.pq { color: var(--accent); font-size: 11.5px; font-weight: 600; }
 .quick { display: flex; flex-wrap: wrap; gap: 5px; }
 .quick button { min-height: 32px; padding: 0 9px; border: 1px solid var(--hair); background: var(--field); border-radius: 3px; cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
 .quick button.rec { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }   /* delicate borders: the portions are suggestions */
@@ -193,10 +193,10 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .set-group:not([hidden]) ~ .set-group:not([hidden]) { border-top: 2px solid var(--ink); padding-top: 18px; }
 #goals-form, #wgoal-set { border-top: 0; padding-top: 0; }   /* the goal's form goes right under the mode switch */
 /* Settings sections: a tab bar (icon + label, underline on the active tab), unlike the boxed option buttons below it */
-.stabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
+.stabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
 .stabs button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 6px 0 7px; margin-bottom: -1.5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .stabs button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.stabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: center; line-height: 1.15; }   /* "Analiza AI" may take two lines on a phone */
 .stabs button[aria-selected="true"] { color: var(--ink); font-weight: 800; border-bottom-color: var(--accent); }
 .stabs button[aria-selected="true"] svg { color: var(--accent); stroke-width: 2.1; }
 @media (hover: hover) { .stabs button:hover { color: var(--ink); } }
@@ -323,3 +323,28 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 #dm-search-pane[hidden] { display: none; }
 .dm-results { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
 .loading { padding: 40px 0; text-align: center; color: var(--muted); }
+
+/* Ustawienia → Analiza AI */
+.ai-scopes, .ai-dirs { display: grid; border: 1px solid var(--hair); background: var(--card); }
+.ai-scope { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border-bottom: 1px solid var(--hair); cursor: pointer; }
+.ai-scope:last-child, .ai-dir:last-child { border-bottom: 0; }
+.ai-scope input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin: 0; }
+.ai-scope span, .ai-dir button span { display: grid; gap: 1px; min-width: 0; }
+.ai-scope b, .ai-dir b { font-weight: 600; font-size: 15px; }
+.ai-scope small, .ai-dir small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.ai-range { display: grid; gap: 8px; }
+.ai-dir { border-bottom: 1px solid var(--hair); }
+.ai-dir.on { background: var(--accent-soft, var(--soft)); box-shadow: inset 3px 0 0 var(--accent); }
+.ai-dir button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 12px 6px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ai-dir button i { flex: none; width: 20px; height: 20px; margin-top: 1px; border: 2px solid var(--muted); border-radius: 50%; }
+.ai-dir.on button i { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4.5px, transparent 5px); }
+.ai-dir.own button, .ai-dir:not(:has(details)) button { padding-bottom: 10px; }
+.ai-dir details { padding: 0 12px 8px 44px; font-size: 13.5px; }
+.ai-dir summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; min-height: 30px; display: flex; align-items: center; width: fit-content; }   /* the click area is the label only, not the whole row */
+.ai-dir ol { margin: 2px 0 8px; padding-left: 18px; display: grid; gap: 4px; line-height: 1.4; }
+.ai-ptext { margin: 2px 0 8px; white-space: pre-wrap; line-height: 1.4; }
+.ai-dir.saved b::after { content: 'mój'; margin-left: 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 4px; vertical-align: 2px; }
+.ai-own { display: grid; gap: 10px; }
+.ai-own textarea { min-height: 110px; }
+.ai-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+@media (hover: hover) { .ai-dir button:hover { background: var(--soft); } .ai-dir.on button:hover { background: none; } }

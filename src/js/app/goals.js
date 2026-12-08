@@ -28,9 +28,10 @@ function lowDataNote(low) {
 }
 function renderGoalHist() {
   const list = liveGoals(state), today = todayKey();
-  if (!list.length) { $('goal-hist').innerHTML = ''; return; }
+  $('goal-hist-btn').textContent = 'Pokaż historię celów' + (list.length ? ' (' + list.length + ')' : '');
+  if (!list.length) { $('goal-hist').innerHTML = ''; if ($('dlg-ghist').open) closeDialog($('dlg-ghist')); return; }
   const cur = list.filter(g => g.date <= today).pop() || list[0];
-  $('goal-hist').innerHTML = '<div class="eyebrow" style="padding:8px 0 4px">Historia celów</div>' + list.slice().reverse().map(g =>
+  $('goal-hist').innerHTML = list.slice().reverse().map(g =>
     '<div class="gh-row' + (g === cur ? ' cur' : '') + (ui.goalEdit === g.date ? ' edit' : '') + '"><span class="gd">od ' + (g.date === GOAL_START ? 'początku' : dmy(g.date)) + (g.source === 'auto' ? ' <span class="tag">auto</span>' : '') + '</span>' +
     '<span class="gv">' + (g.meta && g.meta.pending ? 'cel wagowy: kalorie po wyliczeniu zapotrzebowania' : goalText(g)) + '</span>' + (g.meta && !g.meta.pending ? '<span class="gm">' + esc(autoMetaText(g.meta)) + (g.meta.low ? ' · mało danych' : '') + '</span>' : '') +
     '<span class="ga"><button type="button" data-action="goal-edit" data-date="' + g.date + '">Edytuj</button>' +

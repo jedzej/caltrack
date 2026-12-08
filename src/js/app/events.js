@@ -3,7 +3,7 @@ document.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-action]');
   if (!t) return;
   const a = t.dataset.action;
-  if (fitAction(a, t)) return;
+  if (fitAction(a, t) || aiAction(a, t)) return;
   switch (a) {
     case 'wseries': {   // the weight chart's legend: hide / show a series
       const s = t.dataset.s, hs = new Set(local.wHide || []);
@@ -183,7 +183,7 @@ document.addEventListener('click', (ev) => {
       state.settings.wgoal = normWGoal(null); ui.goalEdit = null; ui.autoErr = null;
       Rest.stop(); ui.wkId = null; ui.planDraft = null;
       state.settings.goals = { ...DEFAULT_GOALS }; state.settings.blindMode = false; touchSettings();
-      for (const k of ['tol', 'theme', 'dlayout', 'range:histRange', 'range:measRange']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
+      for (const k of ['tol', 'theme', 'dlayout', 'range:histRange', 'range:measRange', 'range:aiRange', 'ai:scopes', 'ai:dir', 'ai:own']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
       delete ui.histRange; delete ui.measRange; applyTheme();
       ui.date = todayKey();
       $('wipe-confirm').hidden = true; $('wipe-open').hidden = false;
@@ -194,7 +194,8 @@ document.addEventListener('click', (ev) => {
     case 'goals-mode': ui.goalsMode = t.dataset.mode; $('g-msg').textContent = ''; renderGoalsCalc(); break;
     case 'goal-kind': ui.goalKind = t.dataset.kind === savedGoalKind() ? null : t.dataset.kind; ui.goalEdit = null; $('g-msg').textContent = ''; $('wg-msg').textContent = ''; renderSettings(); break;
     case 'stab': ui.stab = t.dataset.tab; prefSet('stab', ui.stab); renderSettings(); scrollTop(); break;
-    case 'goal-edit': ui.goalEdit = t.dataset.date; ui.goalKind = null; $('g-msg').textContent = ''; renderSettings(); $('goals-form').scrollIntoView({ block: 'start', behavior: 'smooth' }); break;
+    case 'goal-hist-open': renderGoalHist(); openDialog($('dlg-ghist')); break;
+    case 'goal-edit': if ($('dlg-ghist').open) closeDialog($('dlg-ghist')); ui.goalEdit = t.dataset.date; ui.goalKind = null; $('g-msg').textContent = ''; renderSettings(); $('goals-form').scrollIntoView({ block: 'start', behavior: 'smooth' }); break;
     case 'goal-cancel': ui.goalEdit = null; ui.goalKind = null; $('g-msg').textContent = ''; renderSettings(); break;
     case 'goal-del': if (armed(t)) { const g = (state.goalLog || []).find(x => x.date === t.dataset.date && !x.deleted); if (g) { g.deleted = true; g.updatedAt = Date.now(); } if (ui.goalEdit === t.dataset.date) ui.goalEdit = null; syncCurrentGoal(); commit(); flash('Usunięto cel. Te dni mają teraz cel obowiązujący wcześniej.'); } break;
     case 'wg-auto': {   // "auto" on fat or carbs: that one gets the rest of the calories; switching it off puts "auto" on the other
@@ -214,7 +215,6 @@ document.addEventListener('click', (ev) => {
       break;
     }
     case 'theme': prefSet('theme', t.dataset.themeVal); applyTheme(); renderSettings(); break;
-    case 'dlayout': prefSet('dlayout', t.dataset.v); renderSettings(); renderDiary(); break;
     case 'meal-toggle': { const key = ui.date + '|' + t.dataset.meal; (ui.mealOpen || (ui.mealOpen = {}))[key] = { v: t.getAttribute('aria-expanded') !== 'true', at: Date.now() }; renderDiary(); break; }
     case 'sync-connect': Sync.connect(); break;
     case 'sync-now': Sync.run('manual', true); break;
