@@ -338,9 +338,9 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .ai-dir button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 12px 6px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ai-dir button i { flex: none; width: 20px; height: 20px; margin-top: 1px; border: 2px solid var(--muted); border-radius: 50%; }
 .ai-dir.on button i { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4.5px, transparent 5px); }
-.ai-dir.own button, .ai-dir:not(:has(details)) button { padding-bottom: 10px; }
-.ai-dir details { padding: 0 12px 8px 44px; font-size: 13.5px; }
-.ai-dir summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; min-height: 30px; display: flex; align-items: center; width: fit-content; }   /* the click area is the label only, not the whole row */
+.ai-dir button { padding-bottom: 10px; }
+.ai-dir.on:has(.ai-more) button { padding-bottom: 4px; }
+.ai-more { padding: 0 12px 10px 44px; font-size: 13.5px; }
 .ai-dir ol { margin: 2px 0 8px; padding-left: 18px; display: grid; gap: 4px; line-height: 1.4; }
 .ai-ptext { margin: 2px 0 8px; white-space: pre-wrap; line-height: 1.4; }
 .ai-dir.saved b::after { content: 'mój'; margin-left: 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 4px; vertical-align: 2px; }
