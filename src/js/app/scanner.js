@@ -1,6 +1,7 @@
 /* ---------- Barcode scanner ---------- */
 const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 const ZBAR_URL = 'https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.11.0/dist/inlined/index.js';
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPadOS reports a Mac
 function lookupCode(raw) {
   const c = String(raw || '').replace(/\D/g, '');
   if (!c) return null;
@@ -86,6 +87,10 @@ const Scanner = {
     this.stop();
     this.ctx = ctx || 'add';
     $(this.ctx === 'fit' ? 'fs-pane' : 'dm-scan-pane').appendChild($('scan-body'));
+    // iOS opens the keyboard only for a focus set inside a tap, and a scan result comes with none. Focused here, inside the tap
+    // on "Skanuj", a field without a keyboard (inputmode none) holds the focus; the amount field then takes it over after the
+    // scan (openEntryDialog) and iOS shows the keyboard, as when the dialog is opened by a tap.
+    if (this.ctx === 'add' && IOS) try { $('scan-kb').focus({ preventScroll: true }); } catch (e) { }
     this.found = false; this.wrong = false; this.msg('');
     $('scan-view').hidden = true;
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
