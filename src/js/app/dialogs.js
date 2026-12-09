@@ -30,6 +30,7 @@ function openEntryDialog(product, entry, opts) {
   const lastP = entry ? entry.portion : lastPortionOf(product);
   const uopts = unitsFor(product, lastP);
   ui.entryUnits = uopts; ui.entryTyped = false;   // typed by hand: a unit change then keeps the number
+  ui.entryAuto = null; ui.entryAutoOff = false; $('de-auto').hidden = true; $('entry-unit').classList.remove('auto');   // the amount switched to grams by itself (see autoGrams)
   $('entry-unit').innerHTML = unitOptions(uopts);
   $('entry-unit').disabled = uopts.length < 2;   // grams only: nothing to choose
   let ui0 = 0, val;
@@ -64,6 +65,18 @@ function openEntryDialog(product, entry, opts) {
   $('entry-grams').focus(); selectAll($('entry-grams'));   // synchronously, inside the tap: iOS opens the keyboard only then (selectAll picks the value)
 }
 function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('de-fav'); b.innerHTML = STAR(on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'; }
+// Typed a number in a unit that makes no sense for one entry ("100" kromek = 6 kg): the number becomes grams, with a note and a way back.
+function autoGrams() {
+  const u = entryUnitObj(), v = num(String($('entry-grams').value).replace(',', '.'), NaN);
+  if (ui.entryAutoOff || u.g === 1 || !implausibleAmount(v, u.g, ui.product && ui.product.kcal)) return;
+  const n = v, w = unitWord(u, n), g = n * u.g;
+  ui.entryAuto = { i: ui.entryUnit, n };
+  ui.entryUnit = 0; $('entry-unit').value = '0'; $('entry-unit').classList.add('auto');
+  $('de-auto').innerHTML = '<span class="da-t"><span class="da-h">Liczę ' + esc(fmt(n)) + ' g</span>, bo ' +
+    esc(fmt(n) + ' ' + w + ' to ' + (g >= 1000 ? fmt(Math.round(g / 100) / 10, Math.round(g / 100) % 10 ? 1 : 0) + ' kg' : fmt(g) + ' g') + (blind() ? '' : ' i ' + fmt(g * num(ui.product.kcal, 0) / 100) + ' kcal') + '.') + '</span>' +
+    '<button type="button" class="btn ghost sm" data-action="entry-auto-undo">Wróć do: ' + esc(fmt(n) + ' ' + w) + '</button>';
+  $('de-auto').hidden = false;
+}
 function setEntryUnit(i, val) { ui.entryUnit = i; ui.entryTyped = false; $('entry-unit').value = String(i); $('entry-grams').value = numIn(val); }
 const entryUnitObj = () => (ui.entryUnits || [])[ui.entryUnit || 0] || { one: 'g', g: 1 };
 function entryGrams() { const v = num(String($('entry-grams').value).replace(',', '.'), NaN), u = entryUnitObj(); return v * u.g; }

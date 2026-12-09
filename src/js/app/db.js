@@ -27,13 +27,22 @@ async function loadDB() {
     console.error(e);
   }
 }
-/* Basic products (generic foods with piece weights), searched first. Code prefix "b:". */
-const BASIC = (() => {
-  const raw = BASIC_RAW && BASIC_RAW.rows || [], F = BASIC_RAW && BASIC_RAW.fields || [], ix = n => F.indexOf(n);
-  return raw.map(r => ({ code: 'b:' + r[ix('id')], customId: null, name: r[ix('name')], brand: '', qty: '', kcal: r[ix('kcal')], p: r[ix('p')], f: r[ix('f')], c: r[ix('c')], serv: null, basic: true,
-    units: (r[ix('units')] || []).map(u => ({ one: u[0], few: u[1], many: u[2], g: u[3] })), norm: fold(r[ix('name')] + ' ' + (r[ix('aliases')] || '')), nname: fold(r[ix('name')]) }));
+/* Built-in products with piece weights, searched first: basic products (generic foods, code prefix "b:") and
+   restaurant items (a fast-food chain's dishes, code prefix "r:", brand = the chain; not marked as basic). */
+function builtinProducts(src, prefix, flag) {
+  const raw = src && src.rows || [], F = src && src.fields || [], ix = n => F.indexOf(n), col = (r, n) => ix(n) >= 0 ? r[ix(n)] : undefined;
+  return raw.map(r => ({ code: prefix + col(r, 'id'), customId: null, name: col(r, 'name'), brand: col(r, 'brand') || '', qty: '', kcal: col(r, 'kcal'), p: col(r, 'p'), f: col(r, 'f'), c: col(r, 'c'), serv: null, [flag]: true,
+    units: (col(r, 'units') || []).map(u => ({ one: u[0], few: u[1], many: u[2], g: u[3] })), norm: fold(col(r, 'name') + ' ' + (col(r, 'aliases') || '') + ' ' + (col(r, 'brand') || '')), nname: fold(col(r, 'name')) }));
+}
+const BASIC = builtinProducts(BASIC_RAW, 'b:', 'basic');
+const RESTAURANT = builtinProducts(RESTAURANT_RAW, 'r:', 'restaurant');
+// The words that name a chain: its brand and the aliases all its items share ("mcdonalds mak maczek")
+(() => {
+  const by = new Map();
+  for (const r of RESTAURANT) { const w = new Set(fold(r.norm).split(' ')); by.set(r.brand, by.has(r.brand) ? new Set([...by.get(r.brand)].filter(x => w.has(x))) : w); }
+  for (const r of RESTAURANT) r.brandNorm = (fold(r.brand) + ' ' + [...by.get(r.brand)].filter(x => !r.nname.split(' ').includes(x)).join(' ')).trim();
 })();
-const BASIC_BY_CODE = new Map(BASIC.map(b => [b.code, b]));
+const BUILTIN_BY_CODE = new Map([...BASIC, ...RESTAURANT].map(b => [b.code, b]));
 function unitWord(u, n) {
   if (n !== Math.floor(n)) return u.few;
   if (n === 1) return u.one;
@@ -68,8 +77,8 @@ function unitsFor(product, portion) {
 }
 const unitOptions = (units, sel) => units.map((o, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(o.one) + (i ? ' (' + fmt(o.g, o.g % 1 ? 1 : 0) + ' g)' : '') + '</option>').join('');
 function entryProduct(e) {
-  const b = e.code && BASIC_BY_CODE.get(e.code);
-  return { code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, basic: !!b, units: b ? b.units : e.portion ? [unitOfPortion(e.portion)] : null,
+  const b = e.code && BUILTIN_BY_CODE.get(e.code);
+  return { code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, basic: !!(b && b.basic), restaurant: !!(b && b.restaurant), units: b ? b.units : e.portion ? [unitOfPortion(e.portion)] : null,
     serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null : null };
 }
 function rowToProduct(i) {
@@ -87,6 +96,7 @@ function searchProducts(q, limit = 50) {
   const t0 = tokens[0];
   const rank = (name) => name.startsWith(t0) ? 0 : (name.includes(' ' + t0) ? 1 : 2);
   for (const b of BASIC) if (tokens.every(t => b.norm.includes(t))) out.push({ p: b, s: rank(b.nname) - 8, l: b.nname.length });
+  for (const b of RESTAURANT) if (tokens.every(t => b.norm.includes(t))) out.push({ p: b, s: rank(b.nname) - 7, l: b.nname.length });   // just behind basic products
   for (const cp of state.customProducts) {
     if (cp.deleted) continue;
     const n = fold(cp.name);

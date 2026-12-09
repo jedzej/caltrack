@@ -4,7 +4,7 @@ const favKey = p => p.recipeId ? 'r:' + p.recipeId : p.code ? 'c:' + p.code : p.
 const isFav = p => liveFavs().some(f => f.id === favKey(p));
 function favToProduct(f) {   // current data where we have it, else the stored snapshot
   if (f.recipeId) { const r = liveRecipes().find(x => x.id === f.recipeId); return r && r.items.length ? recipeAsProduct(r) : null; }
-  if (f.code && BASIC_BY_CODE.has(f.code)) return BASIC_BY_CODE.get(f.code);
+  if (f.code && BUILTIN_BY_CODE.has(f.code)) return BUILTIN_BY_CODE.get(f.code);
   if (f.customId) { const cp = state.customProducts.find(x => x.id === f.customId && !x.deleted); if (cp) return customToProduct(cp); }
   if (f.code && DB.ready && DB.byCode.has(f.code)) return rowToProduct(DB.byCode.get(f.code));
   return { code: f.code, customId: f.customId, name: f.name, brand: f.brand, qty: '', ...f.per100, serv: null };
@@ -120,9 +120,9 @@ function renderRecipeEditor() {
   if (focused === 'rd-name') $('rd-name').focus();
 }
 function rdSumText(d) { const s = sumEntries(d.items), por = d.portions || 1; return d.items.length + ' poz. · ' + fmt(d.items.reduce((a, i) => a + i.grams, 0)) + ' g' + (blind() ? '' : ' · ' + fmt(s.kcal) + ' kcal' + (por > 1 ? ' (1 porcja ≈ ' + fmt(s.kcal / por) + ')' : '')); }
-// Units for a recipe item: the product's own (basic products), a serving (OFF), the item's portion or the last one used.
+// Units for a recipe item: the product's own (basic products, restaurant items), a serving (OFF), the item's portion or the last one used.
 function rdUnits(e) {
-  const b = e.code && BASIC_BY_CODE.get(e.code), serv = e.code && DB.ready && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null : null;
+  const b = e.code && BUILTIN_BY_CODE.get(e.code), serv = e.code && DB.ready && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null : null;
   return unitsFor({ units: b ? b.units : null, serv }, e.portion || lastPortionOf(e));
 }
 const rdKcalText = e => (e.portion ? '= ' + fmt(e.grams) + ' g · ' : '') + fmt(entryNutrition(e).kcal) + ' kcal';

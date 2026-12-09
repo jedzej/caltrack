@@ -25,6 +25,8 @@ DIST = ROOT / "dist"
 PLACEHOLDER = "__PRODUCT_DB__"
 BASIC = ROOT / "data" / "basic_pl.json"
 BASIC_PLACEHOLDER = "/*__BASIC_DB__*/null"
+RESTAURANT = ROOT / "data" / "restaurants_pl.json"
+RESTAURANT_PLACEHOLDER = "/*__RESTAURANT_DB__*/null"
 LIMIT = 15 * 1024 * 1024
 
 
@@ -77,18 +79,23 @@ def main():
     if template.count(BASIC_PLACEHOLDER) != 1:
         sys.exit(f"Błąd: placeholder {BASIC_PLACEHOLDER} musi wystąpić dokładnie raz")
     basic_js = json.dumps(basic_raw, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    rest_raw = json.loads(RESTAURANT.read_text(encoding="utf-8")) if RESTAURANT.exists() else {"fields": [], "rows": []}
+    if template.count(RESTAURANT_PLACEHOLDER) != 1:
+        sys.exit(f"Błąd: placeholder {RESTAURANT_PLACEHOLDER} musi wystąpić dokładnie raz")
+    rest_js = json.dumps(rest_raw, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     try:
         rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-        if subprocess.run(["git", "status", "--porcelain", "--", "src", "data/basic_pl.json", "build.py"], cwd=ROOT, capture_output=True, text=True).stdout.strip():
+        if subprocess.run(["git", "status", "--porcelain", "--", "src", "data/basic_pl.json", "data/restaurants_pl.json", "build.py"], cwd=ROOT, capture_output=True, text=True).stdout.strip():
             rev += "+zmiany"
     except Exception:
         rev = ""
     build_info = json.dumps({"time": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "rev": rev})
     if template.count("/*__BUILD_INFO__*/null") != 1:
         sys.exit("Błąd: brak placeholdera /*__BUILD_INFO__*/null")
-    full = template.replace(PLACEHOLDER, b64).replace(BASIC_PLACEHOLDER, basic_js).replace("/*__BUILD_INFO__*/null", build_info)
+    full = template.replace(PLACEHOLDER, b64).replace(BASIC_PLACEHOLDER, basic_js).replace(RESTAURANT_PLACEHOLDER, rest_js).replace("/*__BUILD_INFO__*/null", build_info)
     print(f"Wersja: {build_info}")
     print(f"Produkty podstawowe: {len(basic_raw['rows'])} ({len(basic_js)/1024:.0f} KB)")
+    print(f"Dania z restauracji: {len(rest_raw['rows'])} ({len(rest_js)/1024:.0f} KB)")
     fragment = extract_fragment(full)
     full_clean = full
     for marker in ("<!--FRAGMENT-START-->\n", "<!--HEAD-END-->\n", "<!--BODY-START-->\n", "<!--FRAGMENT-END-->\n"):

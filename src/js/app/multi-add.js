@@ -28,10 +28,13 @@ function matchFood(name, history) {
       // A typed word that is word for word an alias but not in the name ("pomidorki" for "Pomidor koktajlowy").
       const nw = n.split(' '), aw = (p.norm || '').split(' ');
       const alias = typed.slice(0, stems.length).filter(t => !nw.includes(t) && aw.includes(t));
-      found.push({ p, isHist, extra, nw, alias, score: isHist && head && !off ? -2000 + rank : (head ? 0 : 10) + extra * 2 + off * 3 + (isHist ? 0 : 1) });
+      // A restaurant item ranks behind other products unless the chain was named ("frytki z kfc") or it was eaten recently
+      const chain = p.restaurant && !isHist && !stems.some(st => starts(p.brandNorm, st)) ? 20 : 0;
+      found.push({ p, isHist, extra, nw, alias, score: isHist && head && !off ? -2000 + rank : (head ? 0 : 10) + extra * 2 + off * 3 + (isHist ? 0 : 1) + chain });
     };
     history.forEach((p, i) => consider(p, true, i));
     for (const b of BASIC) consider(b, false);
+    for (const b of RESTAURANT) consider(b, false);
     // The basic product the typed words name: one whose alias is the typed word, when no product has that word in its name
     // ("pomidorki" -> "Pomidor koktajlowy", but "mleko" is not "Napój owsiany"), else one named just the typed word ("pomidory" ->
     // "Pomidor"). It beats a recent product that fits less well ("Pomidor koktajlowy" for "pomidor"); a recent product that is
@@ -53,19 +56,23 @@ function matchFood(name, history) {
     for (let i = nf; i < found.length; i++) found[i].score -= 500;   // priority: recipes, favourites, basic products / history, then the OFF database
     return found.sort((x, y) => x.score - y.score);
   };
-  const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => !p.basic && starts(fold(p.name), stems[0]) && stems.every(st => starts(fold(p.name + ' ' + (p.brand || '')), st)));
+  const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => !p.basic && !p.restaurant && starts(fold(p.name), stems[0]) && stems.every(st => starts(fold(p.name + ' ' + (p.brand || '')), st)));
   const pack = (list, tier, stems) => {
     const seen = new Set(), cands = [];
     for (const p of [...list, ...db(stems)]) { const k = prodKey(p); if (!seen.has(k)) { seen.add(k); cands.push(p); } if (cands.length >= 12) break; }
     return cands;
   };
   const tries = [...all.map(s => [s, 'all']), ...first.map(s => [s, 'first'])];
+  let chainOnly = null;   // only restaurant items fit and no chain was named: a product from the database goes first, if there is one
   for (const [stems, tier] of tries) {
     const l = local(stems, words);
-    if (l.length) { const basic = l.find(x => !x.isHist && x.p.basic); return { p: l[0].p, basic: basic && basic.p, tier, cands: pack(l.map(x => x.p), tier, stems) }; }
+    if (!l.length) continue;
+    const basic = l.find(x => !x.isHist && x.p.basic), res = { p: l[0].p, basic: basic && basic.p, tier, cands: pack(l.map(x => x.p), tier, stems) };
+    if (l[0].p.restaurant && l[0].score >= 20) { chainOnly = chainOnly || { res, stems }; continue; }
+    return res;
   }
-  for (const [stems] of tries) { const d = db(stems); if (d.length) return { p: d[0], basic: null, tier: 'db', cands: pack([], 'db', stems) }; }
-  return null;
+  for (const [stems] of tries) { const d = db(stems); if (d.length) return { p: d[0], basic: null, tier: 'db', cands: pack(chainOnly && chainOnly.stems === stems ? [d[0], ...chainOnly.res.cands] : [], 'db', stems) }; }
+  return chainOnly ? chainOnly.res : null;
 }
 // The amount as typed ("3 łyżki", "2 jabłka", "pół szklanki") as a portion, or null when it was given in g/ml or for a recipe.
 function portionFor(item, p, basic, grams) {
@@ -358,7 +365,7 @@ function openAlt(i) {
 function renderAlt() {
   const r = ui.multi.rows[ui.alt.i], cur = r ? prodKey(r.p) : '';
   $('da-list').innerHTML = ui.alt.list.length ? ui.alt.list.map((c, j) => '<button type="button" class="res" role="option" aria-selected="' + (prodKey(c) === cur) + '" data-action="multi-pick" data-j="' + j + '">' +
-    '<span class="rn">' + (c.recipe ? '<span class="tag rcp-tag">przepis</span>' : c.basic ? '<span class="tag basic">podst.</span>' : '') + esc(c.name) + '</span>' + (blind() ? '' : '<span class="rk">' + fmt(c.kcal) + '<small>kcal / 100 g</small></span>') +
+    '<span class="rn">' + (c.recipe ? '<span class="tag rcp-tag">przepis</span>' : c.basic ? '<span class="tag basic">podst.</span>' : c.restaurant ? '<span class="tag basic">restauracja</span>' : '') + esc(c.name) + '</span>' + (blind() ? '' : '<span class="rk">' + fmt(c.kcal) + '<small>kcal / 100 g</small></span>') +
     '<span class="rb">' + (esc([c.brand, c.qty].filter(Boolean).join(' · ')) || '&nbsp;') + '</span></button>').join('') : '<div class="empty">Brak wyników.</div>';
 }
 function confirmMulti(ev) {

@@ -46,6 +46,14 @@ function unitForms(name) {
   const w = UNIT_WORDS[f];
   return w && UNIT_FORMS[w.key] ? UNIT_FORMS[w.key] : [String(name), String(name), String(name)];
 }
+/* A number typed with a unit that surely meant grams ("100" with "kromka" = 6 kg of bread): at least 10 units and, in this one
+   entry, over 2000 kcal or over 3 kg. Fewer than 10 units is a count, taken as meant (2 pizze, 3 talerze zupy). */
+const IMPLAUSIBLE_MIN_N = 10, IMPLAUSIBLE_KCAL = 2000, IMPLAUSIBLE_G = 3000;
+function implausibleAmount(n, unitG, kcal100) {
+  if (!(unitG > 1) || !(n >= IMPLAUSIBLE_MIN_N) || n > 10000) return false;
+  const g = n * unitG;
+  return g > IMPLAUSIBLE_G || g * (Number(kcal100) || 0) / 100 > IMPLAUSIBLE_KCAL;
+}
 function normPortion(p) {
   if (!p || typeof p !== 'object') return null;
   const n = num(p.n, 0), g = num(p.g, 0), one = String(p.one == null ? '' : p.one).trim().slice(0, 40);

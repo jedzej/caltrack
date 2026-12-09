@@ -63,6 +63,12 @@ document.addEventListener('click', (ev) => {
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': setEntryUnit(0, +t.dataset.g); updatePreview(); break;
     case 'quick-unit': setEntryUnit(+t.dataset.u, +t.dataset.n); updatePreview(); break;
+    case 'entry-auto-undo': {   // back to the unit the number was typed in ("Jednak 100 kromek")
+      const a = ui.entryAuto; if (!a) break;
+      ui.entryAuto = null; ui.entryAutoOff = true; $('de-auto').hidden = true; $('entry-unit').classList.remove('auto');
+      ui.entryUnit = a.i; $('entry-unit').value = String(a.i); updatePreview(); $('entry-grams').focus();
+      break;
+    }
     case 'cal-cancel': calWhenCancel(); closeDialog($('dlg-cal')); break;
     case 'multi-when': {   // the add sheet's day and meal (or, data-which="cp", the "Kopiuj" source): the calendar with the meals under it, in a modal over the sheet
       const m = ui.multi, o = m && (t.dataset.which === 'cp' ? m.cp : m); if (!o) break;
@@ -269,10 +275,11 @@ $('custom-form').addEventListener('submit', (ev) => {
   commit();
 });
 $('entry-form').addEventListener('submit', (ev) => { ev.preventDefault(); saveEntry(); });
-$('entry-grams').addEventListener('input', () => { ui.entryTyped = true; updatePreview(); });
+$('entry-grams').addEventListener('input', () => { ui.entryTyped = true; autoGrams(); updatePreview(); });
 // A unit change converts the amount (2 kromki -> 70 g) unless you typed the amount yourself: then the number stays (100 -> 100 g).
 $('entry-unit').addEventListener('change', () => {
   const g = entryGrams(), i = +$('entry-unit').value, u = ui.entryUnits[i];
+  if (ui.entryAuto) { ui.entryAuto = null; ui.entryAutoOff = true; $('de-auto').hidden = true; $('entry-unit').classList.remove('auto'); }   // a unit picked by hand after the switch is meant
   if (ui.entryTyped) { ui.entryUnit = i; updatePreview(); return; }
   setEntryUnit(i, g > 0 ? (u.g === 1 ? Math.round(g * 10) / 10 : Math.round(g / u.g * 4) / 4) : '');
   updatePreview();
