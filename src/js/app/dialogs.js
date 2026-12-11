@@ -18,13 +18,12 @@ function openEntryDialog(product, entry, opts) {
   ui.entryRecipe = !entry && !!(opts && opts.recipe);   // add to the recipe being edited instead of the diary
   ui.entryRow = opts && opts.row != null ? opts.row : null;   // a row of the add sheet's list ("Dodaj"): only its amount changes
   $('de-when').hidden = ui.entryRecipe || ui.entryRow != null;
-  ui.product = product; ui.editing = entry || null;
+  ui.product = product; ui.editing = entry || null; ui.entrySwap = null;
+  $('de-name').disabled = !entry || ui.entryRow != null; $('de-swapped').hidden = true;   // editing a Diary entry: a tap on the name picks another product
   $('de-when-l').textContent = entry ? 'Posiłek' : 'Dodaj do';
   $('de-eyebrow').hidden = !entry;
   ui.entryDate = entry ? entry.date : ui.date;
-  $('de-title').firstChild ? $('de-title').firstChild.textContent = product.name + ' ' : null;
-  renderFavBtn();
-  $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
+  renderEntryHead(product);
   const recent = recentGrams(product);
   const units = product.units || [];
   const lastP = entry ? entry.portion : lastPortionOf(product);
@@ -40,6 +39,27 @@ function openEntryDialog(product, entry, opts) {
   else val = recent[0] || product.serv || 100;
   if (ui0 < 0) { ui0 = 0; val = entry ? entry.grams : 100; }
   setEntryUnit(ui0, Math.round(val * 100) / 100);
+  renderEntryQuick(product, recent);
+  const meal = entry ? entry.meal : (ui.prefMeal || nowMeal());
+  ui.entryMeal = meal;
+  renderEntryMeals();
+  $('de-delete').hidden = !entry || ui.entryRow != null; disarm($('de-delete'));
+  $('de-eaten').hidden = !(entry && entry.planned) || ui.entryRow != null;
+  $('de-save').textContent = entry ? 'Zapisz' : ui.entryRecipe ? 'Dodaj do przepisu' : 'Dodaj';
+  $('de-msg').textContent = '';
+  $('dlg-entry').querySelector('.dlg').scrollTop = 0;
+  updatePreview();
+  openDialog($('dlg-entry'));
+  $('entry-grams').focus(); selectAll($('entry-grams'));   // synchronously, inside the tap: iOS opens the keyboard only then (selectAll picks the value)
+}
+function renderEntryHead(product) {
+  $('de-name-t').textContent = product.name;
+  renderFavBtn();
+  $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
+}
+// The quick amounts under the field: recent grams, the serving, and counts of the product's units.
+function renderEntryQuick(product, recent) {
+  const units = product.units || [];
   const q = recent.map(g => ({ g, rec: true }));
   const add = g => { if (g > 0 && !q.some(x => x.g === g) && q.length < 6) q.push({ g }); };
   if (product.serv) add(Math.round(product.serv * 10) / 10);
@@ -52,17 +72,45 @@ function openEntryDialog(product, entry, opts) {
     for (const n of counts) { const g = Math.round(n * u.g * 10) / 10; ph += '<button type="button" data-action="quick-unit" data-u="' + ui.entryUnits.findIndex(o => o.one === u.one) + '" data-n="' + n + '"><b>' + fmtCount(n) + ' ' + unitWord(u, n) + '</b> <small>' + fmt(g) + ' g</small></button>'; }
   });
   $('de-pieces').innerHTML = ph; $('de-pieces').hidden = !ph; $('de-quick').hidden = !q.length;
-  const meal = entry ? entry.meal : (ui.prefMeal || nowMeal());
-  ui.entryMeal = meal;
-  renderEntryMeals();
-  $('de-delete').hidden = !entry || ui.entryRow != null; disarm($('de-delete'));
-  $('de-eaten').hidden = !(entry && entry.planned) || ui.entryRow != null;
-  $('de-save').textContent = entry ? 'Zapisz' : ui.entryRecipe ? 'Dodaj do przepisu' : 'Dodaj';
+}
+// A tap on the name (editing a Diary entry): another product in its place, with the same amount: grams stay grams; a unit
+// stays with the same count (the new product's own weight of it when it has that unit, else the old unit's weight).
+function openEntrySwap() {
+  const p = ui.product; if (!p) return;
+  const w = fold(p.name).split(' ').find(x => x.length > 2 && !/^\d/.test(x)) || fold(p.name).split(' ')[0] || '';
+  ui.alt = { entry: true, base: [] };
+  ui.alt.base = w ? searchProducts(w, 60).items : [];
+  if (!ui.alt.base.some(c => prodKey(c) === prodKey(p))) ui.alt.base.unshift(p);
+  ui.alt.list = ui.alt.base.slice();
+  $('da-title').textContent = p.name;
+  $('da-search').value = '';
+  renderAlt();
+  openDialog($('dlg-alt'));
+  $('da-list').scrollTop = 0;
+}
+function swapEntryProduct(c) {
+  const e = ui.editing; if (!e || !c) return;
+  if (!ui.entrySwap) ui.entrySwap = { orig: ui.product };
+  const back = prodKey(c) === prodKey(ui.entrySwap.orig);
+  if (back) c = ui.entrySwap.orig;
+  const u = entryUnitObj(), raw = $('entry-grams').value;
+  ui.product = c;
+  renderEntryHead(c);
+  const uopts = unitsFor(c, u.g === 1 ? null : u);
+  ui.entryUnits = uopts;
+  ui.entryAuto = null; ui.entryAutoOff = false; $('de-auto').hidden = true; $('entry-unit').classList.remove('auto');
+  $('entry-unit').innerHTML = unitOptions(uopts);
+  $('entry-unit').disabled = uopts.length < 2;
+  const i = Math.max(0, uopts.findIndex(o => o.one === u.one));
+  ui.entryUnit = i; $('entry-unit').value = String(i); $('entry-grams').value = raw;
+  renderEntryQuick(c, recentGrams(c));
+  const o = ui.entrySwap.orig;
+  $('de-swapped').innerHTML = back ? '' : '<span>Zamiast: <b>' + esc(o.name) + '</b>' + (o.brand ? ' <small>' + esc(o.brand) + '</small>' : '') + '</span>' +
+    '<button type="button" class="btn ghost sm" data-action="entry-swap-undo">Przywróć</button>';
+  $('de-swapped').hidden = back;
+  if (back) ui.entrySwap = null;
   $('de-msg').textContent = '';
-  $('dlg-entry').querySelector('.dlg').scrollTop = 0;
   updatePreview();
-  openDialog($('dlg-entry'));
-  $('entry-grams').focus(); selectAll($('entry-grams'));   // synchronously, inside the tap: iOS opens the keyboard only then (selectAll picks the value)
 }
 function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('de-fav'); b.innerHTML = STAR(on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'; }
 // Typed a number in a unit that makes no sense for one entry ("100" kromek = 6 kg): the number becomes grams, with a note and a way back.
@@ -151,12 +199,14 @@ function saveEntry() {
   const now = Date.now(), p = ui.product;
   if (ui.editing) {
     const e = state.entries.find(x => x.id === ui.editing.id);
+    if (e && ui.entrySwap) { e.code = p.code || null; e.customId = p.customId || null; e.name = p.name; e.brand = p.brand || ''; e.per100 = { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }; }
     if (e) { e.grams = g; e.meal = meal; e.date = ui.entryDate || e.date; e.updatedAt = now; if (portion) e.portion = portion; else delete e.portion; }
   } else {
     var added = { id: uuid(), date: ui.entryDate || ui.date, meal, code: p.code || null, customId: p.customId || null, name: p.name, brand: p.brand || '', grams: g,
       per100: { kcal: num(p.kcal, 0), p: num(p.p, 0), f: num(p.f, 0), c: num(p.c, 0) }, createdAt: now, updatedAt: now, deleted: false, ...planFlag(ui.entryDate || ui.date), ...(portion ? { portion } : {}) };
     state.entries.push(added);
   }
+  ui.entrySwap = null;
   const wasAdd = !ui.editing, fromScan = ui.fromScan; ui.fromScan = false;
   ui.editing = null; ui.prefMeal = null;
   closeDialog($('dlg-entry'));

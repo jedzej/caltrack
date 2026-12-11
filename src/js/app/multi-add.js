@@ -363,7 +363,7 @@ function openAlt(i) {
   $('da-list').scrollTop = 0;
 }
 function renderAlt() {
-  const r = ui.multi.rows[ui.alt.i], cur = r ? prodKey(r.p) : '';
+  const r = !ui.alt.entry && ui.multi && ui.multi.rows[ui.alt.i], cur = ui.alt.entry ? (ui.product ? prodKey(ui.product) : '') : r ? prodKey(r.p) : '';
   $('da-list').innerHTML = ui.alt.list.length ? ui.alt.list.map((c, j) => '<button type="button" class="res" role="option" aria-selected="' + (prodKey(c) === cur) + '" data-action="multi-pick" data-j="' + j + '">' +
     '<span class="rn">' + (c.recipe ? '<span class="tag rcp-tag">przepis</span>' : c.basic ? '<span class="tag basic">podst.</span>' : c.restaurant ? '<span class="tag basic">restauracja</span>' : '') + esc(c.name) + '</span>' + (blind() ? '' : '<span class="rk">' + fmt(c.kcal) + '<small>kcal / 100 g</small></span>') +
     '<span class="rb">' + (esc([c.brand, c.qty].filter(Boolean).join(' · ')) || '&nbsp;') + '</span></button>').join('') : '<div class="empty">Brak wyników.</div>';

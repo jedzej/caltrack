@@ -63,6 +63,8 @@ document.addEventListener('click', (ev) => {
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': setEntryUnit(0, +t.dataset.g); updatePreview(); break;
     case 'quick-unit': setEntryUnit(+t.dataset.u, +t.dataset.n); updatePreview(); break;
+    case 'entry-swap': openEntrySwap(); break;
+    case 'entry-swap-undo': if (ui.entrySwap) swapEntryProduct(ui.entrySwap.orig); break;
     case 'entry-auto-undo': {   // back to the unit the number was typed in ("Jednak 100 kromek")
       const a = ui.entryAuto; if (!a) break;
       ui.entryAuto = null; ui.entryAutoOff = true; $('de-auto').hidden = true; $('entry-unit').classList.remove('auto');
@@ -106,6 +108,7 @@ document.addEventListener('click', (ev) => {
     case 'multi-alt': openAlt(+t.dataset.i); break;
     case 'multi-edit': editMultiRow(+t.dataset.i); break;
     case 'multi-pick': {
+      if (ui.alt.entry) { const c = ui.alt.list[+t.dataset.j]; closeDialog($('dlg-alt')); swapEntryProduct(c); break; }
       const r = ui.multi.rows[ui.alt.i], c = ui.alt.list[+t.dataset.j];
       if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); r.portion = portionFor(r.item, c, c.basic ? c : r.basic, r.grams); }
       closeDialog($('dlg-alt')); renderMultiList(); break;
@@ -374,7 +377,9 @@ $('multi-form').addEventListener('submit', confirmMulti);
 $('da-search').addEventListener('input', () => {
   clearTimeout(multiTimer);
   multiTimer = setTimeout(() => {
-    const q = $('da-search').value.trim(), r = ui.multi && ui.multi.rows[ui.alt.i];
+    const q = $('da-search').value.trim();
+    if (ui.alt.entry) { ui.alt.list = q ? searchProducts(q, 60).items : ui.alt.base.slice(); renderAlt(); $('da-list').scrollTop = 0; return; }
+    const r = ui.multi && ui.multi.rows[ui.alt.i];
     ui.alt.list = q ? [...searchRecipes(q).filter(x => x.items.length).map(recipeAsProduct), ...searchProducts(q, 60).items] : (r ? r.cands.slice() : []);
     renderAlt(); $('da-list').scrollTop = 0;
   }, 150);
