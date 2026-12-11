@@ -19,19 +19,20 @@ function openEntryDialog(product, entry, opts) {
   ui.entryRow = opts && opts.row != null ? opts.row : null;   // a row of the add sheet's list ("Dodaj"): only its amount changes
   $('de-when').hidden = ui.entryRecipe || ui.entryRow != null;
   ui.product = product; ui.editing = entry || null; ui.entrySwap = null;
-  $('de-name').disabled = !entry || ui.entryRow != null; $('de-swapped').hidden = true;   // editing a Diary entry: a tap on the name picks another product
+  $('de-swapped').hidden = true;   // a tap on the name picks another product (see openEntrySwap)
   $('de-when-l').textContent = entry ? 'Posiłek' : 'Dodaj do';
   $('de-eyebrow').hidden = !entry;
   ui.entryDate = entry ? entry.date : ui.date;
   renderEntryHead(product);
   const recent = recentGrams(product);
   const units = product.units || [];
-  const lastP = entry ? entry.portion : lastPortionOf(product);
+  const lastP = renamedUnit(product, entry ? entry.portion : lastPortionOf(product));
   const uopts = unitsFor(product, lastP);
   ui.entryUnits = uopts; ui.entryTyped = false;   // typed by hand: a unit change then keeps the number
   ui.entryAuto = null; ui.entryAutoOff = false; $('de-auto').hidden = true; $('entry-unit').classList.remove('auto');   // the amount switched to grams by itself (see autoGrams)
   $('entry-unit').innerHTML = unitOptions(uopts);
   $('entry-unit').disabled = uopts.length < 2;   // grams only: nothing to choose
+  renderUnitSeg();
   let ui0 = 0, val;
   if (entry) { if (entry.portion) { ui0 = uopts.findIndex(o => o.one === entry.portion.one); val = entry.portion.n; } else val = entry.grams; }
   else if (lastP) { ui0 = uopts.findIndex(o => o.one === lastP.one); val = lastP.n; }
@@ -52,6 +53,12 @@ function openEntryDialog(product, entry, opts) {
   openDialog($('dlg-entry'));
   $('entry-grams').focus(); selectAll($('entry-grams'));   // synchronously, inside the tap: iOS opens the keyboard only then (selectAll picks the value)
 }
+// Units renamed in the data (fries: "mała porcja" -> "małe", pizza: "cała (32 cm)" -> "32cm"): a portion saved under the old name takes the new one.
+const UNIT_RENAMED = { 'mała porcja': 'małe', 'średnia porcja': 'średnie', 'duża porcja': 'duże', 'cała (32 cm)': '32cm' };
+function renamedUnit(product, p) {
+  const u = p && UNIT_RENAMED[p.one] && (product.units || []).find(x => x.one === UNIT_RENAMED[p.one]);
+  return u ? { ...p, one: u.one, few: u.few, many: u.many } : p;
+}
 function renderEntryHead(product) {
   $('de-name-t').textContent = product.name;
   renderFavBtn();
@@ -69,17 +76,18 @@ function renderEntryQuick(product, recent) {
   let ph = '';
   units.forEach((u, ui_) => {
     const counts = ui_ === 0 ? (u.g >= 100 ? [0.5, 1, 2] : [1, 2, 3]) : [1, 2];
-    for (const n of counts) { const g = Math.round(n * u.g * 10) / 10; ph += '<button type="button" data-action="quick-unit" data-u="' + ui.entryUnits.findIndex(o => o.one === u.one) + '" data-n="' + n + '"><b>' + fmtCount(n) + ' ' + unitWord(u, n) + '</b> <small>' + fmt(g) + ' g</small></button>'; }
+    for (const n of counts) { const g = Math.round(n * u.g * 10) / 10; ph += '<button type="button" data-action="quick-unit" data-u="' + ui.entryUnits.findIndex(o => o.one === u.one) + '" data-n="' + n + '"><b>' + countText(fmtCount(n), u, n) + '</b> <small>' + fmt(g) + ' g</small></button>'; }
   });
   $('de-pieces').innerHTML = ph; $('de-pieces').hidden = !ph; $('de-quick').hidden = !q.length;
 }
-// A tap on the name (editing a Diary entry): another product in its place, with the same amount: grams stay grams; a unit
+// A tap on the name (a Diary entry, a new one, a row of the add sheet's list): another product in its place, with the same amount: grams stay grams; a unit
 // stays with the same count (the new product's own weight of it when it has that unit, else the old unit's weight).
 function openEntrySwap() {
   const p = ui.product; if (!p) return;
   const w = fold(p.name).split(' ').find(x => x.length > 2 && !/^\d/.test(x)) || fold(p.name).split(' ')[0] || '';
+  const row = ui.entryRow != null && ui.multi && ui.multi.rows[ui.entryRow];
   ui.alt = { entry: true, base: [] };
-  ui.alt.base = w ? searchProducts(w, 60).items : [];
+  ui.alt.base = row ? row.cands.slice() : w ? searchProducts(w, 60).items : [];   // a list's row: what matched its text
   if (!ui.alt.base.some(c => prodKey(c) === prodKey(p))) ui.alt.base.unshift(p);
   ui.alt.list = ui.alt.base.slice();
   $('da-title').textContent = p.name;
@@ -89,7 +97,7 @@ function openEntrySwap() {
   $('da-list').scrollTop = 0;
 }
 function swapEntryProduct(c) {
-  const e = ui.editing; if (!e || !c) return;
+  if (!c) return;
   if (!ui.entrySwap) ui.entrySwap = { orig: ui.product };
   const back = prodKey(c) === prodKey(ui.entrySwap.orig);
   if (back) c = ui.entrySwap.orig;
@@ -101,6 +109,7 @@ function swapEntryProduct(c) {
   ui.entryAuto = null; ui.entryAutoOff = false; $('de-auto').hidden = true; $('entry-unit').classList.remove('auto');
   $('entry-unit').innerHTML = unitOptions(uopts);
   $('entry-unit').disabled = uopts.length < 2;
+  renderUnitSeg();
   const i = Math.max(0, uopts.findIndex(o => o.one === u.one));
   ui.entryUnit = i; $('entry-unit').value = String(i); $('entry-grams').value = raw;
   renderEntryQuick(c, recentGrams(c));
@@ -117,12 +126,12 @@ function renderFavBtn() { const on = !!ui.product && isFav(ui.product), b = $('d
 function autoGrams() {
   const u = entryUnitObj(), v = num(String($('entry-grams').value).replace(',', '.'), NaN);
   if (ui.entryAutoOff || u.g === 1 || !implausibleAmount(v, u.g, ui.product && ui.product.kcal)) return;
-  const n = v, w = unitWord(u, n), g = n * u.g;
+  const n = v, nw = countText(fmt(n), u, n), g = n * u.g;
   ui.entryAuto = { i: ui.entryUnit, n };
   ui.entryUnit = 0; $('entry-unit').value = '0'; $('entry-unit').classList.add('auto');
   $('de-auto').innerHTML = '<span class="da-t"><span class="da-h">Liczę ' + esc(fmt(n)) + ' g</span>, bo ' +
-    esc(fmt(n) + ' ' + w + ' to ' + (g >= 1000 ? fmt(Math.round(g / 100) / 10, Math.round(g / 100) % 10 ? 1 : 0) + ' kg' : fmt(g) + ' g') + (blind() ? '' : ' i ' + fmt(g * num(ui.product.kcal, 0) / 100) + ' kcal') + '.') + '</span>' +
-    '<button type="button" class="btn ghost sm" data-action="entry-auto-undo">Wróć do: ' + esc(fmt(n) + ' ' + w) + '</button>';
+    esc(nw + ' to ' + (g >= 1000 ? fmt(Math.round(g / 100) / 10, Math.round(g / 100) % 10 ? 1 : 0) + ' kg' : fmt(g) + ' g') + (blind() ? '' : ' i ' + fmt(g * num(ui.product.kcal, 0) / 100) + ' kcal') + '.') + '</span>' +
+    '<button type="button" class="btn ghost sm" data-action="entry-auto-undo">Wróć do: ' + esc(nw) + '</button>';
   $('de-auto').hidden = false;
 }
 function setEntryUnit(i, val) { ui.entryUnit = i; ui.entryTyped = false; $('entry-unit').value = String(i); $('entry-grams').value = numIn(val); }
@@ -169,13 +178,25 @@ function renderEntryLeft() {
   if (blind() || !p) { el.innerHTML = ''; el.hidden = true; return; }
   const gv = entryGrams(), g = gv > 0 ? gv : 0, k = g / 100, u = entryUnitObj();
   const u0 = p.units && p.units[0], n = u.g === 1 && u0 && g > 0 ? Math.round(g / u0.g * 10) / 10 : 0;
-  const pc = u.g !== 1 ? (g ? '= ' + fmt(g, g % 1 ? 1 : 0) + ' g' : '') : n ? '≈ ' + (n === 0.5 ? '½' : fmt(n, n % 1 ? 1 : 0)) + ' ' + unitWord(u0, n) : '';
+  const pc = u.g !== 1 ? (g ? '= ' + fmt(g, g % 1 ? 1 : 0) + ' g' : '') : n ? '≈ ' + countText(n === 0.5 ? '½' : fmt(n, n % 1 ? 1 : 0), u0, n) : '';
   const row = (cls, label, f) => '<tr class="' + cls + '"><th>' + label + '</th><td>' + fmt(p.kcal * f) + '</td><td>' + fmt(p.p * f, 1) + '</td><td>' + fmt(p.f * f, 1) + '</td><td>' + fmt(p.c * f, 1) + '</td></tr>';
   el.innerHTML = '<table><thead><tr><th></th><th>kcal</th><th>B</th><th>T</th><th>W</th></tr></thead><tbody>' +
     row('ds-100', 'Na 100 g', 1) + row('ds-p', 'Ta porcja' + (pc ? '<small>' + pc + '</small>' : ''), k) + '</tbody></table>';
   el.hidden = false;
 }
-function updatePreview() { renderEntryLeft(); }
+// Up to 4 units: a button group in place of the dropdown (the <select> stays the state, see markUnitSeg).
+function renderUnitSeg() {
+  const u = ui.entryUnits || [], seg = $('entry-useg'), on = u.length > 1 && u.length <= 4;
+  seg.hidden = !on; $('entry-unit').hidden = on;
+  seg.innerHTML = on ? u.map((o, i) => '<button type="button" data-action="entry-unit-pick" data-i="' + i + '" aria-pressed="false"><b>' + esc(o.one) + '</b>' + (i ? '<small>' + fmt(o.g, o.g % 1 ? 1 : 0) + ' g</small>' : '') + '</button>').join('') : '';
+}
+function markUnitSeg() {
+  const seg = $('entry-useg'); if (seg.hidden) return;
+  const v = $('entry-unit').value;
+  for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.i === v));
+  seg.classList.toggle('auto', $('entry-unit').classList.contains('auto'));
+}
+function updatePreview() { markUnitSeg(); renderEntryLeft(); }
 function saveEntry() {
   const g = Math.round(entryGrams() * 10) / 10, u = entryUnitObj();
   if (!(g > 0) || g > 10000) { $('de-msg').textContent = u.g === 1 ? 'Podaj ilość w gramach (od 1 do 10 000).' : 'Podaj ilość (' + u.one + ').'; $('entry-grams').focus(); return; }
@@ -185,12 +206,14 @@ function saveEntry() {
     const i = ui.entryRow, r = ui.multi && ui.multi.rows[i];
     ui.entryRow = null; ui.editing = null;
     closeDialog($('dlg-entry'));
+    if (r && ui.entrySwap) { const m = ui.multi, k = prodKey(ui.product); m.picks[r.raw] = k; (m.pickP || (m.pickP = {}))[k] = ui.product; }   // another product picked by its name
+    ui.entrySwap = null;
     if (r) multiSetQty(i, g, portion);   // also written into the typed list, so editing the list keeps it
     else if (ui.multi) renderMultiList();
     return;
   }
   if (ui.entryRecipe) {
-    ui.entryRecipe = false; ui.fromScan = false;
+    ui.entryRecipe = false; ui.fromScan = false; ui.entrySwap = null;
     closeDialog($('dlg-entry'));
     draftAdd([recipeItem(ui.product, g, portion)], ui.product.name + ' ' + (portion ? portionText(portion) : fmt(g) + ' g'));
     return;

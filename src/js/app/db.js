@@ -52,7 +52,7 @@ function unitWord(u, n) {
 function fmtCount(n) { return n === 0.5 ? '½' : fmt(n, n % 1 ? 1 : 0); }
 function piecesOf(grams, u) {   // "2 szt." when grams is a clean multiple of half-units, else ''
   const n = Math.round(grams / u.g * 2) / 2;
-  return n > 0 && Math.abs(n * u.g - grams) < 0.6 ? fmtCount(n) + ' ' + unitWord(u, n) : '';
+  return n > 0 && Math.abs(n * u.g - grams) < 0.6 ? countText(fmtCount(n), u, n) : '';
 }
 const unitOfPortion = p => ({ one: p.one, few: p.few, many: p.many, g: p.g });
 // amount as entered: "3 łyżki (45 g)", or grams

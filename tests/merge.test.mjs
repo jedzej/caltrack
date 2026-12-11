@@ -167,6 +167,7 @@ test('portions: kept by normalize (forms from the unit name), plural forms, unkn
   assert.equal(t(1, 'łyżka'), '1 łyżka'); assert.equal(t(3, 'łyżka'), '3 łyżki'); assert.equal(t(5, 'łyżeczka'), '5 łyżeczek'); assert.equal(t(0.5, 'szklanka'), '½ szklanki');
   assert.equal(t(2.5, 'sztuka'), '2,5 sztuki'); assert.equal(t(12, 'plasterek'), '12 plastrów'); assert.equal(t(22, 'kromka'), '22 kromki');
   assert.equal(t(2, 'mała sztuka'), '2 × mała sztuka'); assert.equal(t(1, 'mała sztuka'), '1 mała sztuka'); assert.equal(t(3, 'szt.', 'szt.'), '3 szt.');
+  assert.equal(t(2, '32cm', '32cm'), '2x 32cm'); assert.equal(t(1, '32cm', '32cm'), '1x 32cm'); assert.equal(t(0.5, '32cm', '32cm'), '½x 32cm');
   assert.equal(scalePortion(normPortion({ n: 2, one: 'łyżka', g: 15 }), 0.5).n, 1);
 });
 test('CSV: formula-like names are neutralised for Excel', () => {

@@ -67,8 +67,11 @@ function portionWord(p, n) {
   const d = n % 10, h = n % 100;
   return d >= 2 && d <= 4 && !(h >= 12 && h <= 14) ? p.few : p.many;
 }
+// A count with its unit: "2 kromki"; a unit that starts with a digit is a size (pizza "32cm", burrito): "2x 32cm".
+const countText = (nt, u, n) => /^\d/.test(u.one) ? nt + 'x ' + u.one : nt + ' ' + portionWord(u, n);
 function portionText(p) {
   const n = p.n, nt = n === 0.5 ? '½' : String(Math.round(n * 100) / 100).replace('.', ',');
+  if (/^\d/.test(p.one)) return countText(nt, p, n);
   const fixed = p.one === p.few && p.few === p.many && !/\.$/.test(p.one);   // unknown forms: "2 × mała sztuka"
   return n !== 1 && fixed ? nt + ' × ' + p.one : nt + ' ' + portionWord(p, n);
 }

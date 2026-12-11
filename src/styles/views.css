@@ -14,7 +14,14 @@ dialog::backdrop { background: rgba(6, 8, 9, .8); }
 .per100 span { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
 .per100 .cap { grid-column: 1 / -1; font-size: 10px; letter-spacing: .03em; text-align: right; margin-top: 1px; }
 .grams-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
-#dlg-entry .grams-row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }   /* the amount and its unit across the whole width */
+#dlg-entry .grams-row { grid-template-columns: 6rem minmax(0, 1fr); }   /* the amount, then its unit across the rest */
+#dlg-entry .grams-row .unit-sel[hidden], .unit-seg[hidden] { display: none; }
+.unit-seg { display: flex; width: 100%; border-radius: 6px; }
+.unit-seg button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 2px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; font-size: 15px; }
+.unit-seg button b { font-weight: 700; }
+.unit-seg button small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.unit-seg button[aria-pressed="true"] small { color: inherit; opacity: .75; }
+.unit-seg.auto { border-color: var(--under); }
 #dlg-entry .grams-row .grams-input, #dlg-entry .grams-row .unit-sel { width: 100% !important; max-width: none; border: 1px solid var(--line) !important; border-radius: 6px; }   /* delicate frames */
 #dlg-entry .grams-row .grams-input:focus, #dlg-entry .grams-row .unit-sel:focus { border-color: var(--accent) !important; }
 #dlg-entry .grams-row .unit-sel:disabled { border-color: var(--hair) !important; }

@@ -245,7 +245,7 @@ function parseMulti() {
   const rows = [], skipped = [];
   const picks = ui.multi.picks || (ui.multi.picks = {}), edits = ui.multi.edits || (ui.multi.edits = {});   // amounts set in the entry dialog, by item text
   const add = (it, m) => {
-    const chosen = picks[it.raw] && m.cands.find(c => prodKey(c) === picks[it.raw]);
+    const chosen = picks[it.raw] && (m.cands.find(c => prodKey(c) === picks[it.raw]) || (ui.multi.pickP || {})[picks[it.raw]]);   // pickP: found by search, not among the matches
     const p = chosen || m.p;
     const basic = p.basic ? p : m.basic, ed = edits[it.raw], grams = ed ? ed.grams : Math.max(1, Math.round(gramsFor(it, p, basic)));
     rows.push({ p, item: it, basic, cands: m.cands, raw: it.raw, grams, portion: ed ? ed.portion : portionFor(it, p, basic, grams) });

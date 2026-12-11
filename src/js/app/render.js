@@ -3,7 +3,7 @@ const blind = () => !!state.settings.blindMode;
 let productCache = [];
 function productButton(p, idx) {
   const u0 = p.units && p.units[0];
-  const meta = [p.brand, p.qty, u0 ? '1 ' + u0.one + ' ≈ ' + fmt(u0.g) + ' g' : p.basic && !p.lastGrams ? 'produkt podstawowy' : '', p.lastGrams ? 'ostatnio ' + fmt(p.lastGrams) + ' g' + (u0 && piecesOf(p.lastGrams, u0) ? ' (' + piecesOf(p.lastGrams, u0) + ')' : '') : ''].filter(Boolean).join(' · ');
+  const meta = [p.brand, p.qty, u0 ? countText('1', u0, 1) + ' ≈ ' + fmt(u0.g) + ' g' : p.basic && !p.lastGrams ? 'produkt podstawowy' : '', p.lastGrams ? 'ostatnio ' + fmt(p.lastGrams) + ' g' + (u0 && piecesOf(p.lastGrams, u0) ? ' (' + piecesOf(p.lastGrams, u0) + ')' : '') : ''].filter(Boolean).join(' · ');
   return '<button type="button" class="res" data-action="pick" data-idx="' + idx + '">' +
     '<span class="rn">' + (isFav(p) ? '<span class="fav-mark" title="ulubiony">★</span>' : '') + (p.custom || (p.customId && !p.code) ? '<span class="tag">własny</span>' : '') + (p.basic ? '<span class="tag basic">podst.</span>' : p.restaurant ? '<span class="tag basic">restauracja</span>' : '') + esc(p.name) + '</span>' +
     (blind() ? '' : '<span class="rk">' + fmt(p.kcal) + '<small>kcal / 100 g</small></span>') +

@@ -63,6 +63,7 @@ document.addEventListener('click', (ev) => {
     case 'edit-entry': { const e = state.entries.find(x => x.id === t.dataset.id); if (e) openEntryDialog(entryProduct(e), e); break; }
     case 'quick': setEntryUnit(0, +t.dataset.g); updatePreview(); break;
     case 'quick-unit': setEntryUnit(+t.dataset.u, +t.dataset.n); updatePreview(); break;
+    case 'entry-unit-pick': { const sel = $('entry-unit'); if (sel.value !== t.dataset.i) { sel.value = t.dataset.i; sel.dispatchEvent(new Event('change')); } break; }
     case 'entry-swap': openEntrySwap(); break;
     case 'entry-swap-undo': if (ui.entrySwap) swapEntryProduct(ui.entrySwap.orig); break;
     case 'entry-auto-undo': {   // back to the unit the number was typed in ("Jednak 100 kromek")
@@ -110,7 +111,7 @@ document.addEventListener('click', (ev) => {
     case 'multi-pick': {
       if (ui.alt.entry) { const c = ui.alt.list[+t.dataset.j]; closeDialog($('dlg-alt')); swapEntryProduct(c); break; }
       const r = ui.multi.rows[ui.alt.i], c = ui.alt.list[+t.dataset.j];
-      if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); r.portion = portionFor(r.item, c, c.basic ? c : r.basic, r.grams); }
+      if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); (ui.multi.pickP || (ui.multi.pickP = {}))[prodKey(c)] = c; r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); r.portion = portionFor(r.item, c, c.basic ? c : r.basic, r.grams); }
       closeDialog($('dlg-alt')); renderMultiList(); break;
     }
     case 'copy-from': openMulti(ui.date, t.dataset.meal, 'copy'); break;
