@@ -95,19 +95,28 @@ function renderWgCalc() {
   const el = $('wg-calc'); if (!el || !$('wg-p')) return;
   const today = todayKey(), wg = readWGoal(), rangeErr = wgRangeErr(wg), r = rangeErr ? { err: rangeErr } : autoGoal(wg, intakeDays(addDays(today, -63), today), liveWeights(), today), k = wg.mode;
   $('wg-' + k).value = r.err ? '' : numIn(r[k]);
-  el.innerHTML = r.err ? esc(r.err) : wgEquationHTML(r);
+  el.innerHTML = r.err ? esc(r.err) : wgEquationHTML(r, wg);
 }
 // "zapotrzebowanie − deficyt = cel" (or "+ nadwyżka"), every figure labelled with what it is and the pace it comes from.
-// The difference is taken as goal − needs, so the three figures always add up after rounding.
-function wgEquationHTML(r) {
-  const m = r.meta, d = r.kcal - m.tdee, dir = m.why === 'keep' ? m.toward : m.why, floor = r.kcal === 1200 && m.tdee - (dir === 'cut' ? 1 : -1) * m.rate * 7700 / 7 < 1200;
-  const op = d > 0 ? '+' : '−', dL = d < 0 ? 'deficyt' : d > 0 ? 'nadwyżka' : 'bez deficytu', pace = m.why === 'keep' ? (dir ? (dir === 'cut' ? 'lekko w dół' : 'lekko w górę') + ', do środka przedziału' : 'waga w przedziale') : (dir === 'cut' ? '−' : '+') + fmt(m.rate, 1) + ' kg/tydz.';
+// Needs shown rounded to 10 kcal like the goal, so the three figures add up and a goal equal to the needs shows 0.
+function wgEquationHTML(r, wg) {
+  const m = r.meta, need = Math.round(m.tdee / 10) * 10, d = r.kcal - need, dir = m.why === 'keep' ? m.toward : m.why, floor = r.kcal === 1200 && m.tdee - (dir === 'cut' ? 1 : -1) * m.rate * 7700 / 7 < 1200;
+  const op = d > 0 ? '+' : d < 0 ? '−' : '±', dL = d < 0 ? 'deficyt' : d > 0 ? 'nadwyżka' : 'bez korekty', pace = m.why === 'keep' && !dir ? 'waga przy środku' : (dir === 'cut' ? '−' : '+') + fmt(m.rate, m.why === 'keep' ? 2 : 1) + ' kg/tydz.' + (m.why === 'keep' ? ', do środka' : '');
   const cell = (v, l, sub, cls) => '<span class="eq-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span class="eq-l">' + l + '</span>' + (sub ? '<span class="eq-s">' + sub + '</span>' : '') + '</span>';
-  return '<div class="wg-eq" role="group" aria-label="Zapotrzebowanie ' + fmt(m.tdee) + ' ' + op + ' ' + dL + ' ' + fmt(Math.abs(d)) + ' = cel ' + fmt(r.kcal) + ' kcal">' +
-    cell(fmt(m.tdee), 'zapotrze&shy;bowanie', 'ile spalasz') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
+  return '<div class="wg-eq" role="group" aria-label="Zapotrzebowanie ' + fmt(need) + ' ' + op + ' ' + dL + ' ' + fmt(Math.abs(d)) + ' = cel ' + fmt(r.kcal) + ' kcal">' +
+    cell(fmt(need), 'zapotrze&shy;bowanie', 'ile spalasz') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
     cell((d < 0 ? '<i class="eq-arr" aria-hidden="true">↓</i>' : d > 0 ? '<i class="eq-arr" aria-hidden="true">↑</i>' : '') + fmt(Math.abs(d)), dL, pace, d < 0 ? 'eq-def' : d > 0 ? 'eq-sur' : '') + '<span class="eq-op" aria-hidden="true">=</span>' +
     cell(fmt(r.kcal), 'cel', 'kcal na dzień', 'eq-goal') + '</div>' +
-    '<div class="eq-note">' + (m.why === 'keep' ? '' : '1 kg ≈ 7700 kcal, więc ' + fmt(m.rate, 1) + ' kg/tydz. ≈ ' + fmt(Math.round(m.rate * 7700 / 7)) + ' kcal/dzień. ') + (floor ? 'Cel nie schodzi poniżej 1200 kcal. ' : '') + (m.low ? 'Mało danych, cel orientacyjny.' : '') + '</div>';
+    '<div class="eq-note">' + (m.why === 'keep' ? keepNote(m, wg) : '1 kg ≈ 7700 kcal, więc ' + fmt(m.rate, 1) + ' kg/tydz. ≈ ' + fmt(Math.round(m.rate * 7700 / 7)) + ' kcal/dzień. ') + (floor ? 'Cel nie schodzi poniżej 1200 kcal. ' : '') + (m.low ? 'Mało danych, cel orientacyjny.' : '') + '</div>';
+}
+// Inside the range: where the weight is against the middle and why the goal steers a little (or not at all), with the
+// same zone and pace as autoGoal (KEEP_DZ / KEEP_PACE).
+function keepNote(m, wg) {
+  const mid = (m.min + m.max) / 2, half = (m.max - m.min) / 2, dz = Math.min(half, Math.max(KEEP_DZ_MIN, KEEP_DZ * half)), d = m.kg - mid;
+  const where = 'Śr. waga ' + fmt(m.kg, 1) + ' kg jest w przedziale ' + fmt(m.min, 1) + '–' + fmt(m.max, 1) + ' kg' + (Math.abs(d) < 0.05 ? ', na środku. ' : ', ' + fmt(Math.abs(d), 1) + ' kg ' + (d > 0 ? 'nad' : 'pod') + ' środkiem (' + fmt(mid, 1) + '). ');
+  if (!m.toward) return where + 'Do ' + fmt(dz, 1) + ' kg od środka cel to po prostu zapotrzebowanie.';
+  const full = m.toward === 'cut' ? wg.rate : wg.gain;
+  return where + 'Dalej niż ' + fmt(dz, 1) + ' kg od środka cel lekko ją do niego kieruje: tym mocniej, im bliżej ' + (d > 0 ? 'górnego' : 'dolnego') + ' limitu, najwyżej ' + Math.round(KEEP_PACE * 100) + '% tempa ' + (m.toward === 'cut' ? 'redukcji' : 'zwiększania') + (full ? ' (' + fmt(KEEP_PACE * full, 2) + ' kg/tydz.)' : '') + '. Teraz ' + fmt(m.rate, 2) + ' kg/tydz. ≈ ' + fmt(keepKcal(m)) + ' kcal/dzień.';
 }
 // Which goal mode is in force: weight goal on, else today's goal or none.
 function savedGoalKind() { return state.settings.wgoal && state.settings.wgoal.on ? 'weight' : goalAt(state, todayKey()) ? 'kcal' : 'none'; }
