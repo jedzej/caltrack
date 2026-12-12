@@ -223,13 +223,12 @@ function renderTrainingTab(rg) {
       : '<div class="muted small" style="padding:4px 0">Brak nowych rekordów w wybranym okresie.</div>') + '</div>';
   $('an-treningi').innerHTML = h;
 }
-// Month calendar of workouts: a dot on each day with one (the main muscle group under it); a tap opens the workout, or with
-// several that day lists them below.
+// Month calendar of workouts, compact: a day with a workout filled in; a tap opens the workout, or with several that day
+// lists them below.
 function trainingCalendarHTML(all) {
   const today = todayKey(), cur = ui.anCal || today.slice(0, 7), [yy, mm] = cur.split('-').map(Number);
   const first = cur + '-01', start = mondayOf(first), last = dateKey(new Date(yy, mm, 0));
   const byDay = new Map(); for (const w of all) { const l = byDay.get(w.date); if (l) l.push(w); else byDay.set(w.date, [w]); }
-  const mainGroup = ws => { const c = {}; for (const w of ws) for (const it of w.items) { const n = it.sets.filter(s => s.done && s.type !== 'w').length; if (n) { const g = exById(it.ex).group; c[g] = (c[g] || 0) + n; } } const g = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return g ? GROUP_L[g] : ''; };
   const nMonth = [...byDay.keys()].filter(k => k >= first && k <= last).reduce((t, k) => t + byDay.get(k).length, 0);
   const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
   let h = '<div class="macro-chart"><div class="mc-head"><b>Kalendarz treningów</b><span class="muted small">' + nMonth + ' w miesiącu</span></div>' +
@@ -238,8 +237,7 @@ function trainingCalendarHTML(all) {
   for (let k = start; k <= last || parseKey(k).getDay() !== 1; k = addDays(k, 1)) {
     const ws = byDay.get(k) || [], out = k < first || k > last, sel = ui.anCalSel === k;
     if (out) { h += '<span class="tcal-d out"></span>'; continue; }
-    const g = ws.length ? mainGroup(ws) : '';
-    h += ws.length ? '<button type="button" class="tcal-d on' + (sel ? ' sel' : '') + (k === today ? ' today' : '') + '" data-action="an-cal-day" data-date="' + k + '" title="' + esc(ws.map(w => w.name || 'Trening').join(', ')) + '"><b>' + parseKey(k).getDate() + '</b><i></i><small>' + esc(g) + '</small></button>'
+    h += ws.length ? '<button type="button" class="tcal-d on' + (sel ? ' sel' : '') + (k === today ? ' today' : '') + '" data-action="an-cal-day" data-date="' + k + '" title="' + esc(ws.map(w => w.name || 'Trening').join(', ')) + '" aria-label="' + esc(longDate(k)) + ': trening"><b>' + parseKey(k).getDate() + '</b></button>'
       : '<span class="tcal-d' + (k === today ? ' today' : '') + '"><b>' + parseKey(k).getDate() + '</b></span>';
   }
   h += '</div>';
