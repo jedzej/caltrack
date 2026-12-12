@@ -230,7 +230,8 @@ html[data-view="diary"] .toast { bottom: calc(var(--nav-h) + var(--addbar-h, 76p
 .diary-head .day-bar .db:not(.db-bal) .db-g { font-size: 11px; }
 .diary-head .day-bar .db:not(.db-bal) i { grid-column: 2; grid-row: 1 / span 3; width: 4px; height: auto; margin: 1px 0; display: flex; align-items: flex-end; }
 .diary-head .day-bar .db:not(.db-bal) i s { width: 100%; height: var(--p); }
-.diary-head .day-bar .db.ng:not(.db-bal) { margin-right: 0; }
+.diary-head .day-bar .db.ng:not(.db-bal) { margin-right: 0; grid-template-columns: auto; column-gap: 0; }   /* no goal: no progress bar, so the figure ends where its label does */
+.diary-head .day-bar .db.ng:not(.db-bal) i { display: none; }
 .diary-head .day-bar .db:not(.db-bal) .db-t b { font-size: 11px; }   /* eaten as small as the goal */
 .diary-head .day-bar .db.ng:not(.db-bal) .db-t b { font-size: 17px; }   /* no goal: the eaten figure is the only one */
 .diary-head .day-bar .db:not(.db-bal) .db-d { margin-bottom: 1px; }
