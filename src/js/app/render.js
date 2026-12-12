@@ -35,6 +35,7 @@ function render() {
   if (ui.view === 'measure') renderMeasure();
   if (ui.view === 'settings') renderSettings();
   renderSyncStatus();
+  renderDemo();
   renderLive();
 }
 // The header's "workout in progress" button: shown on every screen while a workout is running.
@@ -158,7 +159,7 @@ function renderDiary() {
     const sum = sumEntries(items);
     mh += mealTwoLineHTML(m, items, sum, m === nowM, k);
   }
-  $('day-meals').innerHTML = mh;
+  $('day-meals').innerHTML = demoAskHTML() + mh;
 }
 
 // cal: a key for "pick-cal" -> a calendar button at the end (any date; it then takes the oldest slot)

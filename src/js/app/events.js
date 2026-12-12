@@ -3,7 +3,7 @@ document.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-action]');
   if (!t) return;
   const a = t.dataset.action;
-  if (fitAction(a, t) || aiAction(a, t)) return;
+  if (demoAction(a, t) || fitAction(a, t) || aiAction(a, t)) return;
   switch (a) {
     case 'w-more': ui.wMore = !ui.wMore; renderMeasure(); break;   // the older weigh-ins of the list
     case 'wseries': {   // the weight chart's legend: hide / show a series

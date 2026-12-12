@@ -38,6 +38,7 @@ const Store = {
     return this.mem[key];
   },
   async set(key, val) {
+    if (Demo.on) return;   // demo data: never stored (your own data stays as it was)
     this.mem[key] = val;
     try {
       if (this.mode === 'idb') {

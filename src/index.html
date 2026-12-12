@@ -39,6 +39,7 @@
     <button type="button" class="wk-live" id="wk-live" data-action="wk-live" title="Wróć do trwającego treningu" aria-label="Wróć do trwającego treningu" hidden><span class="wl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><span class="wl-t num" id="wk-live-t"></span></button>
     <div class="spacer"></div>
     <button type="button" class="chip" id="sync-chip" data-action="goto-sync" data-state="off" title="Synchronizacja"><span class="dot"></span><span id="sync-chip-text">Tylko lokalnie</span></button>
+    <button type="button" class="chip demo-chip" id="demo-chip" data-action="goto-demo" title="Dane demonstracyjne: wyłącz albo zmień wariant" hidden><span class="dot"></span><span>Demo</span><span id="demo-chip-v"></span></button>
     <button type="button" class="gear" id="nav-settings" data-action="nav" data-view="settings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </header>
@@ -383,6 +384,12 @@
           <div class="row"><button type="button" class="btn danger" id="wipe-go" data-action="wipe-go" disabled>Usuń wszystkie dane</button><button type="button" class="btn ghost" data-action="wipe-cancel">Anuluj</button></div>
         </div>
         <div id="wipe-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group" id="demo-section" data-stab="dane">
+        <h3 class="eyebrow" style="margin:0">Pokaż dane demonstracyjne</h3>
+        <p class="small muted" style="margin:0">Przykładowe dane z ostatnich 12 tygodni: posiłki, ważenia, cele kalorii i treningi, w jednym z trzech wariantów. Twoje dane zostają nietknięte: w trybie demo nic się nie zapisuje ani nie synchronizuje, a po wyłączeniu albo odświeżeniu strony wracasz do swoich danych.</p>
+        <div id="demo-ctl"></div>
       </div>
 
       <div class="set-group about" id="about" data-stab="info">
@@ -779,6 +786,7 @@
 /*@include js/pure/goals.js*/
 /*@include js/pure/ai.js*/
 /*@include js/pure/analytics.js*/
+/*@include js/pure/demo.js*/
 /*@include js/pure/qr.js*/
 /*@include js/app/state.js*/
 /*@include js/app/db.js*/
@@ -798,6 +806,7 @@
 /*@include js/app/goals.js*/
 /*@include js/app/ai.js*/
 /*@include js/app/analytics.js*/
+/*@include js/app/demo.js*/
 /*@include js/app/events.js*/
 /*@include js/app/boot.js*/
 </script>

@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planFoods, planDayProfile };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planFoods, planDayProfile, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -668,6 +668,32 @@ test('autoGoal simulation: a cut and a bulk reach the range, stay in it near its
     }
     const off = offs.reduce((t, x) => t + x, 0) / offs.length;
     assert.ok(off < 0.45 * half, s.name + ': on average ' + off.toFixed(2) + ' kg from the middle, under ' + (0.45 * half).toFixed(2) + ' (now 0.50 / 0.14)');
+  }
+});
+test('demoState: 12 weeks ending today, deterministic, valid exercises, weight moving the way of the variant', () => {
+  const { demoState, DEMO_VARIANTS, EX_BUILTIN, goalAt, sumEntries } = lib, today = '2026-12-12', ids = new Set(EX_BUILTIN.map(x => x.id));
+  for (const [v] of DEMO_VARIANTS) {
+    const s = demoState(v, today, 13 * 60);
+    assert.deepEqual(JSON.parse(JSON.stringify(demoState(v, today, 13 * 60))), JSON.parse(JSON.stringify(s)), v + ': same data every time');
+    assert.deepEqual(normalizeState(JSON.parse(JSON.stringify(s))), s, v + ': already normalized');
+    const dates = [...s.entries, ...s.weights, ...s.workouts].map(x => x.date).sort();
+    assert.equal(dates[0], addDays(today, -83)); assert.equal(dates.at(-1), today);
+    assert.ok(s.entries.some(e => e.date === today && e.meal === 'sniadanie'), v + ': breakfast logged today');
+    assert.ok(!s.workouts.some(w => w.date === today), v + ': no workout today yet');
+    for (const w of s.workouts) for (const it of w.items) assert.ok(ids.has(it.ex), v + ': unknown exercise ' + it.ex);
+    for (const w of s.workouts) assert.ok(s.plans.some(p => p.id === w.planId), v + ': workout from a plan');
+    assert.ok(s.workouts.length >= 28, v + ': ' + s.workouts.length + ' workouts');
+    // the kcal goal: none the first 14 days, then from autoGoal; most logged days within ±5 % of it
+    assert.ok(goalAt(s, addDays(today, -80)) == null || goalAt(s, addDays(today, -80)).none);
+    assert.ok(goalAt(s, today).kcal > 1500);
+    const by = {}; for (const e of s.entries) (by[e.date] ||= []).push(e);
+    const days = Object.keys(by).filter(k => k < today && goalAt(s, k) && !goalAt(s, k).none);
+    const ok = days.filter(k => Math.abs(sumEntries(by[k]).kcal / goalAt(s, k).kcal - 1) <= 0.05).length;
+    assert.ok(ok / days.length > 0.5 && ok / days.length < 0.9, v + ': ' + ok + '/' + days.length + ' days on the plan');
+    const avg = ws => ws.reduce((t, w) => t + w.kg, 0) / ws.length, d = avg(s.weights.slice(-7)) - avg(s.weights.slice(0, 7));
+    if (v === 'cut') assert.ok(d < -2.5, 'cut: ' + d.toFixed(1) + ' kg');
+    if (v === 'bulk') assert.ok(d > 2, 'bulk: ' + d.toFixed(1) + ' kg');
+    if (v === 'keep') { assert.ok(Math.abs(d) < 1.5, 'keep: ' + d.toFixed(1) + ' kg'); const last = avg(s.weights.slice(-7)); assert.ok(last >= s.settings.wgoal.min - 0.5 && last <= s.settings.wgoal.max + 0.5); }
   }
 });
 console.log(`\n${passed} tests passed`);

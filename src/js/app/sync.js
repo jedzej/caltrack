@@ -31,6 +31,7 @@ function download(name, text, type) {
 }
 function importText(text) {
   const msg = $('imp-msg');
+  if (Demo.on) { msg.className = 'msg err'; msg.textContent = DEMO_MSG; return; }
   try {
     const incoming = normalizeState(JSON.parse(text));
     const before = liveEntries(state).length;
@@ -112,6 +113,7 @@ const Sync = {
   },
   async run(reason, interactive = false) {
     if (!local.connected && !interactive) return;
+    if (Demo.on) return;
     if (this.busy) { this.pending = true; return; }
     const env = this.envProblem();
     if (env) { this.set('error', 'Niedostępna w tym środowisku'); return; }
@@ -141,13 +143,13 @@ const Sync = {
       }
       let remote = null;
       if (remoteText && remoteText.trim()) { try { remote = normalizeState(JSON.parse(remoteText)); } catch (e) { throw new Error('Plik na Dysku jest uszkodzony: ' + e.message); } }
-      if (gen !== this.gen) return;
+      if (gen !== this.gen || Demo.on) return;   // the demo started meanwhile: state is not yours now
       const merged = remote ? mergeStates(state, remote) : JSON.parse(JSON.stringify(state));
       merged.deviceId = state.deviceId;
       const body = JSON.stringify({ ...merged, deviceId: 'drive' });
       if (!fileId) fileId = await this.create(body);
       else if (!remote || JSON.stringify({ ...remote, deviceId: 'drive' }) !== body) await this.upload(fileId, body);
-      if (gen !== this.gen) return;
+      if (gen !== this.gen || Demo.on) return;
       const cid = this.clientId();
       state = mergeStates(state, merged);   // keeps edits made while the sync was running
       if (!state.settings.driveClientId && cid) state.settings.driveClientId = cid;
