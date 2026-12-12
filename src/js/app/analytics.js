@@ -56,7 +56,7 @@ function renderBalanceTab(rg) {
       '<div class="chart-legend"><span class="lg-needs">zapotrzebowanie</span><span class="lg-goal">cel kalorii</span></div>' +
       '<div class="chart-wrap">' + anLines([{ cls: 'ln-needs', pts: days.map((d, i) => needs[i] ? { k: d.k, v: needs[i] } : null).filter(Boolean) }, { cls: 'ln-goal', step: true, pts: days.map((d, i) => goals[i] ? { k: d.k, v: goals[i] } : null).filter(Boolean) }], rg.from, rg.to, W, 180, 'Zapotrzebowanie i cel kalorii', 100, false, v => fmt(v) + ' kcal') + '</div>';
     const ch = gl.filter(g => g.source === 'auto' && g.meta && !g.none && g.date >= rg.from && g.date <= rg.to).reverse();
-    if (ch.length) h += '<div class="goal-ch"><div class="eyebrow">Zmiany celu automatycznego</div>' + ch.slice(0, 12).map(g => '<div class="goal-ch-r"><span class="num">' + dm2(g.date) + '</span><b class="num">' + fmt(g.kcal) + ' kcal</b><span class="muted small">' + esc(whyLabel(g.meta)) + ' · śr. waga ' + fmt(g.meta.kg, 1) + ' kg, zapotrz. ' + fmt(g.meta.tdee) + '</span></div>').join('') + (ch.length > 12 ? '<div class="muted small">…i ' + (ch.length - 12) + ' wcześniejszych w tym okresie.</div>' : '') + '</div>';
+    if (ch.length) h += '<div class="goal-ch"><div class="eyebrow">Zmiany celu automatycznego</div>' + ch.slice(0, 7).map(g => '<div class="goal-ch-r"><span class="num">' + dm2(g.date) + '</span><b class="num">' + fmt(g.kcal) + ' kcal</b><span class="muted small">' + esc(whyLabel(g.meta)) + ' · śr. waga ' + fmt(g.meta.kg, 1) + ' kg, zapotrz. ' + fmt(g.meta.tdee) + '</span></div>').join('') + (ch.length > 7 ? '<div class="muted small">…i ' + (ch.length - 7) + ' wcześniejszych w tym okresie.</div>' : '') + '</div>';
     h += '</div>';
   }
   $('an-bilans').innerHTML = h;
