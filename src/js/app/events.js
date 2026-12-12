@@ -229,10 +229,10 @@ document.addEventListener('click', (ev) => {
       if (ui.wgDraft[prev] == null && calc >= 0) ui.wgDraft[prev] = calc;   // the macro leaving "auto" keeps its calculated grams to start from
       renderWGoal(true); break;
     }
-    case 'wg-save': case 'wg-run': {
-      const wg = readWGoal(), msg = $('wg-msg'), bad = a === 'wg-save' && wgRangeErr(wg);
+    case 'wg-save': {
+      const wg = readWGoal(), msg = $('wg-msg'), bad = wgRangeErr(wg);
       if (bad) { msg.className = 'msg err'; msg.textContent = bad; break; }
-      if (a === 'wg-save') { state.settings.wgoal = wg; ui.wgDraft = null; ui.goalKind = null; touchSettings(); }
+      state.settings.wgoal = wg; ui.wgDraft = null; ui.goalKind = null; touchSettings();
       const r = state.settings.wgoal.on ? runAutoGoal(true, true) : null;
       commit();
       msg.className = 'msg ' + (r && r.err && !r.needWeight ? 'err' : 'ok');

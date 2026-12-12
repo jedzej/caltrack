@@ -474,8 +474,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .pv-now { display: grid; gap: 2px; padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--accent-soft); }
 
 /* Weight goal: "cel = zapotrzebowanie − bilans", each figure labelled */
-.eq-h { font-weight: 600; color: var(--ink); margin-top: 4px; }
-.wg-eq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 4px; margin: 4px 0 6px; color: var(--ink); }
+.wg-eq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 4px; margin: 8px 0 6px; color: var(--ink); }
 .wg-eq .eq-c { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 2px; border: 1px solid var(--hair); border-radius: 10px; min-width: 0; }
 .wg-eq .eq-c b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .wg-eq .eq-l { font-size: .75rem; font-weight: 600; color: var(--ink); margin-top: 2px; line-height: 1.2; hyphens: manual; }
@@ -485,3 +484,4 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wg-eq .eq-def b { color: var(--under); }
 .wg-eq .eq-sur b { color: var(--warn); }
 .eq-note { margin-bottom: 4px; }
+.eq-note:empty { display: none; }

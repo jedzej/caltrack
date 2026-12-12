@@ -95,21 +95,19 @@ function renderWgCalc() {
   const el = $('wg-calc'); if (!el || !$('wg-p')) return;
   const today = todayKey(), wg = readWGoal(), rangeErr = wgRangeErr(wg), r = rangeErr ? { err: rangeErr } : autoGoal(wg, intakeDays(addDays(today, -63), today), liveWeights(), today), k = wg.mode;
   $('wg-' + k).value = r.err ? '' : numIn(r[k]);
-  $('wg-run').hidden = !!r.err;   // nothing to calculate yet (no weigh-in, needs unknown, bad range…)
   el.innerHTML = r.err ? esc(r.err) : wgEquationHTML(r);
 }
-// "cel = zapotrzebowanie − bilans" with every figure labelled: the balance is the planned daily deficit (or surplus, shown
-// as a negative balance) and the pace it comes from. Taken as needs − goal, so the three figures always add up after rounding.
+// "zapotrzebowanie − deficyt = cel" (or "+ nadwyżka"), every figure labelled with what it is and the pace it comes from.
+// The difference is taken as goal − needs, so the three figures always add up after rounding.
 function wgEquationHTML(r) {
-  const m = r.meta, bal = m.tdee - r.kcal, dir = m.why === 'keep' ? m.toward : m.why, floor = r.kcal === 1200 && m.tdee - (dir === 'cut' ? 1 : -1) * m.rate * 7700 / 7 < 1200;
-  const balL = bal > 0 ? 'deficyt' : bal < 0 ? 'nadwyżka' : 'bez deficytu', pace = m.why === 'keep' ? (dir ? (dir === 'cut' ? 'lekko w dół' : 'lekko w górę') + ', do środka przedziału' : 'waga w przedziale') : (dir === 'cut' ? '−' : '+') + fmt(m.rate, 1) + ' kg/tydz.';
+  const m = r.meta, d = r.kcal - m.tdee, dir = m.why === 'keep' ? m.toward : m.why, floor = r.kcal === 1200 && m.tdee - (dir === 'cut' ? 1 : -1) * m.rate * 7700 / 7 < 1200;
+  const op = d > 0 ? '+' : '−', dL = d < 0 ? 'deficyt' : d > 0 ? 'nadwyżka' : 'bez deficytu', pace = m.why === 'keep' ? (dir ? (dir === 'cut' ? 'lekko w dół' : 'lekko w górę') + ', do środka przedziału' : 'waga w przedziale') : (dir === 'cut' ? '−' : '+') + fmt(m.rate, 1) + ' kg/tydz.';
   const cell = (v, l, sub, cls) => '<span class="eq-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span class="eq-l">' + l + '</span>' + (sub ? '<span class="eq-s">' + sub + '</span>' : '') + '</span>';
-  return '<div class="eq-h">Cel = zapotrzebowanie − bilans</div><div class="wg-eq" role="group" aria-label="Cel kalorii = zapotrzebowanie − bilans: ' + fmt(r.kcal) + ' = ' + fmt(m.tdee) + ' − (' + (bal < 0 ? '−' : '') + fmt(Math.abs(bal)) + ') kcal">' +
-    cell(fmt(r.kcal), 'cel', 'kcal na dzień', 'eq-goal') + '<span class="eq-op" aria-hidden="true">=</span>' +
-    cell(fmt(m.tdee), 'zapotrze&shy;bowanie', 'ile spalasz') + '<span class="eq-op" aria-hidden="true">−</span>' +
-    cell((bal < 0 ? '−' : '') + fmt(Math.abs(bal)), 'bilans: ' + balL, pace, bal > 0 ? 'eq-def' : bal < 0 ? 'eq-sur' : '') + '</div>' +
-    '<div class="eq-note">' + (bal < 0 ? 'Bilans ujemny = nadwyżka: jesz ' + fmt(-bal) + ' kcal więcej, niż spalasz. ' : bal > 0 ? 'Bilans dodatni = deficyt: jesz ' + fmt(bal) + ' kcal mniej, niż spalasz. ' : 'Jesz tyle, ile spalasz. ') +
-    (m.why === 'keep' ? '' : '1 kg ≈ 7700 kcal, więc ' + fmt(m.rate, 1) + ' kg/tydz. ≈ ' + fmt(Math.round(m.rate * 7700 / 7)) + ' kcal/dzień. ') + (floor ? 'Cel nie schodzi poniżej 1200 kcal. ' : '') + (m.low ? 'Mało danych, cel orientacyjny.' : '') + '</div>';
+  return '<div class="wg-eq" role="group" aria-label="Zapotrzebowanie ' + fmt(m.tdee) + ' ' + op + ' ' + dL + ' ' + fmt(Math.abs(d)) + ' = cel ' + fmt(r.kcal) + ' kcal">' +
+    cell(fmt(m.tdee), 'zapotrze&shy;bowanie', 'ile spalasz') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
+    cell(fmt(Math.abs(d)), dL, pace, d < 0 ? 'eq-def' : d > 0 ? 'eq-sur' : '') + '<span class="eq-op" aria-hidden="true">=</span>' +
+    cell(fmt(r.kcal), 'cel', 'kcal na dzień', 'eq-goal') + '</div>' +
+    '<div class="eq-note">' + (m.why === 'keep' ? '' : '1 kg ≈ 7700 kcal, więc ' + fmt(m.rate, 1) + ' kg/tydz. ≈ ' + fmt(Math.round(m.rate * 7700 / 7)) + ' kcal/dzień. ') + (floor ? 'Cel nie schodzi poniżej 1200 kcal. ' : '') + (m.low ? 'Mało danych, cel orientacyjny.' : '') + '</div>';
 }
 // Which goal mode is in force: weight goal on, else today's goal or none.
 function savedGoalKind() { return state.settings.wgoal && state.settings.wgoal.on ? 'weight' : goalAt(state, todayKey()) ? 'kcal' : 'none'; }
