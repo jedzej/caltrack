@@ -139,6 +139,9 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .heat-leg i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
 .heat .hd { font-size: 10px; font-weight: 600; fill: var(--ink); opacity: .75; pointer-events: none; font-variant-numeric: tabular-nums; }
 .heat .hd.none { fill: var(--muted); opacity: .6; }
+.heat .hc.tr { fill: var(--accent); }
+.tcal-sel { margin-top: 4px; }
+.heat .hd.tr { fill: var(--accent-ink); opacity: 1; font-weight: 800; }
 .heat-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .heat-nav .btn { min-width: 44px; font-size: 18px; }
 .heat-sel { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
@@ -261,17 +264,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-legend .lg-real::before { width: 14px; height: 3px; background: var(--warn); border-radius: 2px; vertical-align: 2px; }
 .goal-ch { margin-top: 8px; display: grid; gap: 2px; }
 .goal-ch-r { display: grid; grid-template-columns: 3.2rem 5.6rem minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--hair); }
-.tcal-nav { display: flex; align-items: center; justify-content: space-between; max-width: 340px; margin: 0 auto 4px; }
-.tcal-nav b { text-transform: capitalize; }
-.tcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; max-width: 340px; margin: 0 auto; }
-.tcal-h { font-size: 10.5px; color: var(--muted); text-align: center; }
-.tcal-d { display: grid; place-items: center; justify-self: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font: inherit; }
-.tcal-d b { font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.tcal-d.today { box-shadow: inset 0 0 0 1.5px var(--muted); }
-.tcal-d.on { background: var(--accent); color: var(--accent-ink); cursor: pointer; }
-.tcal-d.on b { font-weight: 800; }
-.tcal-d.sel { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
-.tcal-sel { margin-top: 6px; }
 .mus-warn { font-size: 13px; color: var(--over); margin: 2px 0 6px; } .mus-ok { font-size: 13px; color: var(--ok); margin: 2px 0 6px; }
 .mus-list { display: grid; gap: 2px; margin-bottom: 6px; }
 .mus-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 2.6rem 8.5rem; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }

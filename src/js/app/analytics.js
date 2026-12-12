@@ -223,25 +223,39 @@ function renderTrainingTab(rg) {
       : '<div class="muted small" style="padding:4px 0">Brak nowych rekordów w wybranym okresie.</div>') + '</div>';
   $('an-treningi').innerHTML = h;
 }
-// Month calendar of workouts, compact: a day with a workout filled in; a tap opens the workout, or with several that day
-// lists them below.
+// Calendar of workouts laid out as the one in Żywienie: 12 weeks in columns (Monday on top), 3 weeks back or forward a page;
+// a day with a workout is filled in, and the right column counts workouts on each weekday. A tap selects a day and lists its
+// workouts below (a tap on one opens it).
 function trainingCalendarHTML(all) {
-  const today = todayKey(), cur = ui.anCal || today.slice(0, 7), [yy, mm] = cur.split('-').map(Number);
-  const first = cur + '-01', start = mondayOf(first), last = dateKey(new Date(yy, mm, 0));
+  const today = todayKey(), W = anWidth('an-treningi');
   const byDay = new Map(); for (const w of all) { const l = byDay.get(w.date); if (l) l.push(w); else byDay.set(w.date, [w]); }
-  const nMonth = [...byDay.keys()].filter(k => k >= first && k <= last).reduce((t, k) => t + byDay.get(k).length, 0);
-  const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
-  let h = '<div class="macro-chart"><div class="mc-head"><b>Kalendarz treningów</b><span class="muted small">' + nMonth + ' w miesiącu</span></div>' +
-    '<div class="tcal-nav"><button type="button" class="btn ghost" data-action="an-cal" data-d="-1" aria-label="Poprzedni miesiąc">‹</button><b>' + MONTHS[mm - 1] + ' ' + yy + '</b><button type="button" class="btn ghost" data-action="an-cal" data-d="1" aria-label="Następny miesiąc"' + (cur >= today.slice(0, 7) ? ' disabled' : '') + '>›</button></div>' +
-    '<div class="tcal">' + ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'].map(d => '<span class="tcal-h">' + d + '</span>').join('');
-  for (let k = start; k <= last || parseKey(k).getDay() !== 1; k = addDays(k, 1)) {
-    const ws = byDay.get(k) || [], out = k < first || k > last, sel = ui.anCalSel === k;
-    if (out) { h += '<span class="tcal-d out"></span>'; continue; }
-    h += ws.length ? '<button type="button" class="tcal-d on' + (sel ? ' sel' : '') + (k === today ? ' today' : '') + '" data-action="an-cal-day" data-date="' + k + '" title="' + esc(ws.map(w => w.name || 'Trening').join(', ')) + '" aria-label="' + esc(longDate(k)) + ': trening"><b>' + parseKey(k).getDate() + '</b></button>'
-      : '<span class="tcal-d' + (k === today ? ' today' : '') + '"><b>' + parseKey(k).getDate() + '</b></span>';
+  const firstK = [...byDay.keys()].sort()[0] || today, firstMon = mondayOf(firstK < today ? firstK : today);
+  const maxOff = Math.max(0, daysBetween(firstMon, mondayOf(today)) / 7 + 1 - HEAT_WEEKS), pg = Math.max(0, Math.min(maxOff, ui.anCalPage || 0));
+  const start = addDays(mondayOf(today), -7 * (HEAT_WEEKS - 1 + pg)), sel = ui.anCalSel;
+  const labW = 24, avgW = 52, padT = 16, cs = Math.max(12, Math.min(34, Math.floor((W - labW - avgW) / HEAT_WEEKS))), gap = 2, H = padT + cs * 7;
+  const cnt = [0, 0, 0, 0, 0, 0, 0]; let n = 0, last = start;
+  let svg = '<svg class="heat" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kalendarz treningów, ' + HEAT_WEEKS + ' tygodni">';
+  ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'].forEach((l, i) => { svg += '<text class="hl" x="0" y="' + (padT + cs * i + cs / 2 + 4).toFixed(1) + '">' + l + '</text>'; });
+  let lastMon = -1;
+  for (let i = 0; i < HEAT_WEEKS * 7; i++) {
+    const k = addDays(start, i); if (k > today) break; last = k;
+    const ws = byDay.get(k) || [], wi = Math.floor(i / 7), wd = i % 7, x = labW + wi * cs, y = padT + wd * cs, dd = parseKey(k);
+    if (wd === 0 && dd.getMonth() !== lastMon && (wi === 0 || dd.getDate() <= 7)) { svg += '<text class="hl" x="' + x + '" y="10">' + MON[dd.getMonth()].slice(0, 3) + '</text>'; lastMon = dd.getMonth(); }
+    if (ws.length) { cnt[wd]++; n += ws.length; }
+    const tip = tipDay(k) + ': ' + (ws.length ? ws.map(w => w.name || 'Trening').join(', ') : 'bez treningu');
+    svg += '<rect class="hc' + (ws.length ? ' tr' : ' none') + (k === sel ? ' sel' : '') + '" data-action="an-cal-day" data-date="' + k + '" x="' + (x + gap / 2) + '" y="' + (y + gap / 2) + '" width="' + (cs - gap) + '" height="' + (cs - gap) + '" rx="3"><title>' + esc(tip) + '</title></rect>';
+    if (cs >= 18) svg += '<text class="hd' + (ws.length ? ' tr' : ' none') + '" x="' + (x + cs / 2) + '" y="' + (y + cs / 2 + 3.5) + '" text-anchor="middle">' + dd.getDate() + '</text>';
   }
-  h += '</div>';
-  const selW = ui.anCalSel && byDay.get(ui.anCalSel);
-  if (selW && selW.length > 1) h += '<div class="tcal-sel">' + selW.map(wlRowHTML).join('') + '</div>';
-  return h + '</div>';
+  const ax = labW + HEAT_WEEKS * cs + 6;
+  svg += '<text class="hl" x="' + ax + '" y="10">razem</text>';
+  for (let i = 0; i < 7; i++) svg += '<text class="ha" x="' + ax + '" y="' + (padT + cs * i + cs / 2 + 4).toFixed(1) + '">' + (cnt[i] || '–') + '</text>';
+  svg += '</svg>';
+  const nav = '<div class="heat-nav"><button type="button" class="btn sm" data-action="an-cal-page" data-p="' + Math.min(maxOff, pg + HEAT_STEP) + '"' + (pg >= maxOff ? ' disabled' : '') + ' aria-label="3 tygodnie wcześniej">‹</button>' +
+    '<span>' + dm2(start) + ' – ' + dm2(last) + (pg ? '' : ' (do dziś)') + '</span>' +
+    '<button type="button" class="btn sm" data-action="an-cal-page" data-p="' + Math.max(0, pg - HEAT_STEP) + '"' + (pg <= 0 ? ' disabled' : '') + ' aria-label="3 tygodnie później">›</button></div>';
+  const selW = sel && sel >= start && sel <= last ? byDay.get(sel) || [] : null;
+  const info = selW ? '<div class="heat-sel"><span><b>' + esc(tipDay(sel)) + '</b>: ' + (selW.length ? selW.length === 1 ? 'trening' : selW.length + ' treningi' : 'bez treningu') + '</span></div>' + (selW.length ? '<div class="tcal-sel">' + selW.map(wlRowHTML).join('') + '</div>' : '')
+    : '<div class="muted small">Dotknij dnia, żeby zobaczyć trening.</div>';
+  return '<div class="macro-chart"><div class="mc-head"><b>Kalendarz treningów</b><span class="muted small">' + n + ' w ' + HEAT_WEEKS + ' tyg.</span></div>' + nav +
+    '<div class="chart-wrap heat-wrap">' + svg + '</div>' + info + '</div>';
 }
