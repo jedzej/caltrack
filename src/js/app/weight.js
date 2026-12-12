@@ -182,7 +182,10 @@ function weightChartHTML(list, from, to, width) {
     svg += '</g>';
     bands.forEach((b, i) => {
       const y1 = y(b.max), y2 = y(b.min), x1 = xd(b.a), x2 = xd(b.b);
-      svg += '<rect class="wband" x="' + x1.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + Math.max(1, x2 - x1).toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '"><title>Cel wagowy ' + fmtKg(b.min) + '–' + fmtKg(b.max) + ' kg</title></rect>' +
+      // the centre (cel = zapotrzebowanie) and the outer parts of the range (the goal steers gently towards the centre), as autoGoal
+      const mid = (b.min + b.max) / 2, half = (b.max - b.min) / 2, dz = Math.min(half, Math.max(KEEP_DZ_MIN, KEEP_DZ * half)), yc1 = y(mid + dz), yc2 = y(mid - dz);
+      svg += '<rect class="wband" x="' + x1.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + Math.max(1, x2 - x1).toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '"><title>Cel wagowy ' + fmtKg(b.min) + '–' + fmtKg(b.max) + ' kg: przy brzegach cel lekko kieruje wagę do środka</title></rect>' +
+        (dz < half ? '<rect class="wband-c" x="' + x1.toFixed(1) + '" y="' + yc1.toFixed(1) + '" width="' + Math.max(1, x2 - x1).toFixed(1) + '" height="' + Math.max(1, yc2 - yc1).toFixed(1) + '"><title>Środek celu ' + fmtKg(mid - dz) + '–' + fmtKg(mid + dz) + ' kg: cel kalorii = zapotrzebowanie</title></rect>' : '') +
         [y1, y2].map(v => '<line class="wband-l" x1="' + x1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + v.toFixed(1) + '" y2="' + v.toFixed(1) + '"/>').join('') +
         (i === bands.length - 1 && x2 - x1 > 24 ? '<text class="wband-t" x="' + (x2 - 4).toFixed(1) + '" y="' + (y2 - 4).toFixed(1) + '" text-anchor="end">cel</text>' : '');
     });
