@@ -188,6 +188,13 @@ function saveCex(ev) {
   if ($('dlg-exinfo').open) openExInfo(id);
 }
 
+// Leaving a past workout: back where it was opened from (the history dialog, Analizy) or to Trening.
+function wkLeave() {
+  const b = ui.wkBack; ui.wkBack = null; ui.wkBackDlg = false;
+  if (activeWorkout() || !b) { ui.view = 'workout'; return; }
+  if (b === 'analytics') { ui.view = 'analytics'; ui.anTab = 'treningi'; return; }
+  ui.view = 'workout'; ui.wkBackDlg = true;   // the dialog opens again once Trening is drawn
+}
 /* Workout history */
 // One workout in a list (tap opens it): day, name, sets / time / volume, the exercises done.
 function wlRowHTML(w) {
@@ -293,11 +300,16 @@ function fitAction(a, t) {
       return true;
     }
     case 'wk-discard': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } Rest.stop(); ui.wkId = null; commit(); flash('Trening usunięty.'); } return true;
-    case 'wk-delete': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } ui.wkId = null; ui.view = 'analytics'; ui.anTab = 'treningi'; commit(); flash('Trening usunięty.'); } return true;
-    case 'wk-back': ui.wkId = null; ui.wkSummary = null; if (activeWorkout()) ui.view = 'workout'; else { ui.view = 'analytics'; ui.anTab = 'treningi'; } render(); scrollTop(); return true;
+    case 'wk-delete': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } ui.wkId = null; wkLeave(); commit(); flash('Trening usunięty.'); if (ui.wkBackDlg) { ui.wkBackDlg = false; renderWlog(); openDialog($('dlg-wlog')); } } return true;
+    case 'wk-back': ui.wkId = null; ui.wkSummary = null; wkLeave(); render(); scrollTop(); if (ui.view === 'workout' && ui.wkBackDlg) { ui.wkBackDlg = false; renderWlog(); openDialog($('dlg-wlog')); } return true;
     case 'wk-repeat': { const src = liveWorkouts(state).find(w => w.id === t.dataset.id); if (src) startWorkout({ name: src.name, planId: src.planId, dayId: src.dayId, items: src.items.map(it => newItem(it.ex, it.target ? { ...it.target, optional: it.optional } : null, it.rest)) }); return true; }
     case 'wk-to-plan': { const w = liveWorkouts(state).find(x => x.id === t.dataset.id); if (w) workoutToPlan(w); return true; }
-    case 'wl-open': ui.wkId = t.dataset.id; ui.wkSummary = null; ui.view = 'workout'; render(); scrollTop(); return true;
+    case 'wl-open': {   // a workout from the history dialog (back returns to it) or from Analizy (back returns there)
+      const inLog = !!t.closest('#dlg-wlog'); if (inLog) closeDialog($('dlg-wlog'));
+      ui.wkBack = inLog ? 'wlog' : ui.view === 'analytics' ? 'analytics' : null;
+      ui.wkId = t.dataset.id; ui.wkSummary = null; ui.view = 'workout'; render(); scrollTop(); return true;
+    }
+    case 'wlog-open': renderWlog(); openDialog($('dlg-wlog')); $('wlog-content').scrollTop = 0; return true;
     case 'rest-add': Rest.add(+t.dataset.s); return true;
     case 'rest-skip': Rest.stop(); return true;
     case 'rest-test': Rest.unlock(); Rest.alert(); if (fitPref('alert') === 'none') flash('Sygnał jest wyłączony (Koniec przerwy: Bez sygnału).'); return true;

@@ -281,3 +281,5 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .band-new input[type="color"] { width: 44px; height: 38px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); cursor: pointer; }
 .band-end { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--hair); border-radius: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .chart-wrap .br { fill: var(--ink); font: 700 11px var(--font-body); }
+
+.wlog-btn { width: 100%; margin-top: 8px; }

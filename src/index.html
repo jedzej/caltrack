@@ -113,7 +113,7 @@
       </div>
       <div data-an="bilans" id="an-bilans" class="view"></div>
       <div data-an="nawyki" id="an-nawyki" class="view"></div>
-      <div data-an="treningi"><div id="an-treningi" class="view"></div><h3 class="eyebrow meas-h">Wszystkie treningi</h3><div id="wlog-content" class="view"></div></div>
+      <div data-an="treningi"><div id="an-treningi" class="view"></div></div>
       <div data-an="ai" class="an-ai">
       <div class="set-group" id="ai-data">
         <h3 class="eyebrow" style="margin:0">Dane do udostępnienia</h3>
@@ -617,6 +617,16 @@
       <button type="submit" class="btn primary sm" id="ds-done">✓ Zrobione</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-wlog" class="dlg-full" aria-labelledby="wlog-title">
+  <div class="da">
+    <div class="da-head">
+      <div><div class="eyebrow">Trening</div><h2 id="wlog-title">Historia treningów</h2></div>
+      <button type="button" class="btn ghost sm" data-action="dlg-close" aria-label="Zamknij">&#10005;</button>
+    </div>
+    <div class="xi-body" id="wlog-content"></div>
+  </div>
 </dialog>
 
 <dialog id="dlg-exinfo" class="dlg-full" aria-labelledby="xi-title">

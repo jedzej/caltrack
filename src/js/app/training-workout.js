@@ -547,6 +547,7 @@ function startHTML() {
     return '<button type="button" class="plan-btn' + (again(w) ? ' was' : '') + '" data-action="lw-view" data-id="' + w.id + '"><span class="pb-name">' + esc(w.name || 'Trening') + '</span>' +
       '<span class="pb-n">' + ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()] + ' ' + d.getDate() + ' · ' + w.items.length + ' ćw. ›</span><span class="pb-groups">' + (again(w) ? '<span class="tag">✓ w tym tygodniu</span>' : '') + groupChips(w.items.map(i => i.ex)) + '</span></button>';
   }).join('') + '</div>';
+  if (done.length) h += '<button type="button" class="btn wlog-btn" data-action="wlog-open">Pokaż historię treningów</button>';   // all of them, in a dialog
   return h;
 }
 // Muscle groups of a list of exercises, in order of appearance (defs: exercise objects from a shared link)

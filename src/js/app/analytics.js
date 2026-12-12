@@ -15,7 +15,7 @@ function renderAnalytics() {
   if (tab === 'zywienie') renderHistory(rg);
   else if (tab === 'bilans') renderBalanceTab(rg);
   else if (tab === 'nawyki') renderHabitsTab(rg);
-  else if (tab === 'treningi') { renderTrainingTab(rg); renderWlog(); }
+  else if (tab === 'treningi') renderTrainingTab(rg);
 }
 const anWidth = id => Math.max(300, Math.min(640, $(id).clientWidth || 600));
 // Bilans i waga: the daily balance against the needs and the plan, what it adds up to vs the scale, the weight chart, needs
