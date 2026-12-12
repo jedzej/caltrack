@@ -181,7 +181,6 @@ document.addEventListener('click', (ev) => {
     case 'check-open': openCheck(); break;
     case 'check-details': $('dc-details').hidden = false; t.hidden = true; break;
     case 'history-reveal': ui.historyReveal = true; renderAnalytics(); break;
-    case 'an-cal-page': ui.anCalPage = Math.max(0, +t.dataset.p || 0); ui.anCalSel = null; renderAnalytics(); break;
     case 'an-cal-day': ui.anCalSel = ui.anCalSel === t.dataset.date ? null : t.dataset.date; renderAnalytics(); break;
     case 'habit-key': prefSet('habitKey', t.dataset.k); renderAnalytics(); break;
     case 'an-tab': ui.anTab = t.dataset.tab; prefSet('an:' + ui.mode, ui.anTab); renderAnalytics(); break;

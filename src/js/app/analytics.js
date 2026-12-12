@@ -192,70 +192,42 @@ const dm2 = k => { const d = parseKey(k); return d.getDate() + '.' + String(d.ge
 const daysAgo = n => n === 0 ? 'dziś' : n === 1 ? 'wczoraj' : n + ' dni temu';
 // Treningi: calendar, week by week, muscle groups, records
 function renderTrainingTab(rg) {
-  const all = liveWorkouts(state), W = anWidth('an-treningi'), typeOf = id => exById(id).type, groupOf = id => exById(id).group;
+  const all = liveWorkouts(state), typeOf = id => exById(id).type, groupOf = id => exById(id).group;
   if (!all.length) { $('an-treningi').innerHTML = ''; return; }
-  let h = trainingCalendarHTML(all);
-  // week by week
-  const weeks = trainingWeeks(all, typeOf, rg.from, rg.to), done = weeks.filter(w => w.n);
-  const avgN = weeks.length ? weeks.reduce((t, w) => t + w.n, 0) / weeks.length : 0;
-  h += '<div class="macro-chart"><div class="mc-head"><b>Tydzień po tygodniu</b><span class="muted small">serie robocze</span></div>' +
-    '<div class="row small muted"><span>Treningów: <b class="num">' + weeks.reduce((t, w) => t + w.n, 0) + '</b></span><span>Średnio: <b class="num">' + fmt(avgN, 1) + '</b> / tydz.</span><span>Serii: <b class="num">' + fmt(weeks.reduce((t, w) => t + w.sets, 0)) + '</b></span></div>' +
-    '<div class="chart-wrap">' + anColumns(weeks.map(w => ({ k: w.m, v: w.sets, label: dm2(w.m), tipTitle: 'Tydzień od ' + dm2(w.m), tip: w.n + ' ' + (w.n === 1 ? 'trening' : w.n > 1 && w.n < 5 ? 'treningi' : 'treningów') + ' · ' + w.sets + ' serii · ' + fmt(w.volume) + ' kg objętości' + (w.cardioMin ? ' · kardio ' + fmt(w.cardioMin) + ' min' : '') })), W, 170, 'Serie robocze w kolejnych tygodniach', 'serie') + '</div>' +
-    (done.length ? '' : '<div class="muted small">Brak zakończonych treningów w wybranym okresie.</div>') + '</div>';
-  // muscle groups
-  const ms = muscleSets(all, groupOf, rg.from, rg.to), maxW = Math.max(...ms.map(m => Math.max(m.perWeek, m.hi)));
-  const weak = ms.filter(m => m.status === 'low');
-  h += '<div class="macro-chart"><div class="mc-head"><b>Partie mięśni</b><span class="muted small">serie robocze na tydzień</span></div>' +
-    (weak.length ? '<div class="mus-warn">Niedotrenowane: <b>' + weak.map(m => esc(m.label)).join(', ') + '</b></div>' : '<div class="mus-ok">Każda partia w zalecanym zakresie.</div>') +
-    '<div class="mus-list">' + ms.map(m => {
-      const pct = v => (Math.min(v, maxW) / maxW * 100).toFixed(1) + '%';
-      const note = m.ago == null ? (m.sets > 0 ? 'tylko pomocniczo' : 'bez serii') : m.stale ? 'bez serii od ' + m.ago + ' dni' : 'ostatnio ' + daysAgo(m.ago);
-      return '<div class="mus-row ' + m.status + '" title="Zalecane ' + m.lo + '–' + m.hi + ' serii na tydzień. Bezpośrednio: ' + fmt(m.direct) + ' serii, razem z pomocniczymi: ' + fmt(m.sets, 1) + '.">' +
-        '<span class="mus-n">' + esc(m.label) + '</span>' +
-        '<span class="mus-bar"><i class="mus-zone" style="left:' + pct(m.lo) + ';width:calc(' + pct(m.hi) + ' - ' + pct(m.lo) + ')"></i><i class="mus-v" style="width:' + pct(m.perWeek) + '"></i></span>' +
-        '<span class="mus-x num"><b>' + fmt(m.perWeek, 1) + '</b></span><span class="mus-a ' + (m.stale ? 'stale' : '') + '">' + note + '</span></div>';
-    }).join('') + '</div>' +
-    '<div class="muted small">Pasek: serie na tydzień (od pierwszego treningu w okresie). Jasne pole: zalecany zakres. Ćwiczenie liczy się w całości dla swojej partii i w połowie dla tych, które też pracują (np. wyciskanie dla tricepsa i barków). Niedotrenowane: poniżej zakresu albo ' + MUSCLE_STALE + '+ dni bez serii.</div></div>';
+  const plTr = n => n === 1 ? 'trening' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'treningi' : 'treningów';
+  // muscle groups: workouts and working sets in the range
+  const gc = groupCounts(all, groupOf, rg.from, rg.to), maxS = Math.max(1, ...gc.map(g => g.sets));
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Partie mięśni</b><span class="muted small">treningi · serie robocze w okresie</span></div><div class="mus-list">' +
+    gc.map(g => '<div class="mus-row' + (g.sets ? '' : ' zero') + '"><span class="mus-n">' + esc(g.label) + '</span><span class="mus-bar"><i style="width:' + (g.sets / maxS * 100).toFixed(1) + '%"></i></span>' +
+      '<span class="mus-x num">' + (g.sets ? g.workouts + ' ' + plTr(g.workouts) + ' · <b>' + g.sets + '</b> serii' : '–') + '</span></div>').join('') + '</div></div>';
   // records
   const rec = rangeRecords(all, typeOf, rg.from, rg.to);
   h += '<div class="macro-chart"><div class="mc-head"><b>Rekordy w okresie</b><span class="muted small">szacowany 1RM lepszy niż wcześniej</span></div>' +
     (rec.length ? '<div class="rec-list">' + rec.slice(0, 12).map(r => '<button type="button" class="rec-row" data-action="ex-info" data-ex="' + esc(r.ex) + '"><span>' + esc(exById(r.ex).name) + ' <span class="muted small">' + dm2(r.date) + '</span></span><span class="num"><b>' + fmtW(Math.round(r.e1rm * 10) / 10) + ' kg</b> <span class="muted small">było ' + fmtW(Math.round(r.prev * 10) / 10) + '</span> <span class="rec-up">+' + fmt((r.e1rm / r.prev - 1) * 100) + '%</span></span></button>').join('') + '</div>'
       : '<div class="muted small" style="padding:4px 0">Brak nowych rekordów w wybranym okresie.</div>') + '</div>';
+  h += exerciseGridHTML(all, rg, groupOf);
   $('an-treningi').innerHTML = h;
+  // the selected day in view, or else the latest days
+  const sc = $('an-treningi').querySelector('.xg-scroll'), th = sc && sc.querySelector('.xg-d.sel'), ex = sc && sc.querySelector('thead .xg-ex');
+  if (sc) sc.scrollLeft = th ? th.offsetLeft - ex.offsetWidth - (sc.clientWidth - ex.offsetWidth - th.offsetWidth) / 2 : sc.scrollWidth;
 }
-// Calendar of workouts laid out as the one in Żywienie: 12 weeks in columns (Monday on top), 3 weeks back or forward a page;
-// a day with a workout is filled in, and the right column counts workouts on each weekday. A tap selects a day and lists its
-// workouts below (a tap on one opens it).
-function trainingCalendarHTML(all) {
-  const today = todayKey(), W = anWidth('an-treningi');
-  const byDay = new Map(); for (const w of all) { const l = byDay.get(w.date); if (l) l.push(w); else byDay.set(w.date, [w]); }
-  const firstK = [...byDay.keys()].sort()[0] || today, firstMon = mondayOf(firstK < today ? firstK : today);
-  const maxOff = Math.max(0, daysBetween(firstMon, mondayOf(today)) / 7 + 1 - HEAT_WEEKS), pg = Math.max(0, Math.min(maxOff, ui.anCalPage || 0));
-  const start = addDays(mondayOf(today), -7 * (HEAT_WEEKS - 1 + pg)), sel = ui.anCalSel;
-  const labW = 24, avgW = 52, padT = 16, cs = Math.max(12, Math.min(34, Math.floor((W - labW - avgW) / HEAT_WEEKS))), gap = 2, H = padT + cs * 7;
-  const cnt = [0, 0, 0, 0, 0, 0, 0]; let n = 0, last = start;
-  let svg = '<svg class="heat" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kalendarz treningów, ' + HEAT_WEEKS + ' tygodni">';
-  ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'].forEach((l, i) => { svg += '<text class="hl" x="0" y="' + (padT + cs * i + cs / 2 + 4).toFixed(1) + '">' + l + '</text>'; });
-  let lastMon = -1;
-  for (let i = 0; i < HEAT_WEEKS * 7; i++) {
-    const k = addDays(start, i); if (k > today) break; last = k;
-    const ws = byDay.get(k) || [], wi = Math.floor(i / 7), wd = i % 7, x = labW + wi * cs, y = padT + wd * cs, dd = parseKey(k);
-    if (wd === 0 && dd.getMonth() !== lastMon && (wi === 0 || dd.getDate() <= 7)) { svg += '<text class="hl" x="' + x + '" y="10">' + MON[dd.getMonth()].slice(0, 3) + '</text>'; lastMon = dd.getMonth(); }
-    if (ws.length) { cnt[wd]++; n += ws.length; }
-    const tip = tipDay(k) + ': ' + (ws.length ? ws.map(w => w.name || 'Trening').join(', ') : 'bez treningu');
-    svg += '<rect class="hc' + (ws.length ? ' tr' : ' none') + (k === sel ? ' sel' : '') + '" data-action="an-cal-day" data-date="' + k + '" x="' + (x + gap / 2) + '" y="' + (y + gap / 2) + '" width="' + (cs - gap) + '" height="' + (cs - gap) + '" rx="3"><title>' + esc(tip) + '</title></rect>';
-    if (cs >= 18) svg += '<text class="hd' + (ws.length ? ' tr' : ' none') + '" x="' + (x + cs / 2) + '" y="' + (y + cs / 2 + 3.5) + '" text-anchor="middle">' + dd.getDate() + '</text>';
-  }
-  const ax = labW + HEAT_WEEKS * cs + 6;
-  svg += '<text class="hl" x="' + ax + '" y="10">razem</text>';
-  for (let i = 0; i < 7; i++) svg += '<text class="ha" x="' + ax + '" y="' + (padT + cs * i + cs / 2 + 4).toFixed(1) + '">' + (cnt[i] || '–') + '</text>';
-  svg += '</svg>';
-  const nav = '<div class="heat-nav"><button type="button" class="btn sm" data-action="an-cal-page" data-p="' + Math.min(maxOff, pg + HEAT_STEP) + '"' + (pg >= maxOff ? ' disabled' : '') + ' aria-label="3 tygodnie wcześniej">‹</button>' +
-    '<span>' + dm2(start) + ' – ' + dm2(last) + (pg ? '' : ' (do dziś)') + '</span>' +
-    '<button type="button" class="btn sm" data-action="an-cal-page" data-p="' + Math.max(0, pg - HEAT_STEP) + '"' + (pg <= 0 ? ' disabled' : '') + ' aria-label="3 tygodnie później">›</button></div>';
-  const selW = sel && sel >= start && sel <= last ? byDay.get(sel) || [] : null;
-  const info = selW ? '<div class="heat-sel"><span><b>' + esc(tipDay(sel)) + '</b>: ' + (selW.length ? selW.length === 1 ? 'trening' : selW.length + ' treningi' : 'bez treningu') + '</span></div>' + (selW.length ? '<div class="tcal-sel">' + selW.map(wlRowHTML).join('') + '</div>' : '')
-    : '<div class="muted small">Dotknij dnia, żeby zobaczyć trening.</div>';
-  return '<div class="macro-chart"><div class="mc-head"><b>Kalendarz treningów</b><span class="muted small">' + n + ' w ' + HEAT_WEEKS + ' tyg.</span></div>' + nav +
-    '<div class="chart-wrap heat-wrap">' + svg + '</div>' + info + '</div>';
+// Exercises by day: a column for every day of the range, a row for every exercise done in it, the working sets in the cell
+// (green); a day without them grey. Scrolls sideways, starting at the latest day. A tap on a day lists its workouts below.
+function exerciseGridHTML(all, rg, groupOf) {
+  const g = exerciseGrid(all, groupOf, rg.from, rg.to), today = todayKey(), sel = ui.anCalSel;
+  const byDay = new Map(); for (const w of all) if (w.date >= rg.from && w.date <= rg.to) { const l = byDay.get(w.date); if (l) l.push(w); else byDay.set(w.date, [w]); }
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Ćwiczenia dzień po dniu</b><span class="muted small">serie robocze</span></div>';
+  if (!g.rows.length) return h + '<div class="muted small" style="padding:4px 0">Brak treningów w wybranym okresie.</div></div>';
+  const DN = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+  h += '<div class="xg-scroll"><table class="xg"><thead><tr><th class="xg-ex"></th>' + g.days.map(k => {
+    const d = parseKey(k), has = byDay.has(k), cls = (has ? ' on' : '') + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (d.getDay() === 1 ? ' mon' : '');
+    const mon = d.getDate() === 1 || k === g.days[0] ? '<em>' + MON[d.getMonth()].slice(0, 3) + '</em>' : '';
+    return '<th class="xg-d' + cls + '">' + (has ? '<button type="button" data-action="an-cal-day" data-date="' + k + '" title="' + esc(tipDay(k)) + '">' : '<span>') + mon + '<small>' + DN[d.getDay()] + '</small>' + d.getDate() + (has ? '</button>' : '</span>') + '</th>';
+  }).join('') + '</tr></thead><tbody>' + g.rows.map(r => '<tr><th class="xg-ex"><button type="button" data-action="ex-info" data-ex="' + esc(r.ex) + '">' + esc(exById(r.ex).name) + '</button></th>' +
+    g.days.map(k => { const n = r.by[k] || 0, cls = (n ? 'on' : '') + (new Date(parseKey(k)).getDay() === 1 ? ' mon' : '') + (k === sel ? ' sel' : ''); return '<td' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + (n || '') + '</td>'; }).join('') + '</tr>').join('') +
+    '</tbody></table></div>';
+  const selW = sel && byDay.get(sel);
+  h += selW ? '<div class="heat-sel"><span><b>' + esc(tipDay(sel)) + '</b>: ' + (selW.length === 1 ? 'trening' : selW.length + ' treningi') + '</span></div><div class="tcal-sel">' + selW.map(wlRowHTML).join('') + '</div>'
+    : '<div class="muted small">Dotknij dnia, żeby zobaczyć trening; nazwy ćwiczenia, żeby zobaczyć jego postęp.</div>';
+  return h + '</div>';
 }
