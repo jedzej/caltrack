@@ -235,25 +235,26 @@ function planStatus(days) {
   return status;
 }
 function planFoodsHTML(days, status) {
-  const MIN = 3, r = planFoods(state.entries, status, MIN), nOk = r.days.ok, nOff = r.days.over + r.days.under;
-  let h = '<div class="macro-chart"><div class="mc-head"><b>Plan a produkty</b><span class="muted small">dni zgodne z celem (' + tolLabel() + ') i pozostałe</span></div>';
-  if (nOk < MIN || nOff < MIN) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej ' + MIN + ' dni zgodnych z planem i ' + MIN + ' poza nim (teraz ' + nOk + ' i ' + nOff + ').</div></div>';
-  const pc = v => fmt(v * 100) + '%';
-  h += '<div class="row small muted"><span>Zgodnie z planem: <b class="num">' + nOk + ' ' + plDni(nOk) + '</b></span><span>Poza planem: <b class="num">' + nOff + ' ' + plDni(nOff) + '</b>' +
-    (r.days.over && r.days.under ? ' (' + r.days.over + ' powyżej, ' + r.days.under + ' poniżej)' : r.days.under ? ' (poniżej celu)' : ' (powyżej celu)') + '</span></div>';
-  // judged against the days without the product, and only gaps unlikely to be chance (adjusted for the number of products)
-  const Q = 0.2, pp = v => '+' + fmt(v * 100) + ' pp';
-  const off = r.foods.filter(f => f.qOver <= Q && f.overWith > f.overWithout).sort((a, b) => a.qOver - b.qOver || (b.overWith - b.overWithout) - (a.overWith - a.overWithout)).slice(0, 6);
-  const on = r.foods.filter(f => f.qOk <= Q && f.okWith > f.okWithout).sort((a, b) => a.qOk - b.qOk || (b.okWith - b.okWithout) - (a.okWith - a.okWithout)).slice(0, 6);
-  // compact rows, so both columns fit side by side on a phone: the name, then the gap and the share of days with / without it
-  const row = (f, w, wo, cls, what) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted">' + esc(f.brand) + '</span>' : '') + '</span>' +
-    '<span class="pf-v"><b class="num">' + pp(w - wo) + '</b><small title="' + what + ': w dni z produktem / bez niego">' + what + ': ' + pc(w) + ' z nim · ' + pc(wo) + ' bez (' + f.n + ' ' + plDni(f.n) + ')</small></span></div>';
-  const none = '<div class="muted small">Nic wyraźnego: różnice mieszczą się w przypadku. Dłuższy okres da pewniejszy obraz.</div>';
-  h += '<div class="pf-cols"><div><div class="pf-h over">Sabotują plan</div>' +
-    (off.length ? off.map(f => row(f, f.overWith, f.overWithout, 'over', 'ponad celem')).join('') : none) + '</div>' +
-    '<div><div class="pf-h ok">Wspierają plan</div>' +
-    (on.length ? on.map(f => row(f, f.okWith, f.okWithout, 'ok', 'zgodnie z planem')).join('') : none) + '</div></div>' +
-    '<div class="muted small">Każdy produkt porównany z dniami, w które go nie było. „Sabotują”: dzień częściej kończył się ponad celem, gdy produkt był jedzony. „Wspierają”: dzień częściej był zgodny z planem. „pp”: różnica w punktach procentowych. Pokazane są tylko różnice, które trudno wytłumaczyć przypadkiem (biorąc pod uwagę, ile produktów sprawdzono), więc często jedzony produkt nie trafia tu tylko dlatego, że bywa w złe dni. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
+  const MIN = 3, gl = liveGoals(state), devs = [];
+  for (const d of days) { if (!status.has(d.k)) continue; const g = goalAt(state, d.k, gl); devs.push({ k: d.k, dev: d.kcal - g.kcal }); }
+  const r = foodEffects(state.entries, devs, MIN), nOk = [...status.values()].filter(v => v === 'ok').length, nOver = [...status.values()].filter(v => v === 'over').length, nUnder = status.size - nOk - nOver;
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Plan a produkty</b><span class="muted small">jak produkt zmienia kalorie dnia względem celu</span></div>';
+  if (devs.length < 14) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej 14 dni z wpisami i celem (teraz ' + devs.length + '). Wybierz dłuższy okres.</div></div>';
+  const sg = v => (v > 0 ? '+' : '−') + fmt(Math.abs(Math.round(v / 10) * 10));
+  h += '<div class="row small muted"><span>Dni z celem: <b class="num">' + devs.length + '</b></span><span>Średnio: <b class="num">' + sg(r.mean) + ' kcal</b> względem celu</span><span>' + nOk + ' w zakresie, ' + nOver + ' powyżej, ' + nUnder + ' poniżej</span></div>';
+  // the usual problem decides which way "sabotage" points: days mostly over the goal (or about on it) → more kcal is bad; mostly under → less
+  const bad = r.mean < -50 ? -1 : 1, MINEFF = 100;
+  const tier = f => f.conf >= 0.95 ? 2 : f.conf >= 0.8 ? 1 : 0, shown = r.foods.filter(f => Math.abs(f.effect) >= MINEFF && tier(f));
+  const order = (a, b) => tier(b) - tier(a) || Math.abs(b.effect) - Math.abs(a.effect);
+  const off = shown.filter(f => Math.sign(f.effect) === bad).sort(order).slice(0, 6), on = shown.filter(f => Math.sign(f.effect) === -bad).sort(order).slice(0, 6);
+  const own = f => f.own === 'more' ? 'dzień rośnie bardziej: ciągnie za sobą inne jedzenie' : f.own === 'adds' ? 'dokłada swoje kalorie' : f.effect > 0 ? 'część zastępuje inne jedzenie' : 'zastępuje inne, bardziej kaloryczne jedzenie';
+  const row = (f, cls) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted">' + esc(f.brand) + '</span>' : '') + '</span>' +
+    '<span class="pf-v"><b class="num">' + sg(f.effect) + ' kcal</b><span class="pf-t' + (tier(f) === 2 ? ' sure' : '') + '">' + (tier(f) === 2 ? 'wyraźnie' : 'możliwe') + '</span></span>' +
+    '<small class="pf-s">' + f.days + ' ' + plDni(f.days) + ' · sam ok. ' + fmt(Math.round(f.kcal / 10) * 10) + ' kcal, ' + own(f) + (f.with ? ' · zwykle razem z: ' + esc(f.with) : '') + '</small></div>';
+  const none = '<div class="muted small">Nic wyraźnego. Dłuższy okres da pewniejszy obraz.</div>';
+  h += '<div class="pf-cols"><div><div class="pf-h over">Sabotują plan</div>' + (off.length ? off.map(f => row(f, 'over')).join('') : none) + '</div>' +
+    '<div><div class="pf-h ok">Wspierają plan</div>' + (on.length ? on.map(f => row(f, 'ok')).join('') : none) + '</div></div>' +
+    '<div class="muted small">O ile kcal zmienia się dzień względem celu, gdy jesz produkt.' + (bad < 0 ? ' Twoje dni są zwykle poniżej celu.' : '') + '</div></div>';
   return h;
 }
 // Days that kept the plan vs the others per weekday, as the meals table: days off the plan ("Sabotują plan") and on it

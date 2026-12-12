@@ -55,47 +55,62 @@ function balanceSeries(days, needs, goals) {
 }
 // One product: its barcode, own product or name + brand.
 const foodKey = e => e.code ? 'c:' + e.code : e.customId ? 'u:' + e.customId : 'n:' + (e.name || '').trim().toLowerCase() + '|' + (e.brand || '').trim().toLowerCase();
-// Products on days that kept the plan vs days that did not. status: date -> 'ok' | 'over' | 'under' (counted days with a goal
-// only). Per product seen on at least minDays of them: on how many days of each kind it was eaten (okShare, offShare: of all
-// days of that kind) and how many kcal it added a day on average (kcalOk, kcalOff: over all days of that kind, 0 when not
-// eaten), so kcalOff − kcalOk is what it added on the days off the plan. Also the number of days of each kind.
-function planFoods(entries, status, minDays) {
-  const days = { ok: 0, over: 0, under: 0 }; for (const v of status.values()) if (v in days) days[v]++;
-  const nOk = days.ok, nOff = days.over + days.under, m = new Map();
+// What each product does to a day, all products at once. devs: [{ k, dev }] for counted days with a goal (dev = eaten kcal −
+// goal). Model: dev = mean + weekday + Σ effect of each product eaten that day, fitted by ridge regression (every effect pulled
+// towards 0 by `lambda` pseudo-days, so a product seen on 3 days gets a small, unsure effect and a frequent one without
+// influence ends near 0; products eaten together share the blame). Products on at least minDays and missing on at least 2 days.
+// Bootstrap over days (seeded, so the result is stable) gives how sure each effect is (conf: share of resamples with the same
+// sign) and whether the product changes the day by more or less than its own kcal (more: it pulls other food along; less: it
+// replaces other food; else it just adds its kcal). Returns { n, mean, foods: [{ id, name, brand, days, kcal, effect, conf,
+// own: 'more' | 'less' | 'adds', with: the product it is nearly always eaten with, or null }] }.
+const FOOD_LAMBDA = 1, FOOD_WD_LAMBDA = 1, FOOD_BOOT = 200;
+function foodEffects(entries, devs, minDays, boots) {
+  const B = boots == null ? FOOD_BOOT : boots, idx = new Map(devs.map((d, i) => [d.k, i])), n = devs.length, m = new Map();
   for (const e of entries) {
-    const st = status.get(e.date); if (e.deleted || e.planned || !st) continue;
-    const id = foodKey(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', ok: new Set(), off: new Set(), kOk: 0, kOff: 0 };
-    const kc = entryNutrition(e).kcal;
-    if (st === 'ok') { x.ok.add(e.date); x.kOk += kc; } else { x.off.add(e.date); x.kOff += kc; }
-    m.set(id, x);
+    const i = idx.get(e.date); if (i == null || e.deleted || e.planned) continue;
+    const id = foodKey(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', on: new Map() };
+    x.on.set(i, (x.on.get(i) || 0) + entryNutrition(e).kcal); m.set(id, x);
   }
-  const N = nOk + nOff, foods = [...m.values()].filter(x => x.ok.size + x.off.size >= (minDays || 1)).map(x => {
-    const n = x.ok.size + x.off.size, over = [...x.off].filter(d => status.get(d) === 'over').length;
-    return { id: x.id, name: x.name, brand: x.brand,
-      okDays: x.ok.size, offDays: x.off.size, okShare: nOk ? x.ok.size / nOk : 0, offShare: nOff ? x.off.size / nOff : 0,
-      kcalOk: nOk ? x.kOk / nOk : 0, kcalOff: nOff ? x.kOff / nOff : 0,
-      // with / without it: the share of days that ended over the goal and that kept the plan, and how likely a gap at least
-      // that big is by chance alone (one-sided Fisher exact test), so a product is judged against the days it was not eaten
-      // and a frequent one is not blamed just for being there on many bad days
-      n, without: N - n, overWith: n ? over / n : 0, overWithout: N - n ? (days.over - over) / (N - n) : 0,
-      okWith: n ? x.ok.size / n : 0, okWithout: N - n ? (nOk - x.ok.size) / (N - n) : 0,
-      pOver: fisherGreater(over, n, days.over, N), pOk: fisherGreater(x.ok.size, n, nOk, N) };
-  });
-  // Many products are tested at once: Benjamini–Hochberg adjusted p-values (qOver, qOk) keep chance finds rare
-  for (const [p, q] of [['pOver', 'qOver'], ['pOk', 'qOk']]) {
-    const o = foods.filter(f => f.without > 0).sort((a, b) => a[p] - b[p]); let min = 1;
-    for (let i = o.length - 1; i >= 0; i--) { min = Math.min(min, o[i][p] * o.length / (i + 1)); o[i][q] = min; }
-    for (const f of foods) if (f[q] == null) f[q] = 1;
+  const foods = [...m.values()].filter(x => x.on.size >= (minDays || 3) && n - x.on.size >= 2);
+  const mean = n ? devs.reduce((t, d) => t + d.dev, 0) / n : 0;
+  if (n < 6 || !foods.length) return { n, mean, foods: [] };
+  // columns: the products, then the 7 weekdays; X[i] lists the columns set on day i
+  const P = foods.length, Q = P + 7, X = devs.map((d, i) => { const c = []; foods.forEach((f, j) => { if (f.on.has(i)) c.push(j); }); c.push(P + (parseKey(d.k).getDay() + 6) % 7); return c; });
+  const lam = [...Array(P).fill(FOOD_LAMBDA), ...Array(7).fill(FOOD_WD_LAMBDA)];
+  const fit = w => {   // w[i]: how many times day i is in the sample; ridge on centred columns
+    let W = 0, ym = 0; const xm = new Float64Array(Q);
+    for (let i = 0; i < n; i++) if (w[i]) { W += w[i]; ym += w[i] * devs[i].dev; for (const c of X[i]) xm[c] += w[i]; }
+    ym /= W; for (let c = 0; c < Q; c++) xm[c] /= W;
+    const A = new Float64Array(Q * Q), b = new Float64Array(Q);
+    for (let i = 0; i < n; i++) {
+      if (!w[i]) continue;
+      const y = devs[i].dev - ym, set = X[i];
+      for (const c of set) { b[c] += w[i] * y; for (const c2 of set) A[c * Q + c2] += w[i]; }
+    }
+    for (let c = 0; c < Q; c++) { for (let c2 = 0; c2 < Q; c2++) A[c * Q + c2] -= W * xm[c] * xm[c2]; A[c * Q + c] += lam[c]; }
+    // b was Σ w x y with y centred, so it is already Σ w (x − x̄)(y − ȳ); solve A β = b (Cholesky: A is symmetric positive definite)
+    const L = new Float64Array(Q * Q);
+    for (let r = 0; r < Q; r++) for (let c = 0; c <= r; c++) {
+      let v = A[r * Q + c]; for (let k = 0; k < c; k++) v -= L[r * Q + k] * L[c * Q + k];
+      L[r * Q + c] = r === c ? Math.sqrt(Math.max(v, 1e-9)) : v / L[c * Q + c];
+    }
+    const z = new Float64Array(Q), beta = new Float64Array(Q);
+    for (let r = 0; r < Q; r++) { let v = b[r]; for (let k = 0; k < r; k++) v -= L[r * Q + k] * z[k]; z[r] = v / L[r * Q + r]; }
+    for (let r = Q - 1; r >= 0; r--) { let v = z[r]; for (let k = r + 1; k < Q; k++) v -= L[k * Q + r] * beta[k]; beta[r] = v / L[r * Q + r]; }
+    return beta;
+  };
+  const est = fit(new Array(n).fill(1)), own = foods.map(f => [...f.on.values()].reduce((t, v) => t + v, 0) / f.on.size);
+  let seed = 0x9e3779b9 ^ n * 2654435761; const rnd = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const same = new Array(P).fill(0), more = new Array(P).fill(0), less = new Array(P).fill(0);
+  for (let r = 0; r < B; r++) {
+    const w = new Array(n).fill(0); for (let i = 0; i < n; i++) w[Math.floor(rnd() * n)]++;
+    const bt = fit(w);
+    for (let j = 0; j < P; j++) { if (Math.sign(bt[j]) === Math.sign(est[j])) same[j]++; if (bt[j] > own[j]) more[j]++; else less[j]++; }
   }
-  return { days, foods };
-}
-// P(X ≥ a) for X hypergeometric: a of the n days with a product among the K days of one kind out of N (one-sided Fisher test).
-function fisherGreater(a, n, K, N) {
-  if (n <= 0 || n >= N) return 1;
-  const lf = [0]; for (let i = 1; i <= N; i++) lf[i] = lf[i - 1] + Math.log(i);
-  const lc = (x, y) => lf[x] - lf[y] - lf[x - y];
-  let p = 0; for (let x = a; x <= Math.min(n, K); x++) if (n - x <= N - K) p += Math.exp(lc(K, x) + lc(N - K, n - x) - lc(N, n));
-  return Math.min(1, p);
+  // eaten mostly together with another, not everyday product (on 75%+ of its days): the two cannot be told apart well
+  const withOf = f => { let best = null, bs = 0; for (const g of foods) { if (g === f || g.on.size > n / 2) continue; let c = 0; for (const i of f.on.keys()) if (g.on.has(i)) c++; if (c / f.on.size > bs) { bs = c / f.on.size; best = g; } } return bs >= 0.75 ? best.name : null; };
+  return { n, mean, foods: foods.map((f, j) => ({ id: f.id, name: f.name, brand: f.brand, days: f.on.size, kcal: own[j], effect: est[j],
+    conf: B ? same[j] / B : 0, own: B && more[j] / B >= 0.9 ? 'more' : B && less[j] / B >= 0.9 ? 'less' : 'adds', with: withOf(f) })) };
 }
 // Days that kept the plan vs the others (status: date -> 'ok' | 'over' | 'under'): per kind the number of days, the average
 // kcal of each meal a day (0 on days without it) and the average grams of protein, fat and carbs a day with the share of kcal

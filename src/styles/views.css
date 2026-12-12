@@ -504,3 +504,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-wrap .ax-r { fill: var(--ink); opacity: .75; }
 .chart-legend .lg-wbal::before { width: 14px; height: 2px; background: var(--ink); border-radius: 2px; vertical-align: 3px; }
 .an-dot { fill: none; stroke-width: 3; stroke-dasharray: none; }
+.pf-t { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); border: 1px solid var(--hair); border-radius: 4px; padding: 0 4px; }
+.pf-t.sure { color: var(--ink); border-color: currentColor; }
+.pf-s { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
