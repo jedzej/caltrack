@@ -76,14 +76,34 @@ function balanceSeries(days, needs, goals) {
     return { k: d.k, bal, plan: n != null && goals[i] > 0 ? goals[i] - n : null, cum, kg: cum / 7700 };
   });
 }
+// One product: its barcode, own product or name + brand.
+const foodKey = e => e.code ? 'c:' + e.code : e.customId ? 'u:' + e.customId : 'n:' + (e.name || '').trim().toLowerCase() + '|' + (e.brand || '').trim().toLowerCase();
+// Products on days that kept the plan vs days that did not. status: date -> 'ok' | 'over' | 'under' (counted days with a goal
+// only). Per product seen on at least minDays of them: on how many days of each kind it was eaten (okShare, offShare: of all
+// days of that kind) and how many kcal it added a day on average (kcalOk, kcalOff: over all days of that kind, 0 when not
+// eaten), so kcalOff − kcalOk is what it added on the days off the plan. Also the number of days of each kind.
+function planFoods(entries, status, minDays) {
+  const days = { ok: 0, over: 0, under: 0 }; for (const v of status.values()) if (v in days) days[v]++;
+  const nOk = days.ok, nOff = days.over + days.under, m = new Map();
+  for (const e of entries) {
+    const st = status.get(e.date); if (e.deleted || e.planned || !st) continue;
+    const id = foodKey(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', ok: new Set(), off: new Set(), kOk: 0, kOff: 0 };
+    const kc = entryNutrition(e).kcal;
+    if (st === 'ok') { x.ok.add(e.date); x.kOk += kc; } else { x.off.add(e.date); x.kOff += kc; }
+    m.set(id, x);
+  }
+  const foods = [...m.values()].filter(x => x.ok.size + x.off.size >= (minDays || 1)).map(x => ({ id: x.id, name: x.name, brand: x.brand,
+    okDays: x.ok.size, offDays: x.off.size, okShare: nOk ? x.ok.size / nOk : 0, offShare: nOff ? x.off.size / nOff : 0,
+    kcalOk: nOk ? x.kOk / nOk : 0, kcalOff: nOff ? x.kOff / nOff : 0 }));
+  return { days, foods };
+}
 // Products eaten in [from, to] (planned and deleted entries skipped), one per barcode / own product / name + brand: kcal,
 // protein, entries and days, with each one's share of all kcal and all protein; sorted by `by` (kcal, p or n).
 function topFoods(entries, from, to, by) {
   const m = new Map(); let kcal = 0, p = 0;
   for (const e of entries) {
     if (e.deleted || e.planned || e.date < from || e.date > to) continue;
-    const id = e.code ? 'c:' + e.code : e.customId ? 'u:' + e.customId : 'n:' + (e.name || '').trim().toLowerCase() + '|' + (e.brand || '').trim().toLowerCase();
-    const n = entryNutrition(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', kcal: 0, p: 0, n: 0, days: new Set() };
+    const id = foodKey(e), n = entryNutrition(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', kcal: 0, p: 0, n: 0, days: new Set() };
     x.kcal += n.kcal; x.p += n.p; x.n++; x.days.add(e.date); m.set(id, x); kcal += n.kcal; p += n.p;
   }
   const key = by === 'p' ? 'p' : by === 'n' ? 'n' : 'kcal';

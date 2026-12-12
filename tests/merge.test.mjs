@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, muscleSets, trainingWeeks, rangeRecords, balanceSeries, topFoods, weekdayAvg, streaks };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, muscleSets, trainingWeeks, rangeRecords, balanceSeries, topFoods, weekdayAvg, streaks, planFoods };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -456,6 +456,16 @@ test('Analizy: top foods with shares, weekday averages, regularity and streaks',
   const s = streaks(new Set(['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06']), new Set(['2026-12-01']), '2026-12-01', '2026-12-07', '2026-12-07');
   assert.equal(s.best, 3); assert.equal(s.cur, 3); assert.equal(s.total, 7); assert.equal(s.logged, 5 / 6); assert.equal(s.weighed, 1 / 6);   // today has nothing yet: not counted, the run up to yesterday
   assert.equal(streaks(new Set(), new Set(['2026-12-07']), '2026-12-07', '2026-12-07', '2026-12-07').weighed, 1);   // weighed today: today counts for weigh-ins
+});
+test('Analizy: products on days on the plan vs off it', () => {
+  const E = (date, name, kcal) => ({ id: date + name, date, name, brand: '', grams: 100, per100: { kcal, p: 0, f: 0, c: 0 } });
+  const es = [E('d1', 'Owsianka', 300), E('d2', 'Owsianka', 300), E('d3', 'Owsianka', 300), E('d3', 'Pizza', 900), E('d4', 'Pizza', 1200), E('d5', 'Jabłko', 50), E('d9', 'Pizza', 999)];
+  const st = new Map([['d1', 'ok'], ['d2', 'ok'], ['d3', 'over'], ['d4', 'over'], ['d5', 'under']]);   // d9: no goal / not counted
+  const r = lib.planFoods(es, st, 1), by = n => r.foods.find(f => f.name === n);
+  assert.deepEqual(r.days, { ok: 2, over: 2, under: 1 });
+  assert.equal(by('Owsianka').okShare, 1); assert.equal(by('Owsianka').offShare, 1 / 3); assert.equal(by('Owsianka').kcalOk, 300);
+  assert.equal(by('Pizza').okDays, 0); assert.equal(by('Pizza').offDays, 2); assert.equal(by('Pizza').kcalOff, 700);   // 2100 kcal over 3 days off the plan; d9 left out
+  assert.equal(lib.planFoods(es, st, 2).foods.some(f => f.name === 'Jabłko'), false);   // seen on 1 day only
 });
 test('cardio: durations, distances and pace in each activity\'s units', () => {
   assert.equal(parseDuration('30'), 1800); assert.equal(parseDuration('30:15'), 1815); assert.equal(parseDuration('1:05:00'), 3900);

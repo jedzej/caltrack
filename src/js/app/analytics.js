@@ -137,8 +137,9 @@ function renderHabitsTab(rg) {
       return '<div class="food-row"><span class="food-i num">' + (i + 1) + '</span><span class="food-n">' + esc(f.name) + (f.brand ? ' <span class="muted small">' + esc(f.brand) + '</span>' : '') + '<i class="food-bar"><s style="width:' + (f[by] / max * 100).toFixed(1) + '%"></s></i></span><span class="food-v num">' + val + '</span></div>';
     }).join('') + '</div>' + (foods.length > 10 ? '<div class="muted small">' + foods.length + ' produktów w tym okresie; pokazane 10 pierwszych.</div>' : '')
       : '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div>') + '</div>';
-  // weekdays
   const days = []; for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) { const x = im.get(k); days.push({ k, kcal: x ? x.kcal : 0, counted: !!x && x.n > 0 && dayDone(k) }); }
+  h += planFoodsHTML(days);
+  // weekdays
   const wd = weekdayAvg(days), DN = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'], DL = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
   if (wd.days.some(d => d.n)) {
     const diff = wd.weekend != null && wd.work != null ? wd.weekend - wd.work : null;
@@ -149,6 +150,28 @@ function renderHabitsTab(rg) {
   $('an-nawyki').innerHTML = h;
 }
 const plDni = n => n === 1 ? 'dzień' : 'dni';
+// Products on days that kept the plan (the day's kcal goal, with the tolerance set in Cele, as the colours in Żywienie) vs days
+// that did not: which are eaten more on days on the plan, and which add the most kcal on days off it.
+function planFoodsHTML(days) {
+  const gl = liveGoals(state), status = new Map();
+  for (const d of days) { if (!d.counted) continue; const g = goalAt(state, d.k, gl), st = g && !g.none ? goalStatus(d.kcal, g.kcal) : ''; if (st) status.set(d.k, st); }
+  const MIN = 3, r = planFoods(state.entries, status, MIN), nOk = r.days.ok, nOff = r.days.over + r.days.under;
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Plan a produkty</b><span class="muted small">dni zgodne z celem (' + tolLabel() + ') i pozostałe</span></div>';
+  if (nOk < MIN || nOff < MIN) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej ' + MIN + ' dni na planie i ' + MIN + ' poza nim (teraz ' + nOk + ' i ' + nOff + ').</div></div>';
+  const pc = v => fmt(v * 100) + '%';
+  h += '<div class="row small muted"><span>Na planie: <b class="num">' + nOk + ' ' + plDni(nOk) + '</b></span><span>Poza planem: <b class="num">' + nOff + ' ' + plDni(nOff) + '</b>' +
+    (r.days.over && r.days.under ? ' (' + r.days.over + ' powyżej, ' + r.days.under + ' poniżej)' : r.days.under ? ' (poniżej celu)' : ' (powyżej celu)') + '</span></div>';
+  const off = r.foods.map(f => ({ ...f, add: f.kcalOff - f.kcalOk })).filter(f => f.add >= 20 && f.offDays >= 2).sort((a, b) => b.add - a.add).slice(0, 6);
+  const on = r.foods.map(f => ({ ...f, lift: f.okShare - f.offShare })).filter(f => f.lift >= 0.05 && f.okDays >= 2).sort((a, b) => b.lift - a.lift).slice(0, 6);
+  const row = (f, val, cls) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted small">' + esc(f.brand) + '</span>' : '') +
+    '<small>w ' + pc(f.offShare) + ' dni poza planem · ' + pc(f.okShare) + ' na planie</small></span><b class="num">' + val + '</b></div>';
+  h += '<div class="pf-cols"><div><div class="pf-h over">Dokładają najwięcej w dni poza planem</div>' +
+    (off.length ? off.map(f => row(f, '+' + fmt(f.add) + ' kcal/dzień', 'over')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div>' +
+    '<div><div class="pf-h ok">Częściej w dni na planie</div>' +
+    (on.length ? on.map(f => row(f, '+' + fmt(f.lift * 100) + ' pp', 'ok')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div></div>' +
+    '<div class="muted small">„kcal/dzień”: ile średnio więcej kalorii ten produkt dawał w dni poza planem niż w dni na planie (liczone na wszystkie dni danego rodzaju). „pp”: o ile punktów procentowych częściej był jedzony w dni na planie. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
+  return h;
+}
 // Columns over weeks (or days): one value each, a tooltip each; cls colours them.
 function anColumns(items, W, H, aria, unit, cls) {
   const padL = 38, padR = 8, padT = 12, padB = 24, n = items.length || 1, cw = (W - padL - padR) / n;
