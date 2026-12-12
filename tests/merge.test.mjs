@@ -560,4 +560,56 @@ test('Analiza AI: the Markdown file has the context, task and only the data chos
   for (const h of ['## Posiłki', '## Cele', '## Plany', 'waga', 'Owsianka']) assert.ok(!only.includes(h), 'not chosen: ' + h);
   assert.ok(AI_DIRS.length >= 5 && AI_DIRS.length <= 8);
 });
+// A simulated person following the automatic goal for 330 days: true needs 600 + 22 kcal per kg, eats the goal ±120 kcal
+// (sd), weighs in every morning (±0.35 kg of noise, plus water and glycogen that follow the diet: ~1 kg per 650 kcal of
+// deficit), 3 weeks of usual eating before the weight goal is switched on; a new goal is taken when it differs by 50 kcal or
+// more (as runAutoGoal). Seeded, so the same every run. The thresholds leave room around what the algorithm does now
+// (in brackets: the worst of seeds 1–3); they catch a change that stops it reaching the range, keeping it there, steering it
+// to the middle (the old "only the needs inside the range" ends 1.0 / 0.6 kg off it) or estimating the needs.
+function simulateGoal({ kg0, wg, days: N = 330, seed }) {
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  wg = normWGoal(wg);
+  const burn = kg => 600 + 22 * kg, base = Math.round(burn(kg0) / 10) * 10, start = '2026-01-01';
+  let tissue = kg0, water = 0, goal = null, changes = 0;
+  const days = [], weights = [], log = [];
+  for (let i = 0; i < N; i++) {
+    const k = addDays(start, i);
+    weights.push({ date: k, kg: Math.round((tissue + water + gauss() * 0.35) * 10) / 10 });
+    if (i >= 21) {
+      const r = autoGoal(wg, days.filter(d => d.k >= addDays(k, -63)).concat([{ k, kcal: 0, n: 0, e: 0 }]), weights, k);
+      if (!r.err && (goal == null || Math.abs(r.kcal - goal) >= 50)) { if (goal != null) changes++; goal = r.kcal; }
+    }
+    const target = goal ?? base, intake = Math.round(target + gauss() * 120);
+    days.push({ k, kcal: intake, n: 1, e: 1 });
+    tissue += (intake - burn(tissue)) / 7700;
+    water += (0.0015 * (target - base) - water) / 4;
+    const l7 = weights.slice(-7);
+    log.push({ avg: l7.reduce((s, w) => s + w.kg, 0) / l7.length, goal: target, burn: burn(tissue) });
+  }
+  return { log, changes };
+}
+test('autoGoal simulation: a cut and a bulk reach the range, stay in it near its middle, the goal near the true needs', () => {
+  const scen = [
+    { name: 'cut', kg0: 92, wg: { on: true, min: 80, max: 83, rate: 0.5, gain: 0.25, mode: 'c', p: 160, f: 70 }, enterBy: 175 },   // (149)
+    { name: 'bulk', kg0: 71, wg: { on: true, min: 74, max: 76, rate: 0.5, gain: 0.25, mode: 'c', p: 140, f: 70 }, enterBy: 120 }   // (84)
+  ];
+  for (const s of scen) {
+    const mid = (s.wg.min + s.wg.max) / 2, half = (s.wg.max - s.wg.min) / 2, offs = [];
+    for (const seed of [1, 2, 3]) {
+      const { log, changes } = simulateGoal({ kg0: s.kg0, wg: s.wg, seed }), at = s.name + ' seed ' + seed + ': ';
+      const enter = log.findIndex(d => d.avg >= s.wg.min && d.avg <= s.wg.max);
+      assert.ok(enter >= 0 && enter <= s.enterBy, at + 'the 7-day average reaches the range by day ' + s.enterBy + ' (day ' + enter + ')');
+      const tail = log.slice(-120);   // the last 4 months: settled
+      assert.ok(tail.every(d => d.avg >= s.wg.min - 0.3 && d.avg <= s.wg.max + 0.3), at + 'stays in the range (±0.3 kg)');
+      offs.push(Math.abs(tail.reduce((t, d) => t + d.avg, 0) / tail.length - mid));
+      const err = tail.reduce((t, d) => t + Math.abs(d.goal - d.burn), 0) / tail.length;
+      assert.ok(err < 130, at + 'the goal is on average within 130 kcal of the true needs (' + Math.round(err) + ', now ≤ 94)');
+      assert.ok(Math.min(...log.slice(21).map(d => d.goal)) >= 1200, at + 'never below the 1200 kcal floor');
+      assert.ok(changes <= 140, at + 'the goal changes at most 140 times in 330 days (' + changes + ', now ≤ 122)');
+    }
+    const off = offs.reduce((t, x) => t + x, 0) / offs.length;
+    assert.ok(off < 0.45 * half, s.name + ': on average ' + off.toFixed(2) + ' kg from the middle, under ' + (0.45 * half).toFixed(2) + ' (now 0.50 / 0.14)');
+  }
+});
 console.log(`\n${passed} tests passed`);
