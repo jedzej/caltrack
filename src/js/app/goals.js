@@ -105,7 +105,7 @@ function wgEquationHTML(r) {
   const cell = (v, l, sub, cls) => '<span class="eq-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span class="eq-l">' + l + '</span>' + (sub ? '<span class="eq-s">' + sub + '</span>' : '') + '</span>';
   return '<div class="wg-eq" role="group" aria-label="Zapotrzebowanie ' + fmt(m.tdee) + ' ' + op + ' ' + dL + ' ' + fmt(Math.abs(d)) + ' = cel ' + fmt(r.kcal) + ' kcal">' +
     cell(fmt(m.tdee), 'zapotrze&shy;bowanie', 'ile spalasz') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
-    cell(fmt(Math.abs(d)), dL, pace, d < 0 ? 'eq-def' : d > 0 ? 'eq-sur' : '') + '<span class="eq-op" aria-hidden="true">=</span>' +
+    cell((d < 0 ? '<i class="eq-arr" aria-hidden="true">↓</i>' : d > 0 ? '<i class="eq-arr" aria-hidden="true">↑</i>' : '') + fmt(Math.abs(d)), dL, pace, d < 0 ? 'eq-def' : d > 0 ? 'eq-sur' : '') + '<span class="eq-op" aria-hidden="true">=</span>' +
     cell(fmt(r.kcal), 'cel', 'kcal na dzień', 'eq-goal') + '</div>' +
     '<div class="eq-note">' + (m.why === 'keep' ? '' : '1 kg ≈ 7700 kcal, więc ' + fmt(m.rate, 1) + ' kg/tydz. ≈ ' + fmt(Math.round(m.rate * 7700 / 7)) + ' kcal/dzień. ') + (floor ? 'Cel nie schodzi poniżej 1200 kcal. ' : '') + (m.low ? 'Mało danych, cel orientacyjny.' : '') + '</div>';
 }

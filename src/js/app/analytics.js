@@ -24,7 +24,8 @@ function renderBalanceTab(rg) {
   const W = anWidth('an-bilans'), gl = liveGoals(state), im = intakeByDay(), ws = liveWeights();
   const days = [];
   for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) { const x = im.get(k); days.push({ k, kcal: x ? x.kcal : 0, counted: !!x && x.n > 0 && dayDone(k) }); }
-  const needs = days.map(d => { const r = needsAt(d.k, im, ws); return r && !r.uncertain && r.tdee > 0 ? Math.round(r.tdee / 10) * 10 : null; });
+  const nr = days.map(d => { const r = needsAt(d.k, im, ws); return r && !r.uncertain && r.tdee > 0 ? r : null; });
+  const needs = nr.map(r => r ? Math.round(r.tdee / 10) * 10 : null);
   const goals = days.map(d => { const g = goalAt(state, d.k, gl); return g && g.kcal > 0 ? g.kcal : null; });
   const bs = balanceSeries(days, needs, goals), withBal = bs.filter(b => b.bal != null);
   let h = '';
@@ -47,6 +48,8 @@ function renderBalanceTab(rg) {
     const c7 = ws.filter(w => w.date >= addDays(todayKey(), -6) && w.date <= todayKey()), wCur = c7.length ? { v: c7.reduce((t, w) => t + w.kg, 0) / c7.length } : null;
     h += '<div class="macro-chart"><div class="mc-head"><b>BMI</b><span class="muted small">' + (state.settings.height ? 'wzrost ' + state.settings.height + ' cm' : '') + '</span></div>' + bmiHTML(ws, rg.from, rg.to, W, wCur, true) + '</div>';
   }
+  // how the needs come about: intake (14-day average) and the energy of the weight trend
+  if (!(blind() && !ui.historyReveal) && nr.some(Boolean)) h += needsExplainHTML(days, nr, rg, W);
   // needs and the kcal goal over time, and the automatic goal's changes
   if (!(blind() && !ui.historyReveal) && needs.some(Boolean)) {
     h += '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie i cel kalorii</b><span class="muted small">kcal dziennie</span></div>' +
@@ -57,6 +60,50 @@ function renderBalanceTab(rg) {
     h += '</div>';
   }
   $('an-bilans').innerHTML = h;
+}
+// "Skąd zapotrzebowanie": needs = average intake of the 14 days before − weight change × 7700 / 7. One chart: the intake
+// average and the needs as lines, the gap between them (the weight trend in kcal) shaded blue while the weight falls and orange
+// while it rises, each day's intake as faint bars; under it the latest day as the same sum with labelled figures.
+function needsExplainHTML(days, nr, rg, W) {
+  const H = 220, padL = 44, padR = 8, padT = 12, padB = 24, n = days.length, bw = (W - padL - padR) / n, cx = i => padL + bw * (i + 0.5);
+  const vals = [];
+  nr.forEach(r => { if (r) vals.push(r.intake, r.tdee); });
+  days.forEach(d => { if (d.counted) vals.push(d.kcal); });
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 400) { const c = (hi + lo) / 2; lo = c - 200; hi = c + 200; }
+  const step = niceStep((hi - lo) * 1.1); lo = Math.max(0, Math.floor(lo / step) * step); hi = Math.ceil(hi / step) * step;
+  const y = v => padT + (H - padT - padB) * (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo);
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v)));
+  const tips = days.map((d, i) => { const r = nr[i]; return [+cx(i).toFixed(1), tipDay(d.k), r ? 'zapotrzebowanie ' + fmt(Math.round(r.tdee)) + ' kcal = spożycie (śr. 14 dni) ' + fmt(Math.round(r.intake)) + ' ' + sg(-r.dKg * 7700 / 7) + ' z trendu wagi (' + fmtDiff(r.dKg) + ' kg/tydz.)' : 'zapotrzebowanie nieznane', d.counted ? 'zjedzone tego dnia ' + fmt(Math.round(d.kcal)) + ' kcal' : '', d.k]; });
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Zapotrzebowanie ze spożycia i trendu wagi" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
+  for (let v = lo; v <= hi + 1e-9; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
+  svg += '</g><g class="axis">';
+  for (let v = lo; v <= hi + 1e-9; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
+  const tick = n <= 45 ? 7 : Math.ceil(n / 6 / 7) * 7;
+  days.forEach((d, i) => { if ((n - 1 - i) % tick) return; const x = cx(i), a = x > W - padR - 16 ? 'end' : x < padL + 16 ? 'start' : 'middle'; svg += '<text x="' + (a === 'end' ? W - padR : x).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="' + a + '">' + dm2(d.k) + '</text>'; });
+  svg += '</g>';
+  days.forEach((d, i) => { if (!d.counted) return; const x = padL + bw * i + Math.min(2, bw * .15), w = Math.max(1, bw - 2 * Math.min(2, bw * .15)), yt = y(d.kcal); svg += '<rect class="ne-day" x="' + x.toFixed(1) + '" y="' + yt.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0, H - padB - yt).toFixed(1) + '"/>'; });
+  // the gap, one quad per pair of neighbouring days with an estimate
+  for (let i = 0; i < n - 1; i++) {
+    const a = nr[i], b = nr[i + 1]; if (!a || !b) continue;
+    const cls = (a.tdee - a.intake) + (b.tdee - b.intake) >= 0 ? 'ne-loss' : 'ne-gain';
+    svg += '<polygon class="' + cls + '" points="' + [[cx(i), a.intake], [cx(i + 1), b.intake], [cx(i + 1), b.tdee], [cx(i), a.tdee]].map(p => p[0].toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ') + '"/>';
+  }
+  const line = (cls, f) => { let d = ''; nr.forEach((r, i) => { if (!r) return; d += (i && nr[i - 1] ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + y(f(r)).toFixed(1); }); return d ? '<path class="an-ln ' + cls + '" d="' + d + '"/>' : ''; };
+  svg += line('ln-intake', r => r.intake) + line('ln-needs', r => r.tdee) + '</svg>';
+  // the latest day with an estimate, as a sum
+  let li = n - 1; while (li >= 0 && !nr[li]) li--;
+  const r = nr[li], wk = -r.dKg * 7700 / 7, op = wk >= 0 ? '+' : '−';
+  const cell = (v, l, sub, cls) => '<span class="eq-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span class="eq-l">' + l + '</span>' + (sub ? '<span class="eq-s">' + sub + '</span>' : '') + '</span>';
+  const eq = '<div class="wg-eq" role="group" aria-label="' + esc('Spożycie ' + fmt(Math.round(r.intake)) + ' ' + op + ' ' + fmt(Math.abs(Math.round(wk))) + ' z trendu wagi = zapotrzebowanie ' + fmt(Math.round(r.tdee)) + ' kcal') + '">' +
+    cell(fmt(Math.round(r.intake)), 'spożycie', 'śr. z 14 dni') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
+    cell('<i class="eq-arr" aria-hidden="true">' + (wk >= 0 ? '↓' : '↑') + '</i>' + fmt(Math.abs(Math.round(wk))), wk >= 0 ? 'spadek wagi' : 'przyrost wagi', fmtDiff(r.dKg) + ' kg/tydz.', wk >= 0 ? 'eq-def' : 'eq-sur') + '<span class="eq-op" aria-hidden="true">=</span>' +
+    cell(fmt(Math.round(r.tdee)), 'zapotrze&shy;bowanie', 'kcal na dzień', 'eq-needs') + '</div>';
+  const note = (wk >= 0 ? 'Waga spada, więc ciało dokłada brakujące kalorie z zapasów: spalasz więcej, niż jesz.' : 'Waga rośnie, więc część zjedzonych kalorii idzie w zapas: spalasz mniej, niż jesz.') +
+    ' 1 kg ≈ 7700 kcal, więc ' + fmt(Math.abs(r.dKg), 2) + ' kg/tydz. ≈ ' + fmt(Math.abs(Math.round(wk))) + ' kcal/dzień. Trend wagi: ' + (r.method === 'trend' ? 'linia trendu przez ważenia z ostatnich tygodni' : 'średnia z ostatnich 14 dni wobec 14 dni wcześniej') + '; krótkie wahania (woda, sól) liczą się słabiej.';
+  return '<div class="macro-chart"><div class="mc-head"><b>Skąd zapotrzebowanie</b><span class="muted small">' + (li === n - 1 ? 'dziś' : dm2(days[li].k)) + '</span></div>' + eq +
+    '<div class="chart-legend"><span class="lg-intake">spożycie (śr. 14 dni)</span><span class="lg-needs">zapotrzebowanie</span><span class="lg-loss">waga spada</span><span class="lg-gain">waga rośnie</span><span class="lg-day">zjedzone danego dnia</span></div>' +
+    '<div class="chart-wrap">' + svg + '</div><div class="muted small">' + note + '</div></div>';
 }
 // Bars of the daily balance around zero, coloured by how they match the plan (±tol), and the plan as a dashed step line.
 function balanceChartSVG(bs, W, H, tol) {

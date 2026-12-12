@@ -481,7 +481,20 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .wg-eq .eq-s { font-size: .7rem; color: var(--muted); line-height: 1.25; }
 .wg-eq .eq-op { align-self: center; font-size: 1.2rem; color: var(--muted); }
 .wg-eq .eq-goal { border-color: var(--accent); }
-.wg-eq .eq-def b { color: var(--under); }
-.wg-eq .eq-sur b { color: var(--warn); }
+.wg-eq .eq-def b, #wg-calc .eq-def b { color: var(--under); }
+.wg-eq .eq-sur b, #wg-calc .eq-sur b { color: var(--warn); }
 .eq-note { margin-bottom: 4px; }
 .eq-note:empty { display: none; }
+
+/* Bilans i waga: how the needs come about */
+.chart-wrap .ne-day { fill: var(--muted); opacity: .16; }
+.chart-wrap .ne-loss { fill: var(--under); opacity: .22; }
+.chart-wrap .ne-gain { fill: var(--warn); opacity: .25; }
+.ln-intake { stroke: var(--accent); }
+.chart-legend .lg-intake::before { width: 14px; height: 3px; background: var(--accent); border-radius: 2px; vertical-align: 2px; }
+.chart-legend .lg-loss::before { background: var(--under); opacity: .45; }
+.chart-legend .lg-gain::before { background: var(--warn); opacity: .5; }
+.chart-legend .lg-day::before { background: var(--muted); opacity: .3; }
+.wg-eq .eq-needs { border-color: var(--needs); }
+.wg-eq .eq-needs b { color: var(--needs); }
+.wg-eq .eq-arr { font-style: normal; font-weight: 800; margin-right: 3px; }
