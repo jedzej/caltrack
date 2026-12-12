@@ -135,7 +135,7 @@ function renderDiary() {
       return '<div class="db ' + cls + ' ' + st + (goal > 0 ? '' : ' ng') + '" title="' + label.replace(/ · .*/, '') + ': ' + fmt(v) + ' z ' + fmt(goal) + ' ' + unit + (goal > 0 ? ' (' + fmt(v / goal * 100) + '%)' : '') + '">' +
         '<span class="db-h">' + (short ? '<span class="lf">' + label + '</span><span class="ls">' + short + '</span>' : label) + '</span>' +
         (goal > 0 ? '<span class="db-d ' + (lf > 0 ? 'go' : 'stop') + '" title="' + (lf > 0 ? 'Zostało do zjedzenia' + (capped ? ' (tyle, ile pozwalają pozostałe kalorie)' : '') : 'Nic już nie zostało do zjedzenia' + (capped ? ' (kalorie już wyczerpane)' : '')) + '">' + forkIco(lf <= 0) + fmt(Math.max(0, lf)) + '</span>' : '') +
-        '<span class="db-t"><b>' + fmt(v) + '</b>' + (cls !== 'db-k' && !(goal > 0) ? '<small class="u">' + unit + '</small>' : '') + '</span>' +
+        '<span class="db-t"><b>' + fmt(v) + '</b></span>' +
         (goal > 0 ? '<span class="db-g" title="Cel">' + '/' + fmt(goal) + '</span>' : '') +
         (goal > 0 ? '<i role="img" aria-label="' + label + ' ' + Math.round(pct) + '% celu"><s style="--p:' + pct.toFixed(1) + '%"></s></i>' : '<i class="nogoal" aria-hidden="true"></i>') + '</div>';
     };
