@@ -29,6 +29,8 @@ function renderBalanceTab(rg) {
   const goals = days.map(d => { const g = goalAt(state, d.k, gl); return g && g.kcal > 0 ? g.kcal : null; });
   const bs = balanceSeries(days, needs, goals), withBal = bs.filter(b => b.bal != null);
   let h = '';
+  // how the needs come about: intake (14-day average) and the energy of the weight trend
+  if (!(blind() && !ui.historyReveal) && nr.some(Boolean)) h += needsExplainHTML(days, nr, rg, W);
   if (blind() && !ui.historyReveal) h += '<div class="muted small">Kalorie ukryte: bilans też jest niewidoczny.</div>';
   else if (!withBal.length) h += '<div class="empty">Bilans pojawi się, gdy będą dni z wpisami i znane zapotrzebowanie (po pierwszych 14 dniach śledzenia z ważeniami).</div>';
   else {
@@ -48,8 +50,6 @@ function renderBalanceTab(rg) {
     const c7 = ws.filter(w => w.date >= addDays(todayKey(), -6) && w.date <= todayKey()), wCur = c7.length ? { v: c7.reduce((t, w) => t + w.kg, 0) / c7.length } : null;
     h += '<div class="macro-chart"><div class="mc-head"><b>BMI</b><span class="muted small">' + (state.settings.height ? 'wzrost ' + state.settings.height + ' cm' : '') + '</span></div>' + bmiHTML(ws, rg.from, rg.to, W, wCur, true) + '</div>';
   }
-  // how the needs come about: intake (14-day average) and the energy of the weight trend
-  if (!(blind() && !ui.historyReveal) && nr.some(Boolean)) h += needsExplainHTML(days, nr, rg, W);
   // needs and the kcal goal over time, and the automatic goal's changes
   if (!(blind() && !ui.historyReveal) && needs.some(Boolean)) {
     h += '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie i cel kalorii</b><span class="muted small">kcal dziennie</span></div>' +
@@ -61,7 +61,7 @@ function renderBalanceTab(rg) {
   }
   $('an-bilans').innerHTML = h;
 }
-// "Skąd zapotrzebowanie": needs = average intake of the 14 days before − weight change × 7700 / 7. One chart: the intake
+// "Zapotrzebowanie": needs = average intake of the 14 days before − weight change × 7700 / 7. One chart: the intake
 // average and the needs as lines, the gap between them (the weight trend in kcal) shaded blue while the weight falls and orange
 // while it rises, each day's intake as faint bars; under it the latest day as the same sum with labelled figures.
 function needsExplainHTML(days, nr, rg, W) {
@@ -114,7 +114,7 @@ function needsExplainHTML(days, nr, rg, W) {
     cell(fmt(Math.round(r.tdee)), 'zapotrze&shy;bowanie', 'kcal na dzień', 'eq-needs') + '</div>';
   const note = (wk >= 0 ? 'Waga spada, więc ciało dokłada brakujące kalorie z zapasów: spalasz więcej, niż jesz.' : 'Waga rośnie, więc część zjedzonych kalorii idzie w zapas: spalasz mniej, niż jesz.') +
     ' 1 kg ≈ 7700 kcal, więc ' + fmt(Math.abs(r.dKg), 2) + ' kg/tydz. ≈ ' + fmt(Math.abs(Math.round(wk))) + ' kcal/dzień. Trend wagi: ' + (r.method === 'trend' ? 'linia trendu przez ważenia z ostatnich tygodni' : 'średnia z ostatnich 14 dni wobec 14 dni wcześniej') + '; krótkie wahania (woda, sól) liczą się słabiej.';
-  return '<div class="macro-chart"><div class="mc-head"><b>Skąd zapotrzebowanie</b><span class="muted small">' + (li === n - 1 ? 'dziś' : dm2(days[li].k)) + '</span></div>' + eq +
+  return '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie</b><span class="muted small">' + (li === n - 1 ? 'dziś' : dm2(days[li].k)) + '</span></div>' + eq +
     '<div class="chart-legend"><span class="lg-intake">spożycie (śr. 14 dni)</span><span class="lg-needs">zapotrzebowanie</span><span class="lg-loss">waga spada</span><span class="lg-gain">waga rośnie</span><span class="lg-day">zjedzone danego dnia</span><span class="lg-wbal">zmiana wagi w 14 dni (prawa oś, kg)</span></div>' +
     '<div class="chart-wrap">' + svg + '</div><div class="muted small">' + note + '</div></div>';
 }
