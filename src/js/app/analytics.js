@@ -130,7 +130,8 @@ function renderHabitsTab(rg) {
     }).join('') + '</div>' + (foods.length > 10 ? '<div class="muted small">' + foods.length + ' produktów w tym okresie; pokazane 10 pierwszych.</div>' : '')
       : '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div>') + '</div>';
   const days = []; for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) { const x = im.get(k); days.push({ k, kcal: x ? x.kcal : 0, counted: !!x && x.n > 0 && dayDone(k) }); }
-  h += planFoodsHTML(days);
+  const status = planStatus(days);
+  h += planDaysHTML(status) + planFoodsHTML(days, status);
   // weekdays
   const wd = weekdayAvg(days), DN = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'], DL = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
   if (wd.days.some(d => d.n)) {
@@ -142,11 +143,36 @@ function renderHabitsTab(rg) {
   $('an-nawyki').innerHTML = h;
 }
 const plDni = n => n === 1 ? 'dzień' : 'dni';
+// Days that kept the plan vs the others: the average kcal of each meal and the macro split, side by side.
+function planDaysHTML(status) {
+  const r = planDayProfile(state.entries, status), MIN = 3, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v));
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Dni zgodne z planem i poza nim</b><span class="muted small">średnio na dzień</span></div>';
+  if (r.ok.n < MIN || r.off.n < MIN) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej ' + MIN + ' dni zgodnych z planem i ' + MIN + ' poza nim (teraz ' + r.ok.n + ' i ' + r.off.n + ').</div></div>';
+  const mc = mealCfg(), meals = MEALS.filter(m => mc[m].on || r.ok.meals[m] > 0 || r.off.meals[m] > 0);
+  const max = Math.max(1, ...meals.flatMap(m => [r.ok.meals[m], r.off.meals[m]]));
+  const bar = (v, cls) => '<i class="pd-bar ' + cls + '"><s style="width:' + (v / max * 100).toFixed(1) + '%"></s></i>';
+  const sum = x => meals.reduce((t, m) => t + x.meals[m], 0);
+  h += '<div class="pd-meals"><div class="pd-hd"><span>Posiłek</span><span class="ok">Zgodnie z planem <small>' + r.ok.n + ' ' + plDni(r.ok.n) + '</small></span><span class="over">Poza planem <small>' + r.off.n + ' ' + plDni(r.off.n) + '</small></span><span>Różnica</span></div>' +
+    meals.map(m => { const a = r.ok.meals[m], b = r.off.meals[m], d = b - a;
+      return '<div class="pd-row"><span>' + MEAL_LABELS[m] + '</span><span class="num">' + fmt(a) + bar(a, 'ok') + '</span><span class="num">' + fmt(b) + bar(b, 'over') + '</span><span class="num pd-d' + (d > 50 ? ' up' : d < -50 ? ' down' : '') + '">' + sg(d) + '</span></div>'; }).join('') +
+    '<div class="pd-row pd-sum"><span>Razem</span><span class="num">' + fmt(sum(r.ok)) + ' kcal</span><span class="num">' + fmt(sum(r.off)) + ' kcal</span><span class="num">' + sg(sum(r.off) - sum(r.ok)) + '</span></div></div>';
+  // macro split
+  const ML = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']];
+  const split = (x, label, cls) => '<div class="pd-mac"><div class="pd-mac-h ' + cls + '">' + label + '</div><div class="pd-split">' + ML.map(([k]) => '<i class="mk-' + k + '" style="width:' + (x.share[k] * 100).toFixed(1) + '%"></i>').join('') + '</div>' +
+    '<div class="pd-mac-v">' + ML.map(([k, l]) => '<span><i class="mk-' + k + '"></i>' + l + ' <b class="num">' + fmt(x.share[k] * 100) + '%</b> <small>' + fmt(x[k]) + ' g</small></span>').join('') + '</div></div>';
+  h += '<div class="pd-macs">' + split(r.ok, 'Makro: zgodnie z planem', 'ok') + split(r.off, 'Makro: poza planem', 'over') + '</div>' +
+    '<div class="muted small">Posiłki: średnie kcal na dzień danego rodzaju (dzień bez posiłku liczy się jako 0). Makro: udział w kaloriach (białko i węglowodany 4 kcal/g, tłuszcz 9 kcal/g) i średnio gramów na dzień.</div></div>';
+  return h;
+}
 // Products on days that kept the plan (the day's kcal goal, with the tolerance set in Cele, as the colours in Żywienie) vs days
 // that did not: which are eaten more on days on the plan, and which add the most kcal on days off it.
-function planFoodsHTML(days) {
+// The plan's verdict for each counted day with a goal: date -> 'ok' | 'over' | 'under'.
+function planStatus(days) {
   const gl = liveGoals(state), status = new Map();
   for (const d of days) { if (!d.counted) continue; const g = goalAt(state, d.k, gl), st = g && !g.none ? goalStatus(d.kcal, g.kcal) : ''; if (st) status.set(d.k, st); }
+  return status;
+}
+function planFoodsHTML(days, status) {
   const MIN = 3, r = planFoods(state.entries, status, MIN), nOk = r.days.ok, nOff = r.days.over + r.days.under;
   let h = '<div class="macro-chart"><div class="mc-head"><b>Plan a produkty</b><span class="muted small">dni zgodne z celem (' + tolLabel() + ') i pozostałe</span></div>';
   if (nOk < MIN || nOff < MIN) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej ' + MIN + ' dni zgodnych z planem i ' + MIN + ' poza nim (teraz ' + nOk + ' i ' + nOff + ').</div></div>';

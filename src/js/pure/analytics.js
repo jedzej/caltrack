@@ -74,6 +74,28 @@ function planFoods(entries, status, minDays) {
     kcalOk: nOk ? x.kOk / nOk : 0, kcalOff: nOff ? x.kOff / nOff : 0 }));
   return { days, foods };
 }
+// Days that kept the plan vs the others (status: date -> 'ok' | 'over' | 'under'): per kind the number of days, the average
+// kcal of each meal a day (0 on days without it) and the average grams of protein, fat and carbs a day with the share of kcal
+// each gives (4 / 9 / 4 kcal per gram).
+function planDayProfile(entries, status) {
+  const mk = () => ({ n: 0, meals: Object.fromEntries(MEALS.map(m => [m, 0])), p: 0, f: 0, c: 0 });
+  const g = { ok: mk(), off: mk() };
+  for (const v of status.values()) g[v === 'ok' ? 'ok' : 'off'].n++;
+  for (const e of entries) {
+    const st = status.get(e.date); if (e.deleted || e.planned || !st) continue;
+    const x = g[st === 'ok' ? 'ok' : 'off'], n = entryNutrition(e);
+    if (e.meal in x.meals) x.meals[e.meal] += n.kcal;
+    x.p += n.p; x.f += n.f; x.c += n.c;
+  }
+  for (const x of Object.values(g)) {
+    if (!x.n) continue;
+    for (const m in x.meals) x.meals[m] /= x.n;
+    x.p /= x.n; x.f /= x.n; x.c /= x.n;
+    const t = x.p * 4 + x.f * 9 + x.c * 4;
+    x.share = { p: t ? x.p * 4 / t : 0, f: t ? x.f * 9 / t : 0, c: t ? x.c * 4 / t : 0 };
+  }
+  return g;
+}
 // Products eaten in [from, to] (planned and deleted entries skipped), one per barcode / own product / name + brand: kcal,
 // protein, entries and days, with each one's share of all kcal and all protein; sorted by `by` (kcal, p or n).
 function topFoods(entries, from, to, by) {

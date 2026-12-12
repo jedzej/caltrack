@@ -235,6 +235,22 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .hab-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 460px) { .hab-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hab-stats div:nth-child(2) { border-right: 0; } }
 .food-list { display: grid; margin: 4px 0; }
+.pd-meals { display: grid; margin: 4px 0 10px; font-size: 13.5px; }
+.pd-hd, .pd-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 3.6rem; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--hair); }
+.pd-hd { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.pd-hd .ok { color: var(--ok); } .pd-hd .over { color: var(--over); } .pd-hd small { display: block; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.pd-hd span:last-child, .pd-row span:last-child { text-align: right; }
+.pd-bar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: var(--soft); }
+.pd-bar s { display: block; height: 100%; border-radius: 2px; } .pd-bar.ok s { background: var(--ok); } .pd-bar.over s { background: var(--over); }
+.pd-d { font-size: 12.5px; color: var(--muted); } .pd-d.up { color: var(--over); font-weight: 700; } .pd-d.down { color: var(--under); font-weight: 700; }
+.pd-sum { font-weight: 700; border-bottom: 0; }
+.pd-macs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+.pd-mac-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; } .pd-mac-h.ok { color: var(--ok); } .pd-mac-h.over { color: var(--over); }
+.pd-split { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--soft); }
+.pd-split i { display: block; height: 100%; }
+.pd-mac-v { display: grid; gap: 2px; margin-top: 6px; font-size: 12.5px; }
+.pd-mac-v span { display: flex; align-items: center; gap: 5px; } .pd-mac-v span > i { width: 9px; height: 9px; border-radius: 2px; } .pd-mac-v small { color: var(--muted); }
+.mk-p { background: var(--m-p); } .mk-f { background: var(--m-f); } .mk-c { background: var(--m-c); }
 .pf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 6px 0; }
 .pf-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding-bottom: 4px; border-bottom: 2px solid currentColor; }
 .pf-h.over { color: var(--over); } .pf-h.ok { color: var(--ok); }

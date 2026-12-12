@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, weekdayAvg, streaks, planFoods };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, weekdayAvg, streaks, planFoods, planDayProfile };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -461,6 +461,14 @@ test('Analizy: products on days on the plan vs off it', () => {
   assert.equal(by('Owsianka').okShare, 1); assert.equal(by('Owsianka').offShare, 1 / 3); assert.equal(by('Owsianka').kcalOk, 300);
   assert.equal(by('Pizza').okDays, 0); assert.equal(by('Pizza').offDays, 2); assert.equal(by('Pizza').kcalOff, 700);   // 2100 kcal over 3 days off the plan; d9 left out
   assert.equal(lib.planFoods(es, st, 2).foods.some(f => f.name === 'Jabłko'), false);   // seen on 1 day only
+});
+test('Analizy: meals and macros on days on the plan vs off it', () => {
+  const E = (date, meal, kcal, p, f, c) => ({ id: date + meal, date, meal, name: 'x', grams: 100, per100: { kcal, p, f, c } });
+  const es = [E('d1', 'sniadanie', 400, 20, 10, 50), E('d1', 'obiad', 600, 40, 20, 60), E('d2', 'obiad', 800, 40, 20, 80), E('d3', 'kolacja', 1500, 30, 90, 120), E('d9', 'obiad', 999, 1, 1, 1)];
+  const r = lib.planDayProfile(es, new Map([['d1', 'ok'], ['d2', 'ok'], ['d3', 'over']]));
+  assert.equal(r.ok.n, 2); assert.equal(r.ok.meals.sniadanie, 200); assert.equal(r.ok.meals.obiad, 700); assert.equal(r.ok.meals.kolacja, 0);
+  assert.equal(r.off.n, 1); assert.equal(r.off.meals.kolacja, 1500); assert.equal(r.ok.p, 50);
+  assert.ok(Math.abs(r.off.share.f - 810 / (120 + 810 + 480)) < 1e-9); assert.ok(Math.abs(r.ok.share.p + r.ok.share.f + r.ok.share.c - 1) < 1e-9);
 });
 test('cardio: durations, distances and pace in each activity\'s units', () => {
   assert.equal(parseDuration('30'), 1800); assert.equal(parseDuration('30:15'), 1815); assert.equal(parseDuration('1:05:00'), 3900);
