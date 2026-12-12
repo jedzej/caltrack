@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -381,7 +381,19 @@ test('autoGoal: the average weigh-in of the last 7 days decides cut / keep / bul
   assert.equal(normWGoal({ rate: 0.33 }).rate, 0.3); assert.equal(normWGoal({ rate: '0,7' }).rate, 0.7); assert.equal(normWGoal({ rate: 3 }).rate, 1.5); assert.equal(normWGoal({}).rate, 0.5);
   assert.equal(normWGoal({ rate: 0.7 }).gain, 0.2); assert.equal(normWGoal({ rate: 0.7, gain: '0,3' }).gain, 0.3);   // older records have no gain rate
   const keep = autoGoal({ ...wg, min: 87, max: 89 }, days, weights, today);
-  assert.equal(keep.meta.why, 'keep'); assert.equal(keep.kcal, Math.round(tdee / 10) * 10);
+  assert.equal(keep.meta.why, 'keep'); assert.equal(keep.kcal, Math.round(tdee / 10) * 10);   // near the middle (88): the needs
+  assert.equal(keep.meta.rate, 0); assert.equal(keep.meta.toward, undefined);
+  // inside the range but off its middle: a light deficit / surplus towards it, up to a quarter of the set pace at the edge
+  const kgAvg = last7.reduce((s, w) => s + w.kg, 0) / last7.length;
+  const upper = autoGoal({ ...wg, min: 86, max: 88.5 }, days, weights, today);   // mid 87.25, dead zone ±0.3125
+  const upRate = Math.round(0.5 * 0.25 * (kgAvg - 87.25 - 0.3125) / (1.25 - 0.3125) * 1000) / 1000;
+  assert.equal(upper.meta.why, 'keep'); assert.equal(upper.meta.toward, 'cut'); assert.equal(upper.meta.rate, upRate);
+  assert.equal(upper.kcal, Math.round((tdee - upRate * 1100) / 10) * 10); assert.ok(upper.kcal < Math.round(tdee / 10) * 10);
+  const lower = autoGoal({ ...wg, min: 87.5, max: 90 }, days, weights, today);   // mid 88.75: below it, the gain pace (0.2)
+  const loRate = Math.round(0.2 * 0.25 * (88.75 - kgAvg - 0.3125) / (1.25 - 0.3125) * 1000) / 1000;
+  assert.equal(lower.meta.toward, 'bulk'); assert.equal(lower.meta.rate, loRate); assert.equal(lower.kcal, Math.round((tdee + loRate * 1100) / 10) * 10);
+  const narrow = autoGoal({ ...wg, min: 87.7, max: 88.1 }, days, weights, today);   // dead zone 0.2 = the whole half-width
+  assert.equal(narrow.kcal, Math.round(tdee / 10) * 10); assert.equal(narrow.meta.toward, undefined);
   const bulk = autoGoal({ ...wg, min: 90, max: 92, mode: 'f', c: 300 }, days, weights, today);
   assert.equal(bulk.meta.why, 'bulk'); assert.equal(bulk.c, 300); assert.equal(bulk.kcal, Math.round((tdee + 220) / 10) * 10); assert.equal(bulk.meta.rate, 0.2);   // the gain rate (default 0.2), not the cut rate assert.equal(bulk.f, Math.round((bulk.kcal - 640 - 1200) / 9));
   assert.ok(autoGoal({ ...wg, max: null }, days, weights, today).err);
@@ -390,6 +402,14 @@ test('autoGoal: the average weigh-in of the last 7 days decides cut / keep / bul
   assert.equal(dip.meta.why, 'cut');
   const low = autoGoal({ ...wg, rate: 1 }, days.map(d => ({ ...d, kcal: 1000 })), weights, today);
   assert.ok(low.kcal >= 1200 - 5);   // floor
+});
+test('BMI: value, WHO category, height kept in synced settings only when plausible', () => {
+  const { bmiOf, bmiCat, normalizeState, defaultState } = lib;
+  assert.equal(Math.round(bmiOf(80, 180) * 10) / 10, 24.7); assert.equal(bmiOf(80, null), null);
+  assert.equal(bmiCat(18.4)[1], 'niedowaga'); assert.equal(bmiCat(18.5)[1], 'norma'); assert.equal(bmiCat(25)[1], 'nadwaga'); assert.equal(bmiCat(30)[1], 'otyłość');
+  const st = defaultState('d');
+  assert.equal(normalizeState({ ...st, settings: { ...st.settings, height: '180,4' } }).settings.height, 180);
+  assert.equal(normalizeState({ ...st, settings: { ...st.settings, height: 18 } }).settings.height, undefined);
 });
 test('cardio: durations, distances and pace in each activity\'s units', () => {
   assert.equal(parseDuration('30'), 1800); assert.equal(parseDuration('30:15'), 1815); assert.equal(parseDuration('1:05:00'), 3900);

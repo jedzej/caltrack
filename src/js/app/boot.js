@@ -15,7 +15,7 @@ async function boot() {
     if (!state.deviceId) state.deviceId = uuid();
     const l = await Store.get('local');
     if (l && typeof l === 'object') local = { fileId: l.fileId || null, connected: !!l.connected, lastSync: num(l.lastSync, 0),
-      wHide: Array.isArray(l.wHide) ? l.wHide.filter(s => ['dot', 'roll', 'avg', 'band'].includes(s)) : [] };   // the weight chart's hidden series
+      wHide: Array.isArray(l.wHide) ? l.wHide.filter(s => ['dot', 'roll', 'avg', 'band', 'bmil', 'bmid', 'bmiz'].includes(s)) : [] };   // the weight chart's hidden series
   } catch (e) {
     console.error(e);
     if (e.readFailed) {   // don't overwrite data we merely failed to read: keep this session in memory only
@@ -23,7 +23,7 @@ async function boot() {
       showStorageBanner('Nie udało się odczytać zapisanych danych (' + e.message + '). Ta sesja działa tylko w pamięci, aby niczego nie nadpisać. Odśwież stronę; zmiany z tej sesji zachowaj eksportem.');
     } else showStorageBanner('Zapisane dane są nieczytelne (' + e.message + '). Zaczynam od pustego dziennika.');
   }
-  { const r = runAutoGoal(false); if (r && r.pendingSaved) { saveState(); Sync.schedule(); } if (r && !r.err && !r.kept) { saveState(); Sync.schedule(); if (r.changed) setTimeout(() => flash('Nowy cel kalorii: ' + fmt(r.kcal) + ' kcal (' + WHY_L[r.meta.why] + ')' + (r.meta.low ? '. Mało danych, cel orientacyjny.' : '.')), 600); } }
+  { const r = runAutoGoal(false); if (r && r.pendingSaved) { saveState(); Sync.schedule(); } if (r && !r.err && !r.kept) { saveState(); Sync.schedule(); if (r.changed) setTimeout(() => flash('Nowy cel kalorii: ' + fmt(r.kcal) + ' kcal (' + whyLabel(r.meta) + ')' + (r.meta.low ? '. Mało danych, cel orientacyjny.' : '.')), 600); } }
   render();
   Rest.load();
   await dbP;

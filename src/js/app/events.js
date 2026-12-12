@@ -5,6 +5,7 @@ document.addEventListener('click', (ev) => {
   const a = t.dataset.action;
   if (fitAction(a, t) || aiAction(a, t)) return;
   switch (a) {
+    case 'w-more': ui.wMore = !ui.wMore; renderMeasure(); break;   // the older weigh-ins of the list
     case 'wseries': {   // the weight chart's legend: hide / show a series
       const s = t.dataset.s, hs = new Set(local.wHide || []);
       if (hs.has(s)) hs.delete(s); else hs.add(s);
@@ -161,7 +162,16 @@ document.addEventListener('click', (ev) => {
     }
     case 'weight-del': if (armed(t)) {   // every record of that day, or another one (e.g. from an import) would show up instead
       const w = (state.weights || []).find(x => x.id === t.dataset.id), now = Date.now();
-      if (w) { for (const x of state.weights) if (x.date === w.date && !x.deleted) { x.deleted = true; x.updatedAt = now; } commit(); }
+      if (w) {
+        for (const x of state.weights) if (x.date === w.date && !x.deleted) { x.deleted = true; x.updatedAt = now; }
+        // automatic goals worked out from this weigh-in go with it (a typo like 120 kg must not leave a 1270 kcal goal);
+        // the goal is then worked out again from the weigh-ins left (or the earlier one stays in force)
+        const from = (state.goalLog || []).filter(g => !g.deleted && g.source === 'auto' && g.meta && g.meta.wDate === w.date);
+        for (const g of from) { g.deleted = true; g.updatedAt = now; }
+        if (from.length) { if (state.settings.wgoal && state.settings.wgoal.on) runAutoGoal(true); syncCurrentGoal(); }
+        commit();
+        if (from.length) { const g = goalAt(state, todayKey()); flash('Usunięto ważenie i cel kalorii policzony z niego.' + (g && g.kcal > 0 ? ' Cel teraz: ' + fmt(g.kcal) + ' kcal.' : '')); }
+      }
     } break;
     case 'entry-delete': if (armed(t)) { const e = state.entries.find(x => x.id === ui.editing.id); if (e) { e.deleted = true; e.updatedAt = Date.now(); } ui.editing = null; closeDialog($('dlg-entry')); commit(); } break;
     case 'dlg-close': closeDialog(t.closest('dialog')); break;
@@ -446,6 +456,8 @@ $('dcp-list').addEventListener('input', ev => {
 window.addEventListener('hashchange', handleShareHash);
 $('day-bar').addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === $('day-bar')) { ev.preventDefault(); openDayInfo(); } });
 $('w-date').addEventListener('change', () => { $('w-kg').value = ''; renderMeasure(); });
+$('measure-content').addEventListener('change', ev => { if (ev.target.id === 'bmi-h') saveHeight(); });
+$('measure-content').addEventListener('keydown', ev => { if (ev.target.id === 'bmi-h' && ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } });
 $('cx-type').addEventListener('change', () => { $('cx-unit-f').hidden = $('cx-type').value !== 'c'; });
 $('dlg-entry').addEventListener('close', () => { ui.editing = null; ui.entryRow = null; const b = ui.entryBack; ui.entryBack = null; if (b) reopenPopup(b); });
 // iOS on-screen keyboard: hide the bottom nav while a text field is focused, and undo the page shift iOS leaves behind.

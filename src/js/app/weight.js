@@ -57,13 +57,64 @@ function renderMeasure() {
   h += '<div><h3 class="eyebrow" style="margin:4px 0 2px">Pomiary</h3>';
   const rows = list.filter(w => w.date >= mr.from && w.date <= mr.to).reverse();
   if (!rows.length) h += '<div class="muted small" style="padding:6px 0">Brak pomiarów w wybranym okresie.</div>';
+  const SHOWN = 7, more = rows.length - SHOWN;
   rows.forEach((w, i) => {
+    if (i >= SHOWN && !ui.wMore) return;   // the latest 7, the rest folded
     const before = rows[i + 1];
     h += '<div class="wrow"><span>' + esc(dayTitle(w.date)) + ' <span class="muted small">' + DOW[parseKey(w.date).getDay()].slice(0, 3) + '.</span></span><b>' + fmtKg(w.kg) + ' kg</b>' +
       '<span class="d">' + (before ? fmtDiff(w.kg - before.kg) : '') + '</span>' +
       '<button type="button" class="btn ghost" data-action="weight-del" data-arm-label="Na pewno?" data-id="' + esc(w.id) + '" aria-label="Usuń pomiar z ' + esc(longDate(w.date)) + '">Usuń</button></div>';
   });
-  $('measure-content').innerHTML = h + '</div>';
+  if (more > 0) h += '<button type="button" class="btn ghost wmore" data-action="w-more" aria-expanded="' + !!ui.wMore + '">' + (ui.wMore ? 'Zwiń starsze pomiary' : 'Pokaż starsze pomiary (' + more + ')') + '</button>';
+  h += '</div>' + bmiHTML(list, mr.from, mr.to, $('measure-content').clientWidth, wCur);
+  $('measure-content').innerHTML = h;
+}
+// BMI: the height field (synced setting), today's BMI from the 7-day average (as the weight goal) with its category and the
+// weight range of a normal BMI for that height, and a chart of BMI (7-day average at each weigh-in) over the range with the
+// WHO bands (under 18.5, 18.5–25, 25–30, 30 and over).
+function bmiHTML(list, from, to, width, wCur) {
+  const cm = state.settings.height || null;
+  let h = '<div class="bmi"><h3 class="eyebrow meas-h">BMI</h3><div class="bmi-h"><label class="f">Wzrost (cm)<input type="text" id="bmi-h" inputmode="decimal" autocomplete="off" placeholder="np. 180" value="' + (cm ? cm : '') + '"></label><div id="bmi-msg" class="msg err" aria-live="polite"></div></div>';
+  if (!cm) return h + '<div class="muted small" style="padding:6px 0">Wpisz wzrost, żeby zobaczyć BMI i jego wykres.</div></div>';
+  const kg = wCur ? wCur.v : list[list.length - 1].kg, b = bmiOf(kg, cm), cat = bmiCat(b), m2 = (cm / 100) ** 2;
+  h += '<div class="bmi-now"><b class="' + cat[2] + '">' + fmt(b, 1) + '</b><span><b class="' + cat[2] + '">' + cat[1] + '</b><span class="muted small">' + (wCur ? 'ze śr. wagi z 7 dni' : 'z ostatniego ważenia') + ' (' + fmtKg(kg) + ' kg) · norma dla ' + cm + ' cm: ' + fmtKg(18.5 * m2) + '–' + fmtKg(25 * m2) + ' kg</span></span></div>';
+  const pts = list.filter(w => w.date >= from && w.date <= to).map(w => { const ws = list.filter(x => x.date > addDays(w.date, -7) && x.date <= w.date); const avg = ws.reduce((a, x) => a + x.kg, 0) / ws.length; return { date: w.date, kg: w.kg, avg, v: bmiOf(avg, cm), d: bmiOf(w.kg, cm) }; });
+  if (pts.length < 2) return h + '</div>';
+  const W = Math.max(300, Math.min(640, width || 600)), H = 180, padL = 38, padR = 8, padT = 12, padB = 26, DAY = 864e5;
+  const t0 = parseKey(from).getTime(), span = Math.max(1, (parseKey(to).getTime() - t0) / DAY + 1);
+  const x = k => padL + (W - padL - padR) * ((parseKey(k).getTime() - t0) / DAY + 0.5) / span;
+  const vs = pts.flatMap(p => [p.v, p.d]);
+  let lo = Math.floor(Math.min(...vs) - 0.5), hi = Math.ceil(Math.max(...vs) + 0.5); if (hi - lo < 3) { lo -= 1; hi += 1; }
+  const step = hi - lo > 8 ? 2 : 1;
+  const y = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
+  const tips = pts.map(p => [+x(p.date).toFixed(1), tipDay(p.date), 'BMI ' + fmt(p.v, 1) + ' (' + bmiCat(p.v)[1] + ') · śr. 7 dni ' + fmtKg(p.avg) + ' kg · ważenie ' + fmtKg(p.kg) + ' kg', '', p.date]);
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="BMI ze średniej wagi z 7 dni" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '">';
+  let prev = -Infinity;   // the WHO bands within the plotted values
+  for (const c of BMI_CATS) {
+    const a = Math.max(prev, lo), z = Math.min(c[0], hi); prev = c[0];
+    if (z <= a) continue;
+    svg += '<rect class="bmi-z ' + c[2] + '" x="' + padL + '" y="' + y(z).toFixed(1) + '" width="' + (W - padL - padR) + '" height="' + (y(a) - y(z)).toFixed(1) + '"><title>' + c[1] + '</title></rect>' +
+      '<text class="bmi-zt ' + c[2] + '" x="' + (W - padR - 4) + '" y="' + (y(z) + 11).toFixed(1) + '" text-anchor="end">' + c[1] + '</text>';
+  }
+  svg += '<g class="grid">';
+  for (let v = lo; v <= hi; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
+  svg += '</g><g class="axis">';
+  for (let v = lo; v <= hi; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + v + '</text>';
+  const nx = Math.min(6, Math.max(2, Math.floor((W - padL - padR) / 70)));
+  for (let i = 0; i < nx; i++) { const k = addDays(from, Math.round((span - 1) * i / (nx - 1))), d = parseKey(k); svg += '<text x="' + x(k).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === nx - 1 ? 'end' : 'middle') + '">' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '</text>'; }
+  svg += '</g>';
+  svg += pts.map(p => '<circle class="bmi-d" r="2.2" cx="' + x(p.date).toFixed(1) + '" cy="' + y(p.d).toFixed(1) + '"/>').join('');
+  svg += '<polyline class="bmi-l" points="' + pts.map(p => x(p.date).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ') + '"/></svg>';
+  // the legend shows / hides each series, as on the weight chart (remembered on this device with it)
+  const hide = local.wHide || [], lg = (s, look, label) => '<button type="button" class="' + look + '" data-action="wseries" data-s="' + s + '" aria-pressed="' + !hide.includes(s) + '" title="Pokaż / ukryj">' + label + '</button>';
+  return h + '<div class="chart-wrap bmi-chart' + hide.filter(s => s.startsWith('bmi')).map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('bmil', 'lg-roll', 'BMI ze śr. z 7 dni') + lg('bmid', 'lg-dot', 'z ważenia') + lg('bmiz', 'lg-zone', 'kategorie') + '</div></div></div>';
+}
+function saveHeight() {
+  const raw = $('bmi-h').value.trim().replace(',', '.'); let v = raw ? parseFloat(raw) : null;
+  if (v != null && v > 0 && v < 3) v *= 100;   // typed in metres: 1,82
+  if (v != null && !(v >= 100 && v <= 250)) { $('bmi-msg').textContent = 'Podaj wzrost w centymetrach, np. 180.'; return; }
+  if (v == null) delete state.settings.height; else state.settings.height = Math.round(v);
+  touchSettings(); commit();
 }
 // The weight chart (measurements, rolling 7-day and weekly averages, the weight-goal band) and the trend line under it, for
 // the weeks of [from, to]; '' without weigh-ins there. Shown in Pomiar and in Historia.
@@ -122,11 +173,21 @@ function weightChartHTML(list, from, to, width) {
     const fitW = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg })));
     // the legend shows / hides each series (remembered on this device)
     const hide = local.wHide || [], lg = (s, label) => '<button type="button" class="lg-' + s + '" data-action="wseries" data-s="' + s + '" aria-pressed="' + !hide.includes(s) + '" title="Pokaż / ukryj">' + label + '</button>';
-    h += '<div class="chart-wrap wchart' + hide.map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + lg('avg', 'śr. (pn–nd)') + (band ? lg('band', 'cel') : '') + '</div></div>' +
-      (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + (fitW.slope < 0 ? 'down' : 'up') + '">' + fmtDiff(fitW.slope * 7) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
+    h += '<div class="chart-wrap wchart' + hide.filter(s => !s.startsWith('bmi')).map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + lg('avg', 'śr. (pn–nd)') + (band ? lg('band', 'cel') : '') + '</div></div>' +
+      (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + trendCls(fitW.slope * 7) + '">' + fmtDiff(Math.round(fitW.slope * 70) / 10) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
   return h;
+}
+// Colour of the weekly trend: none when it rounds to ±0.0; with a weight goal green when it moves towards the middle of the
+// range (or stays there), red when away from it; without one a loss is green and a gain red, as before.
+function trendCls(perWeek) {
+  const v = Math.round(perWeek * 10) / 10, wg = state.settings.wgoal;
+  if (!v) return '';
+  if (!(wg && wg.on && wg.min > 0 && wg.max >= wg.min)) return v < 0 ? 'good' : 'bad';
+  const last7 = liveWeights().filter(w => w.date > addDays(todayKey(), -7) && w.date <= todayKey()), mid = (wg.min + wg.max) / 2;
+  const kg = last7.length ? last7.reduce((t, w) => t + w.kg, 0) / last7.length : mid;
+  return (kg > mid ? v < 0 : v > 0) ? 'good' : 'bad';
 }
 function saveWeight(ev) {
   ev.preventDefault();
@@ -144,5 +205,5 @@ function saveWeight(ev) {
   const r = date <= todayKey() && !liveWeights().some(w => w.date > date && w.date <= todayKey()) ? runAutoGoal(true) : null;
   if (r && !r.err) $('wg-msg').textContent = '';   // the "weigh in first" note is done
   commit();
-  if (r && !r.err) flash((r.changed ? 'Nowy cel kalorii: ' : 'Cel kalorii bez zmian: ') + fmt(r.kcal) + ' kcal (' + WHY_L[r.meta.why] + ')' + (r.meta.low ? '. Mało danych, cel orientacyjny.' : '.'));
+  if (r && !r.err) flash((r.changed ? 'Nowy cel kalorii: ' : 'Cel kalorii bez zmian: ') + fmt(r.kcal) + ' kcal (' + whyLabel(r.meta) + ')' + (r.meta.low ? '. Mało danych, cel orientacyjny.' : '.'));
 }

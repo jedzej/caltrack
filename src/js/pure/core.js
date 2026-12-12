@@ -201,6 +201,10 @@ function foodStem(w, shrink = 0) {
 }
 // A number for a form field: at most 2 decimals, a decimal comma, no thousands separator ('' for none).
 const numIn = x => x == null || x === '' || !Number.isFinite(+x) ? '' : String(Math.round(+x * 100) / 100).replace('.', ',');
+// BMI from kg and height in cm, and its WHO category
+function bmiOf(kg, cm) { return cm > 0 ? kg / (cm / 100) ** 2 : null; }
+const BMI_CATS = [[18.5, 'niedowaga', 'under'], [25, 'norma', 'ok'], [30, 'nadwaga', 'warn'], [Infinity, 'otyłość', 'over']];
+function bmiCat(b) { return BMI_CATS.find(c => b < c[0]); }
 function num(x, def) { const n = typeof x === 'number' ? x : parseFloat(String(x).replace(',', '.')); return Number.isFinite(n) ? n : def; }
 const DEFAULT_MEAL_TIMES = { sniadanie: '07:00', drugie: '10:00', obiad: '13:00', podwieczorek: '16:00', kolacja: '20:00' };
 function defaultMealCfg() { const o = {}; for (const m of MEALS) o[m] = { time: DEFAULT_MEAL_TIMES[m], on: true }; return o; }
@@ -267,7 +271,7 @@ function normalizeState(s) {
   const g = st.goals || {};
   base.settings = {
     goals: { kcal: num(g.kcal, DEFAULT_GOALS.kcal), p: num(g.p, DEFAULT_GOALS.p), f: num(g.f, DEFAULT_GOALS.f), c: num(g.c, DEFAULT_GOALS.c) },
-    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), bands: normBands(st.bands), aiPrompts: normAiPrompts(st.aiPrompts), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
+    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), bands: normBands(st.bands), aiPrompts: normAiPrompts(st.aiPrompts), ...(num(st.height, 0) >= 100 && num(st.height, 0) <= 250 ? { height: Math.round(num(st.height, 0)) } : {}), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
   };
   base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({
     id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'kolacja', code: e.code || null, customId: e.customId || null,
