@@ -163,13 +163,14 @@ function planFoodsHTML(days) {
     (r.days.over && r.days.under ? ' (' + r.days.over + ' powyżej, ' + r.days.under + ' poniżej)' : r.days.under ? ' (poniżej celu)' : ' (powyżej celu)') + '</span></div>';
   const off = r.foods.map(f => ({ ...f, add: f.kcalOff - f.kcalOk })).filter(f => f.add >= 20 && f.offDays >= 2).sort((a, b) => b.add - a.add).slice(0, 6);
   const on = r.foods.map(f => ({ ...f, lift: f.okShare - f.offShare })).filter(f => f.lift >= 0.05 && f.okDays >= 2).sort((a, b) => b.lift - a.lift).slice(0, 6);
-  const row = (f, val, cls) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted small">' + esc(f.brand) + '</span>' : '') +
-    '<small>w ' + pc(f.offShare) + ' dni poza planem · ' + pc(f.okShare) + ' na planie</small></span><b class="num">' + val + '</b></div>';
-  h += '<div class="pf-cols"><div><div class="pf-h over">Dokładają najwięcej w dni poza planem</div>' +
-    (off.length ? off.map(f => row(f, '+' + fmt(f.add) + ' kcal/dzień', 'over')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div>' +
-    '<div><div class="pf-h ok">Częściej w dni na planie</div>' +
+  // compact rows, so both columns fit side by side on a phone: the name, then the value and the share of days off / on the plan
+  const row = (f, val, cls) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted">' + esc(f.brand) + '</span>' : '') + '</span>' +
+    '<span class="pf-v"><b class="num">' + val + '</b><small title="w ilu dniach poza planem / na planie">' + pc(f.offShare) + ' / ' + pc(f.okShare) + ' dni</small></span></div>';
+  h += '<div class="pf-cols"><div><div class="pf-h over">Poza planem dokładają</div>' +
+    (off.length ? off.map(f => row(f, '+' + fmt(f.add) + ' kcal/d', 'over')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div>' +
+    '<div><div class="pf-h ok">Częściej na planie</div>' +
     (on.length ? on.map(f => row(f, '+' + fmt(f.lift * 100) + ' pp', 'ok')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div></div>' +
-    '<div class="muted small">„kcal/dzień”: ile średnio więcej kalorii ten produkt dawał w dni poza planem niż w dni na planie (liczone na wszystkie dni danego rodzaju). „pp”: o ile punktów procentowych częściej był jedzony w dni na planie. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
+    '<div class="muted small">„kcal/d”: ile średnio więcej kalorii dziennie produkt dawał w dni poza planem niż w dni na planie. „pp”: o ile punktów procentowych częściej był jedzony w dni na planie. „x / y dni”: w jakiej części dni poza planem / na planie się pojawił. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
   return h;
 }
 // Columns over weeks (or days): one value each, a tooltip each; cls colours them.
