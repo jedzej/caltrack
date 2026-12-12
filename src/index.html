@@ -39,7 +39,7 @@
     <button type="button" class="wk-live" id="wk-live" data-action="wk-live" title="Wróć do trwającego treningu" aria-label="Wróć do trwającego treningu" hidden><span class="wl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><span class="wl-t num" id="wk-live-t"></span></button>
     <div class="spacer"></div>
     <button type="button" class="chip" id="sync-chip" data-action="goto-sync" data-state="off" title="Synchronizacja"><span class="dot"></span><span id="sync-chip-text">Tylko lokalnie</span></button>
-    <button type="button" class="chip demo-chip" id="demo-chip" data-action="goto-demo" title="Dane demonstracyjne: wyłącz albo zmień wariant" hidden><span class="dot"></span><span>Demo</span><span id="demo-chip-v"></span></button>
+    <button type="button" class="chip demo-chip" id="demo-chip" data-action="goto-demo" title="Dane demonstracyjne: wyłącz albo zmień wariant" hidden><span class="dot"></span><span id="demo-chip-k">Demo</span><span id="demo-chip-v"></span></button>
     <button type="button" class="gear" id="nav-settings" data-action="nav" data-view="settings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </header>
@@ -319,6 +319,7 @@
 
       <div class="set-group" data-stab="dane">
         <h3 class="eyebrow" style="margin:0">Eksport</h3>
+        <p class="small muted" style="margin:0">Plik JSON możesz też wysłać np. dietetykowi: otworzy go w swoim CalTracku w „Podglądzie danych z pliku”, bez mieszania z własnymi danymi.</p>
         <div class="data-btns">
           <button type="button" class="btn" id="exp-json" data-action="export-json">Eksportuj wszystkie dane (JSON)</button>
           <button type="button" class="btn" id="exp-csv" data-action="export-csv">Eksportuj dziennik (CSV)</button>
@@ -384,6 +385,15 @@
           <div class="row"><button type="button" class="btn danger" id="wipe-go" data-action="wipe-go" disabled>Usuń wszystkie dane</button><button type="button" class="btn ghost" data-action="wipe-cancel">Anuluj</button></div>
         </div>
         <div id="wipe-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group" id="preview-section" data-stab="dane">
+        <h3 class="eyebrow" style="margin:0">Podgląd danych z pliku</h3>
+        <p class="small muted" style="margin:0">Otwórz plik JSON wyeksportowany z CalTracka przez inną osobę, np. pacjent pokazuje swój dziennik dietetykowi. Zobaczysz jej posiłki, wagę, cele, treningi i analizy tak, jak widzi je ona. Twoje dane zostają nietknięte: plik nie jest nigdzie zapisywany ani wysyłany, a po zamknięciu podglądu albo odświeżeniu strony wracasz do swoich danych.</p>
+        <div id="preview-ctl"></div>
+        <div class="data-btns"><label class="btn" for="preview-file" id="preview-open">Otwórz plik do podglądu</label></div>
+        <input type="file" id="preview-file" class="sr-only" accept="application/json,.json">
+        <div id="preview-msg" class="msg" aria-live="polite"></div>
       </div>
 
       <div class="set-group" id="demo-section" data-stab="dane">
