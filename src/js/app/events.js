@@ -327,8 +327,8 @@ document.addEventListener('submit', ev => {   // Ustawienia → Trening → Twoj
   const place = (it, t, link) => {
     const svg = it.svg, rect = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, wr = it.wrap.getBoundingClientRect();
     it.line.setAttribute('x1', t[0]); it.line.setAttribute('x2', t[0]); it.line.setAttribute('y1', svg.dataset.pt); it.line.setAttribute('y2', svg.dataset.pb);
-    it.tip.innerHTML = '<b>' + esc(t[1]) + '</b><span class="' + esc(t[3] || '') + '">' + esc(t[2]) + '</span>' +
-      (Array.isArray(t[5]) ? t[5].map(r => '<span class="tr" style="--mc:var(--meal-' + esc(r[2]) + ')"><i></i>' + esc(r[0]) + '<em>' + esc(r[1]) + '</em></span>').join('') : '') +
+    it.tip.innerHTML = '<b>' + esc(t[1]) + '</b>' + (t[2] ? '<span class="' + esc(t[3] || '') + '">' + esc(t[2]) + '</span>' : '') +
+      (Array.isArray(t[5]) ? t[5].map(r => '<span class="tr" style="--mc:var(' + (String(r[2]).startsWith('--') ? esc(r[2]) : '--meal-' + esc(r[2])) + ')"><i></i>' + esc(r[0]) + '<em>' + esc(r[1]) + '</em></span>').join('') : '') +
       (link && t[4] ? '<button type="button" class="tip-go" data-action="goto-day" data-date="' + esc(t[4]) + '">Zobacz dzień ›</button>' : '');
     it.tip.classList.toggle('pinned', !!link);
     const px = rect.left - wr.left + t[0] / vb.width * rect.width, tw = it.tip.offsetWidth;
