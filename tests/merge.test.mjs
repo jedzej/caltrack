@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, weekdayAvg, streaks, planFoods, planDayProfile };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planFoods, planDayProfile };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -437,17 +437,16 @@ test('Analizy: energy balance per day, planned, summed and in kg', () => {
   assert.deepEqual(b.map(x => x.bal), [-500, 100, null, null]); assert.deepEqual(b.map(x => x.plan), [-500, -500, -500, null]);
   assert.deepEqual(b.map(x => x.cum), [-500, -400, -400, -400]); assert.equal(b[1].kg, -400 / 7700);
 });
-test('Analizy: top foods with shares, weekday averages, regularity and streaks', () => {
-  const { topFoods, weekdayAvg, streaks } = lib;
+test('Analizy: top foods with shares, the plan per weekday, regularity and streaks', () => {
+  const { topFoods, planWeekdays, streaks } = lib;
   const E = (date, name, kcal, p, extra) => ({ id: date + name, date, name, brand: '', grams: 100, per100: { kcal, p, f: 0, c: 0 }, ...extra });
   const es = [E('2026-12-01', 'Ryż', 300, 6), E('2026-12-02', 'ryż ', 300, 6), E('2026-12-02', 'Kurczak', 200, 40), E('2026-12-02', 'Pizza', 900, 30, { planned: true }),
     E('2026-12-03', 'Chleb', 250, 8, { code: '590' }), E('2026-12-04', 'Chleb żytni', 250, 8, { code: '590' }), E('2026-11-01', 'Stare', 999, 9)];
   const t = topFoods(es, '2026-12-01', '2026-12-31', 'kcal');
   assert.deepEqual(t.map(x => [x.name, x.kcal, x.n, x.days]), [['Ryż', 600, 2, 2], ['Chleb', 500, 2, 2], ['Kurczak', 200, 1, 1]]);   // planned and out-of-range skipped; same name or code merged
   assert.ok(Math.abs(t.reduce((s, x) => s + x.kcalShare, 0) - 1) < 1e-9); assert.equal(topFoods(es, '2026-12-01', '2026-12-31', 'p')[0].name, 'Kurczak');
-  const w = weekdayAvg([{ k: '2026-12-07', kcal: 2000, counted: true }, { k: '2026-12-14', kcal: 2200, counted: true }, { k: '2026-12-12', kcal: 3000, counted: true }, { k: '2026-12-13', kcal: 9999, counted: false }]);
-  assert.equal(w.days[0].avg, 2100); assert.equal(w.days[0].n, 2); assert.equal(w.days[5].avg, 3000); assert.equal(w.days[6].avg, null);
-  assert.equal(w.weekend, 3000); assert.equal(w.work, 2100); assert.equal(w.all, 7200 / 3);
+  const w = planWeekdays(new Map([['2026-12-07', 'ok'], ['2026-12-14', 'over'], ['2026-12-12', 'under'], ['2026-12-13', 'ok'], ['2026-12-21', 'ok']]));   // Mondays, Sat, Sun
+  assert.deepEqual([w[0].ok, w[0].over, w[5].under, w[6].ok, w[2].ok], [2, 1, 1, 1, 0]);
   const s = streaks(new Set(['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06']), new Set(['2026-12-01']), '2026-12-01', '2026-12-07', '2026-12-07');
   assert.equal(s.best, 3); assert.equal(s.cur, 3); assert.equal(s.total, 7); assert.equal(s.logged, 5 / 6); assert.equal(s.weighed, 1 / 6);   // today has nothing yet: not counted, the run up to yesterday
   assert.equal(streaks(new Set(), new Set(['2026-12-07']), '2026-12-07', '2026-12-07', '2026-12-07').weighed, 1);   // weighed today: today counts for weigh-ins

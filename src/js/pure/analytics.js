@@ -109,13 +109,11 @@ function topFoods(entries, from, to, by) {
   return [...m.values()].map(x => ({ ...x, days: x.days.size, kcalShare: kcal ? x.kcal / kcal : 0, pShare: p ? x.p / p : 0 }))
     .sort((a, b) => b[key] - a[key] || b.kcal - a.kcal);
 }
-// Average kcal per weekday (Monday first) over the counted days: [{ dow, avg, n }], weekend (Sat, Sun) vs work days, and all.
-// days: [{ k, kcal, counted }]
-function weekdayAvg(days) {
-  const s = Array.from({ length: 7 }, (_, i) => ({ dow: i, sum: 0, n: 0 }));
-  for (const d of days) if (d.counted) { const x = s[(parseKey(d.k).getDay() + 6) % 7]; x.sum += d.kcal; x.n++; }
-  const avgOf = a => { const n = a.reduce((t, x) => t + x.n, 0); return n ? a.reduce((t, x) => t + x.sum, 0) / n : null; };
-  return { days: s.map(x => ({ dow: x.dow, avg: x.n ? x.sum / x.n : null, n: x.n })), weekend: avgOf(s.slice(5)), work: avgOf(s.slice(0, 5)), all: avgOf(s) };
+// Days that kept the plan vs the others per weekday (Monday first), status: date -> 'ok' | 'over' | 'under'.
+function planWeekdays(status) {
+  const s = Array.from({ length: 7 }, (_, i) => ({ dow: i, ok: 0, over: 0, under: 0 }));
+  for (const [k, v] of status) { const x = s[(parseKey(k).getDay() + 6) % 7]; if (v in x) x[v]++; }
+  return s;
 }
 // Regularity in [from, to]: the share of days with entries and with a weigh-in, the longest run of days with entries in the
 // range and the current one (up to today, or yesterday while today has nothing yet). Today counts for each once it has one.

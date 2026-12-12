@@ -117,7 +117,7 @@ function renderHabitsTab(rg) {
   h += '<div class="macro-chart"><div class="mc-head"><b>Regularność</b><span class="muted small">' + st.total + ' dni</span></div><div class="wstats hab-stats">' +
     '<div><span>Dni z wpisami</span><b>' + pct(st.logged) + '</b></div><div><span>Dni z ważeniem</span><b>' + pct(st.weighed) + '</b></div>' +
     '<div><span>Seria teraz</span><b>' + st.cur + '<i>' + plDni(st.cur) + '</i></b></div><div><span>Najdłuższa</span><b>' + st.best + '<i>' + plDni(st.best) + '</i></b></div></div></div>';
-  if (hidden) { $('an-nawyki').innerHTML = h + '<div class="muted small">Kalorie ukryte: produkty i dni tygodnia też są niewidoczne.</div>'; return; }
+  if (hidden) { $('an-nawyki').innerHTML = h + '<div class="muted small">Kalorie ukryte: produkty i porównania z planem też są niewidoczne.</div>'; return; }
   // products
   const by = ['kcal', 'p', 'n'].includes(prefGet('habitKey')) ? prefGet('habitKey') : 'kcal';
   const foods = topFoods(state.entries, rg.from, rg.to, by), top = foods.slice(0, 10), max = top.length ? Math.max(...top.map(f => f[by])) : 1;
@@ -131,15 +131,7 @@ function renderHabitsTab(rg) {
       : '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div>') + '</div>';
   const days = []; for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) { const x = im.get(k); days.push({ k, kcal: x ? x.kcal : 0, counted: !!x && x.n > 0 && dayDone(k) }); }
   const status = planStatus(days);
-  h += planDaysHTML(status) + planFoodsHTML(days, status);
-  // weekdays
-  const wd = weekdayAvg(days), DN = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'], DL = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
-  if (wd.days.some(d => d.n)) {
-    const diff = wd.weekend != null && wd.work != null ? wd.weekend - wd.work : null;
-    h += '<div class="macro-chart"><div class="mc-head"><b>Dni tygodnia</b><span class="muted small">względem średniej ' + fmt(wd.all) + ' kcal</span></div>' +
-      '<div class="row small muted">' + (wd.work != null ? '<span>Pn–pt: <b class="num">' + fmt(wd.work) + ' kcal</b></span>' : '') + (wd.weekend != null ? '<span>Weekend: <b class="num">' + fmt(wd.weekend) + ' kcal</b></span>' : '') + (diff != null ? '<span>Różnica: <b class="num">' + (diff > 0 ? '+' : diff < 0 ? '−' : '±') + fmt(Math.abs(diff)) + ' kcal</b></span>' : '') + '</div>' +
-      '<div class="chart-wrap">' + weekdayDiffSVG(wd, W, DN, DL) + '</div></div>';
-  }
+  h += planFoodsHTML(days, status) + planDaysHTML(status) + planWeekdaysHTML(status);
   $('an-nawyki').innerHTML = h;
 }
 const plDni = n => n === 1 ? 'dzień' : 'dni';
@@ -196,27 +188,23 @@ function planFoodsHTML(days, status) {
     '<div class="muted small">„kcal/d”: ile średnio więcej kalorii dziennie produkt dawał w dni poza planem niż w dni zgodne z planem. „pp”: o ile punktów procentowych częściej był jedzony w dni zgodne z planem. „x / y dni”: w jakiej części dni poza planem / zgodnych z planem się pojawił. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
   return h;
 }
-// Weekdays against the average of all days: bars up (more kcal) or down (fewer) from the average line, the difference on
-// each bar; the tooltip gives the weekday's own average.
-function weekdayDiffSVG(wd, W, DN, DL) {
-  const H = 180, padL = 44, padR = 8, padT = 18, padB = 24, cw = (W - padL - padR) / 7;
-  const ds = wd.days.map(d => d.avg == null ? null : d.avg - wd.all), m = Math.max(50, ...ds.map(v => Math.abs(v || 0)));
-  const step = niceStep(m * 1.25), hi = Math.ceil(m * 1.25 / step) * step, y = v => padT + (H - padT - padB) * (hi - v) / (2 * hi);
-  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v));
-  const tips = wd.days.map((d, i) => [+(padL + cw * (i + 0.5)).toFixed(1), DL[d.dow], d.n ? 'średnio ' + fmt(d.avg) + ' kcal, ' + sg(ds[i]) + ' kcal względem średniej (' + d.n + ' ' + plDni(d.n) + ')' : 'brak dni z wpisami', '', DN[d.dow]]);
-  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kalorie w dni tygodnia względem średniej" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
-  for (let v = -hi; v <= hi + 1e-9; v += step) svg += '<line' + (Math.abs(v) < 1e-9 ? ' class="zero"' : '') + ' x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
-  svg += '</g><g class="axis">';
-  for (let v = -hi; v <= hi + 1e-9; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + (Math.abs(v) < 1e-9 ? 'śr.' : sg(v)) + '</text>';
-  wd.days.forEach((d, i) => { svg += '<text x="' + (padL + cw * (i + 0.5)).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + DN[d.dow] + '</text>'; });
-  svg += '</g>';
-  ds.forEach((v, i) => {
-    if (v == null) return;
-    const x = padL + cw * i + cw * 0.2, w = cw * 0.6, y0 = y(0), y1 = y(v), up = v >= 0;
-    svg += '<rect class="wd-bar ' + (up ? 'up' : 'down') + '" x="' + x.toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, Math.abs(y1 - y0)).toFixed(1) + '" rx="2"/>' +
-      '<text class="wd-val" x="' + (x + w / 2).toFixed(1) + '" y="' + (up ? y1 - 4 : y1 + 11).toFixed(1) + '" text-anchor="middle">' + sg(v) + '</text>';
-  });
-  return svg + '</svg>';
+// Days that kept the plan vs the others per weekday, as the meals table: days off the plan ("Sabotują plan") and on it
+// ("Wspierają plan", with the share of that weekday's days that kept it).
+function planWeekdaysHTML(status) {
+  const w = planWeekdays(status), DL = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+  const tot = w.reduce((t, x) => ({ ok: t.ok + x.ok, off: t.off + x.over + x.under }), { ok: 0, off: 0 });
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Dni tygodnia a plan</b><span class="muted small">liczba dni</span></div>';
+  if (!tot.ok && !tot.off) return h + '<div class="muted small" style="padding:4px 0">Brak dni z celem w wybranym okresie.</div></div>';
+  const max = Math.max(1, ...w.map(x => Math.max(x.ok, x.over + x.under))), all = tot.ok / (tot.ok + tot.off);
+  const bar = (v, cls) => '<i class="pd-bar ' + cls + '"><s style="width:' + (v / max * 100).toFixed(1) + '%"></s></i>';
+  const pc = v => fmt(v * 100) + '%';
+  h += '<div class="pd-meals"><div class="pd-hd"><span>Dzień</span><span class="over">Sabotują plan <small>dni poza planem</small></span><span class="ok">Wspierają plan <small>dni zgodne · udanych</small></span></div>' +
+    w.map(x => { const off = x.over + x.under, n = off + x.ok, sh = n ? x.ok / n : null;
+      return '<div class="pd-row"><span>' + DL[x.dow] + '</span><span class="num">' + off + (off ? ' <small>' + (x.over && x.under ? x.over + '↑ ' + x.under + '↓' : x.under ? 'poniżej' : 'powyżej') + '</small>' : '') + bar(off, 'over') + '</span>' +
+        '<span class="num">' + x.ok + (sh != null ? ' <em class="pd-d' + (Math.abs(sh - all) >= 0.1 ? ' big' + (sh < all ? ' low' : '') : '') + '">' + pc(sh) + '</em>' : '') + bar(x.ok, 'ok') + '</span></div>'; }).join('') +
+    '<div class="pd-row pd-sum"><span>Razem</span><span class="num">' + tot.off + '</span><span class="num">' + tot.ok + ' <em class="pd-d">' + pc(all) + '</em></span></div></div>' +
+    '<div class="muted small">Procent przy „Wspierają plan”: jaka część tych dni tygodnia była zgodna z planem; pogrubiony, gdy różni się od całości (' + pc(all) + ') o 10 punktów lub więcej. ↑ powyżej celu, ↓ poniżej.</div></div>';
+  return h;
 }
 const dm2 = k => { const d = parseKey(k); return d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
 const daysAgo = n => n === 0 ? 'dziś' : n === 1 ? 'wczoraj' : n + ' dni temu';
