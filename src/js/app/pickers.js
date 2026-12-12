@@ -130,14 +130,16 @@ function renderHistory(rg) {
   const mc = mealCfg(), shownMeals = MEALS.filter(m => mc[m].on || days.some(d => d.m[m] > 0));
   // By meal: calories or one macro, in kcal / grams or as each meal's share of the day (how the split between meals changed)
   const mk = ['kcal', 'p', 'f', 'c'].includes(prefGet('histMealKey')) ? prefGet('histMealKey') : 'kcal', mpct = prefGet('histMealPct') === '1';
+  const mfocus = MEALS.includes(prefGet('histMealFocus')) && shownMeals.includes(prefGet('histMealFocus')) ? prefGet('histMealFocus') : null;
   const MK = { kcal: ['Kalorie', 'Kalorie'], p: ['Białko', 'Białko'], f: ['Tłuszcz', 'Tłuszcz'], c: ['Węglowodany', 'Węglow.'] };
   const shareAvg = m => { const ds = logged.filter(d => d.mm && MEALS.some(x => d.mm[x] && d.mm[x][mk] > 0)); if (!ds.length) return null;
     return ds.reduce((a, d) => { const t = MEALS.reduce((s, x) => s + ((d.mm[x] && d.mm[x][mk]) || 0), 0); return a + ((d.mm[m] && d.mm[m][mk]) || 0) / t; }, 0) / ds.length * 100; };
   const mealChart = '<div class="macro-chart"><div class="mc-head"><b>' + MK[mk][0] + ' wg posiłków</b><span class="muted small">' + (mpct ? 'udział posiłków w dniu' : mk === 'kcal' ? 'kcal dziennie' : 'gramy dziennie') + '</span></div>' +
     '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Składnik">' + Object.entries(MK).map(([k, l]) => '<button type="button" data-action="hist-meal-key" data-k="' + k + '" aria-pressed="' + (k === mk) + '"><span class="lf">' + l[0] + '</span><span class="ls">' + l[1] + '</span></button>').join('') + '</div>' +
     '<div class="seg hm-seg" role="group" aria-label="Jednostka"><button type="button" data-action="hist-meal-pct" data-v="0" aria-pressed="' + !mpct + '">' + (mk === 'kcal' ? 'kcal' : 'g') + '</button><button type="button" data-action="hist-meal-pct" data-v="1" aria-pressed="' + mpct + '">%</button></div></div>' +
-    '<div class="chart-legend">' + shownMeals.map(m => { const a = mpct ? shareAvg(m) : null; return '<span class="ml" style="--mc:var(--meal-' + m + ')">' + MEAL_LABELS[m] + (a != null ? ' ' + fmt(a) + '%' : '') + '</span>'; }).join('') + '</div>' +
-    '<div class="chart-wrap">' + mealStackChart(days, mpct ? [] : gArr(mk), W, 200, MK[mk][0] + (mpct ? ': udział posiłków w każdym dniu' : ' dziennie z podziałem na posiłki'), mk, mpct) + '</div>' +
+    // a tap on a meal in the legend puts it at the bottom of the bars, the only one in colour (again: all meals)
+    '<div class="chart-legend ml-pick' + (mfocus ? ' focused' : '') + '">' + shownMeals.map(m => { const a = mpct ? shareAvg(m) : null; return '<button type="button" class="ml" data-action="hist-meal-focus" data-m="' + m + '" aria-pressed="' + (mfocus === m) + '" style="--mc:var(--meal-' + m + ')" title="' + (mfocus === m ? 'Pokaż wszystkie posiłki' : 'Porównaj ten posiłek między dniami') + '"><span>' + MEAL_LABELS[m] + (a != null ? ' ' + fmt(a) + '%' : '') + '</span></button>'; }).join('') + '</div>' +
+    '<div class="chart-wrap">' + mealStackChart(days, mpct ? [] : gArr(mk), W, 200, MK[mk][0] + (mpct ? ': udział posiłków w każdym dniu' : ' dziennie z podziałem na posiłki') + (mfocus ? ', wyróżniony: ' + MEAL_LABELS[mfocus] : ''), mk, mpct, mfocus) + '</div>' +
     (mk !== 'kcal' || mpct ? '<div class="mc-sub"><b>Kalorie dziennie</b><span class="muted small">suma dnia, dla porównania</span></div><div class="chart-wrap">' + barChart(days, 'kcal', g, 'kcal', W, 96, 'Kalorie dziennie (suma) pod wykresem wg posiłków', null, null, true) + '</div>' : '') +
     (mpct ? '<div class="muted small">Przy posiłkach: średni udział w dniach z wpisami w wybranym okresie.</div>' : '') + '</div>';
   const hk = ['kcal', 'p', 'f', 'c'].includes(prefGet('histHeatKey')) ? prefGet('histHeatKey') : 'kcal';

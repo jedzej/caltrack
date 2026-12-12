@@ -118,6 +118,12 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .tdee { border: 1px solid var(--line); background: var(--card); padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.4; }
 .tdee b.big { font-family: var(--font-display); font-weight: 900; font-size: 26px; font-stretch: 80%; font-variant-numeric: tabular-nums; }
 .chart-legend .ml::before { background: var(--mc); border-radius: 2px; }
+.ml-pick button.ml { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 28px; padding: 0 2px; -webkit-tap-highlight-color: transparent; }
+.ml-pick button.ml::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: var(--mc); border-radius: 2px; }
+.ml-pick.focused button.ml[aria-pressed="false"] { opacity: .45; }
+.ml-pick button.ml[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.ml-pick button.ml:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chart-wrap .seg.dim { fill: var(--muted); opacity: .28; }
 .hm-ctl { gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
 .mc-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 6px; font-size: 12.5px; }
 .heat { display: block; width: 100%; height: auto; }

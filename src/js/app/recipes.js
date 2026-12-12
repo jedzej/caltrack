@@ -252,7 +252,8 @@ function barChart(days, key, g, unit, W, H, aria, needs, needsUnc, compact) {
 }
 // Per day stacked by meal (fixed meal order bottom-up, one categorical colour per meal, 2px surface gaps between segments).
 // key: 'kcal' | 'p' | 'f' | 'c'; pct: each day as 100% (the meals' shares), without the goal line.
-function mealStackChart(days, g, W, H, aria, key = 'kcal', pct = false) {
+// focus: one meal drawn at the bottom of each bar and the only one in colour (the rest grey), to compare it day by day
+function mealStackChart(days, g, W, H, aria, key = 'kcal', pct = false, focus = null) {
   const padL = 40, padR = 8, padT = 14, padB = 26, unit = key === 'kcal' ? 'kcal' : 'g';
   const val = (d, m) => (d.mm[m] && d.mm[m][key]) || 0, total = d => MEALS.reduce((a, m) => a + val(d, m), 0);
   const maxV = pct ? 100 : Math.max(Math.max(0, ...days.map((d, i) => goalOf(g, i))) * 1.25, ...days.map(total), key === 'kcal' ? 500 : 20);
@@ -272,13 +273,13 @@ function mealStackChart(days, g, W, H, aria, key = 'kcal', pct = false) {
   days.forEach((d, i) => {
     const t = total(d); if (!(t > 0)) return;
     let acc = 0;
-    for (const m of MEALS) {
+    for (const m of focus ? [focus, ...MEALS.filter(x => x !== focus)] : MEALS) {
       const raw = val(d, m); if (!(raw > 0)) continue;
       const v = pct ? raw / t * 100 : raw, end = pct ? 100 : t;
       const y0 = y(acc), y1 = y(acc + v); acc += v;
       const h = y0 - y1 - (acc < end - 1e-9 ? gap : 0);   // surface gap above every segment except the top one
       if (h <= 0.3) continue;
-      svg += '<rect class="seg" style="--mc:var(--meal-' + m + ')" x="' + (padL + bw * i + Math.min(2, bw * .15)).toFixed(1) + '" y="' + (y0 - h).toFixed(1) + '" width="' + Math.max(1, bw - 2 * Math.min(2, bw * .15)).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
+      svg += '<rect class="seg' + (focus && m !== focus ? ' dim' : '') + '" style="--mc:var(--meal-' + m + ')" x="' + (padL + bw * i + Math.min(2, bw * .15)).toFixed(1) + '" y="' + (y0 - h).toFixed(1) + '" width="' + Math.max(1, bw - 2 * Math.min(2, bw * .15)).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
     }
   });
   if (!pct) svg += goalLineSVG(g, days.length, padL, bw, y);

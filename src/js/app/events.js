@@ -124,6 +124,7 @@ document.addEventListener('click', (ev) => {
     case 'heat-page': ui.heatPage = Math.max(0, +t.dataset.p || 0); ui.heatSel = null; renderAnalytics(); break;
     case 'heat-day': ui.heatSel = ui.heatSel === t.dataset.date ? null : t.dataset.date; renderAnalytics(); break;
     case 'hist-meal-key': prefSet('histMealKey', t.dataset.k); renderAnalytics(); break;
+    case 'hist-meal-focus': prefSet('histMealFocus', prefGet('histMealFocus') === t.dataset.m ? '' : t.dataset.m); renderAnalytics(); break;
     case 'hist-meal-pct': prefSet('histMealPct', t.dataset.v); renderAnalytics(); break;
     case 'qr-share-file': shareFile(); break;
     case 'recipe-save': openRecipeDialog(null, t.dataset.meal); break;
