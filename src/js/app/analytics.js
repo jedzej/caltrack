@@ -65,7 +65,7 @@ function renderBalanceTab(rg) {
 // average and the needs as lines, the gap between them (the weight trend in kcal) shaded blue while the weight falls and orange
 // while it rises, each day's intake as faint bars; under it the latest day as the same sum with labelled figures.
 function needsExplainHTML(days, nr, rg, W) {
-  const H = 220, padL = 44, padR = 40, padT = 12, padB = 24, n = days.length, bw = (W - padL - padR) / n, cx = i => padL + bw * (i + 0.5);
+  const H = 232, padL = 44, padR = 40, padT = 24, padB = 24, n = days.length, bw = (W - padL - padR) / n, cx = i => padL + bw * (i + 0.5);
   const vals = [];
   nr.forEach(r => { if (r) vals.push(r.intake, r.tdee); });
   days.forEach(d => { if (d.counted) vals.push(d.kcal); });
@@ -91,7 +91,7 @@ function needsExplainHTML(days, nr, rg, W) {
   const tick = n <= 45 ? 7 : Math.ceil(n / 6 / 7) * 7;
   days.forEach((d, i) => { if ((n - 1 - i) % tick) return; const x = cx(i), a = x > W - padR - 16 ? 'end' : x < padL + 16 ? 'start' : 'middle'; svg += '<text x="' + (a === 'end' ? W - padR : x).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="' + a + '">' + dm2(d.k) + '</text>'; });
   for (let v = wlo; v <= whi + 1e-9; v += wst) svg += '<text class="ax-r" x="' + (W - padR + 6) + '" y="' + (yw(v) + 4).toFixed(1) + '" text-anchor="start">' + (v > 1e-9 ? '+' : v < -1e-9 ? '−' : '') + fmt(Math.abs(v), wdec) + '</text>';
-  svg += '<text class="ax-r" x="' + (W - 2) + '" y="' + (padT - 2) + '" text-anchor="end">kg</text></g>';
+  svg += '<text class="ax-r" x="' + (W - padR + 6) + '" y="10" text-anchor="start">kg</text><text x="' + (padL - 6) + '" y="10" text-anchor="end">kcal</text></g>';
   days.forEach((d, i) => { if (!d.counted) return; const x = padL + bw * i + Math.min(2, bw * .15), w = Math.max(1, bw - 2 * Math.min(2, bw * .15)), yt = y(d.kcal); svg += '<rect class="ne-day" x="' + x.toFixed(1) + '" y="' + yt.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0, H - padB - yt).toFixed(1) + '"/>'; });
   // the gap, one quad per pair of neighbouring days with an estimate
   for (let i = 0; i < n - 1; i++) {
