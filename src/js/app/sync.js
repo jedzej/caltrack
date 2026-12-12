@@ -29,9 +29,26 @@ function download(name, text, type) {
     return true;
   } catch (e) { return false; }
 }
-function importText(text) {
+// Import: first ask whether the file is your own data (merged into your history for good) or someone else's (a preview).
+function importText(text, name) {
   const msg = $('imp-msg');
   if (Demo.on) { msg.className = 'msg err'; msg.textContent = DEMO_MSG; return; }
+  let st;
+  try { st = parseExport(text); } catch (e) { msg.className = 'msg err'; msg.textContent = 'Nie udało się zaimportować: ' + exportErr(e); return; }
+  msg.textContent = '';
+  ui.impPending = { text, name: name || 'wklejone dane' };
+  const F = exportSummary(st, ui.impPending.name);
+  $('imp-q-sum').innerHTML = '<b>' + esc(F.name) + '</b>: ' + summaryText(F) + '.';
+  $('imp-confirm').hidden = false; $('imp-confirm').scrollIntoView({ block: 'nearest' });
+}
+function importAnswer(kind) {
+  const p = ui.impPending; ui.impPending = null; $('imp-confirm').hidden = true;
+  if (!p || kind === 'cancel') return;
+  if (kind === 'preview') { previewState(parseExport(p.text), p.name); return; }
+  importMerge(p.text);
+}
+function importMerge(text) {
+  const msg = $('imp-msg');
   try {
     const incoming = normalizeState(JSON.parse(text));
     const before = liveEntries(state).length;

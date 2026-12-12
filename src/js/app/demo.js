@@ -23,25 +23,36 @@ function demoStart(variant) {
   viewEnter(demoState(variant, todayKey(), d.getHours() * 60 + d.getMinutes()), variant, todayKey());
   flash('Dane demonstracyjne: ' + demoLabel(variant).toLowerCase() + '. Twoje dane są bezpieczne.');
 }
-// A CalTrack JSON export from someone else (a patient showing their diary to a dietitian): read, shown, never stored.
+// A CalTrack JSON export -> its normalized state; throws a SyntaxError when it is not one.
+function parseExport(text) {
+  const o = JSON.parse(text);
+  if (!o || typeof o !== 'object' || !('schema' in o) || !Array.isArray(o.entries)) throw new SyntaxError('not CalTrack');
+  return normalizeState(o);
+}
+const exportErr = e => e instanceof SyntaxError ? 'to nie jest plik z danymi CalTracka (eksport JSON z Ustawienia → Dane).' : e.message;
+// What a file holds, for the preview and the import question.
+function exportSummary(st, name) {
+  const today = todayKey(), dates = liveEntries(st).map(e => e.date).filter(k => k <= today).sort();
+  return { name, days: new Set(dates).size, from: dates[0] || null, to: dates[dates.length - 1] || null,
+    weights: st.weights.filter(w => !w.deleted).length, workouts: st.workouts.filter(w => !w.deleted).length };
+}
+const summaryText = F => (F.days ? F.days + ' ' + plDni(F.days) + ' z wpisami, ' + dmy(F.from) + ' – ' + dmy(F.to) : 'brak wpisów w dzienniku') + ' · ' + F.weights + ' ważeń · ' + F.workouts + ' treningów';
+// A CalTrack JSON export from someone else (a patient showing their diary to a dietitian): shown, never stored.
+function previewState(st, name) {
+  st.settings.blindMode = false;   // their "hide calories" must not hide them from you
+  st.settings.driveClientId = '';
+  Demo.file = exportSummary(st, name);
+  viewEnter(st, 'file', Demo.file.to || todayKey());   // from their last logged day
+  flash('Podgląd danych z pliku ' + name + '. Twoje dane są bezpieczne.');
+}
 function previewFile(f) {
   if (!f) return;
   const msg = $('preview-msg'), r = new FileReader();
   r.onload = () => {
     let st;
-    try {
-      const o = JSON.parse(String(r.result));
-      if (!o || typeof o !== 'object' || !('schema' in o) || !Array.isArray(o.entries)) throw new SyntaxError('not CalTrack');
-      st = normalizeState(o);
-    } catch (e) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: ' + (e instanceof SyntaxError ? 'to nie jest plik z danymi CalTracka (eksport JSON z Ustawienia → Dane).' : e.message); return; }
-    st.settings.blindMode = false;   // their "hide calories" must not hide them from you
-    st.settings.driveClientId = '';
-    const today = todayKey(), dates = liveEntries(st).map(e => e.date).filter(k => k <= today).sort();
-    Demo.file = { name: f.name, days: new Set(dates).size, from: dates[0] || null, to: dates[dates.length - 1] || null,
-      weights: st.weights.filter(w => !w.deleted).length, workouts: st.workouts.filter(w => !w.deleted).length };
+    try { st = parseExport(String(r.result)); } catch (e) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: ' + exportErr(e); return; }
     msg.textContent = '';
-    viewEnter(st, 'file', Demo.file.to || today);   // from their last logged day
-    flash('Podgląd danych z pliku ' + f.name + '. Twoje dane są bezpieczne.');
+    previewState(st, f.name);
   };
   r.onerror = () => { msg.className = 'msg err'; msg.textContent = 'Nie udało się odczytać pliku.'; };
   r.readAsText(f);
@@ -81,8 +92,7 @@ function renderDemo() {
   $('demo-ctl').innerHTML = '<div class="demo-vars">' + DEMO_VARIANTS.map(v => '<button type="button" class="btn" data-action="demo-start" data-v="' + v[0] + '" aria-pressed="' + (Demo.on === v[0]) + '"><b>' + v[1] + '</b><small>' + v[2] + '</small></button>').join('') + '</div>' +
     (Demo.on && !file ? '<div class="row"><span class="grow small"><b>Włączone: ' + demoLabel(Demo.on).toLowerCase() + '.</b> Zmiany w tym trybie nie są zapisywane.</span><button type="button" class="btn primary" data-action="demo-stop">Wyłącz i wróć do moich danych</button></div>' : '');
   const F = Demo.file;
-  $('preview-ctl').innerHTML = file ? '<div class="pv-now"><b>Podglądasz: ' + esc(F.name) + '</b><span class="small muted">' +
-      (F.days ? F.days + ' ' + plDni(F.days) + ' z wpisami, ' + dmy(F.from) + ' – ' + dmy(F.to) : 'brak wpisów w dzienniku') + ' · ' + F.weights + ' ważeń · ' + F.workouts + ' treningów</span>' +
+  $('preview-ctl').innerHTML = file ? '<div class="pv-now"><b>Podglądasz: ' + esc(F.name) + '</b><span class="small muted">' + summaryText(F) + '</span>' +
       '<span class="small muted">Zmiany w podglądzie nie są zapisywane.</span></div>' +
       '<div class="row"><button type="button" class="btn primary" data-action="demo-stop">Zamknij podgląd i wróć do moich danych</button></div>' : '';
   $('preview-open').textContent = file ? 'Otwórz inny plik' : 'Otwórz plik do podglądu';

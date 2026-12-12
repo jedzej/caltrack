@@ -268,6 +268,9 @@ document.addEventListener('click', (ev) => {
       try { navigator.clipboard.writeText(o).then(() => { t.textContent = 'Skopiowano'; setTimeout(() => { t.textContent = 'Kopiuj'; }, 1500); }, sel); } catch (e) { sel(); }
       break;
     }
+    case 'imp-mine': importAnswer('mine'); break;
+    case 'imp-other': importAnswer('preview'); break;
+    case 'imp-cancel': importAnswer('cancel'); break;
     case 'import-paste': { const v = $('imp-text').value.trim(); if (!v) { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Wklej najpierw dane JSON.'; } else { importText(v); $('imp-text').value = ''; } break; }
   }
 });
@@ -538,7 +541,7 @@ $('fs-file').addEventListener('change', async (ev) => {   // the training scanne
 $('dlg-fscan').addEventListener('close', () => { $('fs-file-msg').textContent = ''; });
 $('imp-file').addEventListener('change', (ev) => {
   const f = ev.target.files && ev.target.files[0]; if (!f) return;
-  const r = new FileReader(); r.onload = () => { importText(String(r.result)); ev.target.value = ''; }; r.onerror = () => { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Nie udało się odczytać pliku.'; }; r.readAsText(f);
+  const r = new FileReader(); r.onload = () => { importText(String(r.result), f.name); ev.target.value = ''; }; r.onerror = () => { $('imp-msg').className = 'msg err'; $('imp-msg').textContent = 'Nie udało się odczytać pliku.'; }; r.readAsText(f);
 });
 let lastFocusSync = 0;
 function onFocusSync() { if (!local.connected || document.visibilityState === 'hidden') return; if (Date.now() - lastFocusSync < 20000) return; lastFocusSync = Date.now(); Sync.run('focus'); }

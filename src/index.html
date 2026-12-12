@@ -309,6 +309,11 @@
         <p class="small muted" style="margin:0">Plik JSON wyeksportowany z CalTracka. Dane zostaną scalone z tymi, które już są.</p>
         <div class="data-btns"><label class="btn imp-btn" for="imp-file">Importuj z pliku (JSON)</label></div>
         <input type="file" id="imp-file" class="sr-only" accept="application/json,.json">
+        <div class="panel imp-confirm" id="imp-confirm" hidden>
+          <div id="imp-q-sum" class="small"></div>
+          <div><b>Czy to są Twoje dane?</b> Import na stałe dołączy je do Twojej historii (dziennik, waga, cele, treningi), a przy włączonej synchronizacji także na Dysku Google i innych urządzeniach. Jeśli to dane innej osoby, np. pacjenta, otwórz je w podglądzie: niczego nie zapisuje.</div>
+          <div class="row"><button type="button" class="btn primary" data-action="imp-mine">Tak, to moje dane: importuj</button><button type="button" class="btn" data-action="imp-other">To cudze dane: tylko podgląd</button><button type="button" class="btn ghost" data-action="imp-cancel">Anuluj</button></div>
+        </div>
         <div id="imp-msg" class="msg" aria-live="polite"></div>
         <details class="howto">
           <summary>…albo wklej JSON</summary>
