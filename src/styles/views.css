@@ -270,7 +270,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .xg td.mon, .xg th.xg-d.mon { border-left-color: var(--line); }
 .xg td.sel { box-shadow: inset 0 0 0 2px var(--ink); }
 .xg-ex { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left !important; border-right: 1px solid var(--line); }
-.xg-ex button { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 10rem; max-width: 42vw; padding: 3px 8px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; text-align: left; overflow: hidden; cursor: pointer; }
+.xg-ex span { display: block; width: 7rem; padding: 3px 8px; font-size: 12.5px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xg-d { min-width: 26px; vertical-align: bottom; font-weight: 600; color: var(--muted); border-left: 1px solid transparent; }
 .xg-d > * { display: grid; justify-items: center; width: 100%; padding: 2px 0 3px; border: 0; background: none; color: inherit; font: inherit; }
 .xg-d button { cursor: pointer; }

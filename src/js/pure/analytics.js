@@ -10,20 +10,19 @@ function groupCounts(workouts, groupOf, from, to) {
   }
   return [...out.values()];
 }
-// Exercises by day in [from, to]: every day as a column, every exercise done in the range as a row (by muscle group in
-// EX_GROUPS order, then by sets), with the working sets on each day.
-function exerciseGrid(workouts, groupOf, from, to) {
+// Muscle groups by day in [from, to]: every day as a column, every group with working sets in the range as a row (EX_GROUPS
+// order), with the working sets of all its exercises on each day.
+function groupGrid(workouts, groupOf, from, to) {
   const days = []; for (let k = from; k <= to; k = addDays(k, 1)) days.push(k);
-  const m = new Map(), order = new Map(EX_GROUPS.map(([g], i) => [g, i]));
+  const m = new Map();
   for (const w of workouts) {
     if (w.deleted || w.date < from || w.date > to) continue;
     for (const it of w.items) {
-      const n = workSets(it.sets).length; if (!n) continue;
-      const r = m.get(it.ex) || { ex: it.ex, total: 0, by: {} }; r.total += n; r.by[w.date] = (r.by[w.date] || 0) + n; m.set(it.ex, r);
+      const n = workSets(it.sets).length, g = groupOf(it.ex); if (!n || !g) continue;
+      const r = m.get(g) || { g, total: 0, by: {} }; r.total += n; r.by[w.date] = (r.by[w.date] || 0) + n; m.set(g, r);
     }
   }
-  const go = r => order.has(groupOf(r.ex)) ? order.get(groupOf(r.ex)) : 99;
-  return { days, rows: [...m.values()].sort((a, b) => go(a) - go(b) || b.total - a.total) };
+  return { days, rows: EX_GROUPS.filter(([g]) => m.has(g)).map(([g, label]) => ({ ...m.get(g), label })) };
 }
 // Records in [from, to]: exercises tracked as kg × reps whose best estimated 1RM in the range beats the best before it.
 // [{ ex, date, e1rm, prev }], biggest gain first.

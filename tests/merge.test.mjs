@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, exerciseGrid, topFoods, weekdayAvg, streaks, planFoods };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, weekdayAvg, streaks, planFoods };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -411,7 +411,7 @@ test('BMI: value, WHO category, height kept in synced settings only when plausib
   assert.equal(normalizeState({ ...st, settings: { ...st.settings, height: '180,4' } }).settings.height, 180);
   assert.equal(normalizeState({ ...st, settings: { ...st.settings, height: 18 } }).settings.height, undefined);
 });
-test('Analizy: workouts and sets per muscle group, exercises by day, skipping warm-ups; records beat the best before the range', () => {
+test('Analizy: workouts and sets per muscle group and by day, skipping warm-ups; records beat the best before the range', () => {
   const { rangeRecords } = lib;
   const group = { sq: 'uda-przod', bp: 'klatka', run: 'kardio' }, type = { sq: 'wr', bp: 'wr', run: 'c' };
   const S = (kg, reps, t) => ({ type: t || 'n', kg, reps, done: true });
@@ -424,8 +424,8 @@ test('Analizy: workouts and sets per muscle group, exercises by day, skipping wa
   const gc = lib.groupCounts(ws, ex => group[ex], '2026-11-30', '2026-12-13'), by = g => gc.find(x => x.g === g);
   assert.deepEqual([by('uda-przod').workouts, by('uda-przod').sets], [1, 3]);   // the warm-up and the set not done do not count
   assert.deepEqual([by('klatka').workouts, by('klatka').sets], [2, 3]); assert.equal(by('plecy').sets, 0); assert.ok(!gc.some(x => x.g === 'kardio'));
-  const grid = lib.exerciseGrid(ws, ex => group[ex], '2026-11-30', '2026-12-07');
-  assert.equal(grid.days.length, 8); assert.deepEqual(grid.rows.map(r => r.ex), ['bp', 'sq', 'run']);   // klatka, uda przód, then kardio
+  const grid = lib.groupGrid(ws, ex => group[ex], '2026-11-30', '2026-12-07');
+  assert.equal(grid.days.length, 8); assert.deepEqual(grid.rows.map(r => r.g), ['klatka', 'uda-przod', 'kardio']);   // EX_GROUPS order, only groups with sets
   assert.deepEqual(grid.rows[0].by, { '2026-11-30': 2, '2026-12-07': 1 });
   const rec = rangeRecords(ws, ex => type[ex], '2026-11-30', '2026-12-13');
   assert.deepEqual(rec.map(r => [r.ex, r.date]), [['sq', '2026-11-30']]);   // the bench press has nothing before the range to beat

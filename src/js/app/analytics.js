@@ -205,29 +205,29 @@ function renderTrainingTab(rg) {
   h += '<div class="macro-chart"><div class="mc-head"><b>Rekordy w okresie</b><span class="muted small">szacowany 1RM lepszy niż wcześniej</span></div>' +
     (rec.length ? '<div class="rec-list">' + rec.slice(0, 12).map(r => '<button type="button" class="rec-row" data-action="ex-info" data-ex="' + esc(r.ex) + '"><span>' + esc(exById(r.ex).name) + ' <span class="muted small">' + dm2(r.date) + '</span></span><span class="num"><b>' + fmtW(Math.round(r.e1rm * 10) / 10) + ' kg</b> <span class="muted small">było ' + fmtW(Math.round(r.prev * 10) / 10) + '</span> <span class="rec-up">+' + fmt((r.e1rm / r.prev - 1) * 100) + '%</span></span></button>').join('') + '</div>'
       : '<div class="muted small" style="padding:4px 0">Brak nowych rekordów w wybranym okresie.</div>') + '</div>';
-  h += exerciseGridHTML(all, rg, groupOf);
+  h += groupGridHTML(all, rg, groupOf);
   $('an-treningi').innerHTML = h;
   // the selected day in view, or else the latest days
   const sc = $('an-treningi').querySelector('.xg-scroll'), th = sc && sc.querySelector('.xg-d.sel'), ex = sc && sc.querySelector('thead .xg-ex');
   if (sc) sc.scrollLeft = th ? th.offsetLeft - ex.offsetWidth - (sc.clientWidth - ex.offsetWidth - th.offsetWidth) / 2 : sc.scrollWidth;
 }
-// Exercises by day: a column for every day of the range, a row for every exercise done in it, the working sets in the cell
-// (green); a day without them grey. Scrolls sideways, starting at the latest day. A tap on a day lists its workouts below.
-function exerciseGridHTML(all, rg, groupOf) {
-  const g = exerciseGrid(all, groupOf, rg.from, rg.to), today = todayKey(), sel = ui.anCalSel;
+// Muscle groups by day: a column for every day of the range, a row for every group trained in it, the working sets in the
+// cell (green); a day without them grey. Scrolls sideways, starting at the latest day. A tap on a day lists its workouts below.
+function groupGridHTML(all, rg, groupOf) {
+  const g = groupGrid(all, groupOf, rg.from, rg.to), today = todayKey(), sel = ui.anCalSel;
   const byDay = new Map(); for (const w of all) if (w.date >= rg.from && w.date <= rg.to) { const l = byDay.get(w.date); if (l) l.push(w); else byDay.set(w.date, [w]); }
-  let h = '<div class="macro-chart"><div class="mc-head"><b>Ćwiczenia dzień po dniu</b><span class="muted small">serie robocze</span></div>';
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Partie dzień po dniu</b><span class="muted small">serie robocze</span></div>';
   if (!g.rows.length) return h + '<div class="muted small" style="padding:4px 0">Brak treningów w wybranym okresie.</div></div>';
   const DN = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
   h += '<div class="xg-scroll"><table class="xg"><thead><tr><th class="xg-ex"></th>' + g.days.map(k => {
     const d = parseKey(k), has = byDay.has(k), cls = (has ? ' on' : '') + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (d.getDay() === 1 ? ' mon' : '');
     const mon = d.getDate() === 1 || k === g.days[0] ? '<em>' + MON[d.getMonth()].slice(0, 3) + '</em>' : '';
     return '<th class="xg-d' + cls + '">' + (has ? '<button type="button" data-action="an-cal-day" data-date="' + k + '" title="' + esc(tipDay(k)) + '">' : '<span>') + mon + '<small>' + DN[d.getDay()] + '</small>' + d.getDate() + (has ? '</button>' : '</span>') + '</th>';
-  }).join('') + '</tr></thead><tbody>' + g.rows.map(r => '<tr><th class="xg-ex"><button type="button" data-action="ex-info" data-ex="' + esc(r.ex) + '">' + esc(exById(r.ex).name) + '</button></th>' +
+  }).join('') + '</tr></thead><tbody>' + g.rows.map(r => '<tr><th class="xg-ex"><span>' + esc(r.label) + '</span></th>' +
     g.days.map(k => { const n = r.by[k] || 0, cls = (n ? 'on' : '') + (new Date(parseKey(k)).getDay() === 1 ? ' mon' : '') + (k === sel ? ' sel' : ''); return '<td' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + (n || '') + '</td>'; }).join('') + '</tr>').join('') +
     '</tbody></table></div>';
   const selW = sel && byDay.get(sel);
   h += selW ? '<div class="heat-sel"><span><b>' + esc(tipDay(sel)) + '</b>: ' + (selW.length === 1 ? 'trening' : selW.length + ' treningi') + '</span></div><div class="tcal-sel">' + selW.map(wlRowHTML).join('') + '</div>'
-    : '<div class="muted small">Dotknij dnia, żeby zobaczyć trening; nazwy ćwiczenia, żeby zobaczyć jego postęp.</div>';
+    : '<div class="muted small">Dotknij dnia, żeby zobaczyć trening.</div>';
   return h + '</div>';
 }
