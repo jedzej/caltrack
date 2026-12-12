@@ -189,6 +189,14 @@ function saveCex(ev) {
 }
 
 /* Workout history */
+// One workout in a list (tap opens it): day, name, sets / time / volume, the exercises done.
+function wlRowHTML(w) {
+  const d = parseKey(w.date), st = wStats(w);
+  return '<button type="button" class="wl-row" data-action="wl-open" data-id="' + w.id + '"><span class="dd"><b>' + d.getDate() + '</b><small>' + ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()] + '</small></span>' +
+    '<span class="nm">' + (w.endedAt ? '' : '<span class="tag">trwa</span>') + esc(w.name || 'Trening') + '</span>' +
+    '<span class="st"><b>' + statsText(st) + '</b><br>' + (w.endedAt ? fmtDur(st.dur) : '') + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
+    '<span class="ex">' + esc(w.items.filter(i => i.sets.some(s => s.done)).map(i => exById(i.ex).name).join(', ') || 'bez serii') + '</span></button>';
+}
 function renderWlog() {
   const list = liveWorkouts(state).slice().sort(workoutOrder);
   if (!list.length) { $('wlog-content').innerHTML = '<div class="empty">Brak treningów. Zacznij w zakładce Trening.</div>'; return; }
@@ -200,11 +208,7 @@ function renderWlog() {
   for (const w of list) {
     const d = parseKey(w.date), mk = MON[d.getMonth()] + ' ' + d.getFullYear();
     if (mk !== m) { m = mk; h += '<div class="wl-month">' + ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'][d.getMonth()] + ' ' + d.getFullYear() + '</div>'; }
-    const st = wStats(w);
-    h += '<button type="button" class="wl-row" data-action="wl-open" data-id="' + w.id + '"><span class="dd"><b>' + d.getDate() + '</b><small>' + ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][d.getDay()] + '</small></span>' +
-      '<span class="nm">' + (w.endedAt ? '' : '<span class="tag">trwa</span>') + esc(w.name || 'Trening') + '</span>' +
-      '<span class="st"><b>' + statsText(st) + '</b><br>' + (w.endedAt ? fmtDur(st.dur) : '') + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
-      '<span class="ex">' + esc(w.items.filter(i => i.sets.some(s => s.done)).map(i => exById(i.ex).name).join(', ') || 'bez serii') + '</span></button>';
+    h += wlRowHTML(w);
   }
   $('wlog-content').innerHTML = h + '</div>';
 }
