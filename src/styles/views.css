@@ -151,7 +151,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-tip .tr { display: flex; align-items: center; gap: 6px; font-weight: 400; }
 .chart-tip .tr i { width: 8px; height: 8px; border-radius: 2px; background: var(--mc); flex: none; }
 .chart-tip .tr em { font-style: normal; margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
-.chart-legend .ok::before { background: var(--ok); } .chart-legend .under::before { background: var(--under); } .chart-legend .over::before { background: var(--over); }
+.chart-legend .ok::before { background: var(--ok); } .chart-legend .under::before { background: var(--under); } .chart-legend .over::before { background: var(--over); } .chart-legend .nogoal::before { background: var(--nogoal); }
 .chart-wrap .goal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
 .chart-wrap .needs-line { fill: none; stroke: var(--needs); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart-wrap .needs-line.unc { stroke-dasharray: 2 5; stroke-width: 2; opacity: .85; }

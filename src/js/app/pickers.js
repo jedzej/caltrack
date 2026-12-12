@@ -142,7 +142,7 @@ function renderHistory(rg) {
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div>' :
     '<div class="mc-head"><b>Spożycie kalorii</b><span class="muted small">kcal dziennie</span></div>' +
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
-    '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span><span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
+    '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span>' + (logged.some(d => !(d.goal && d.goal.kcal > 0)) ? '<span class="nogoal">bez celu</span>' : '') + '<span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
     '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
@@ -161,12 +161,12 @@ function renderSettings() {
   $('g-save').textContent = kind === 'none' ? 'Zapisz: tylko zliczanie' : 'Zapisz cele';
   renderStabs(kind);
   $('g-cancel').hidden = !ed; $('g-head').textContent = ed ? 'Edycja celu od ' + (ed.date === GOAL_START ? 'początku' : dmy(ed.date)) : ''; $('g-head').hidden = !ed;   // a heading only while editing an older goal
-  const g0 = ed && !ed.none ? ed : curGoal || state.settings.goals, g = g0 && g0.kcal > 0 ? g0 : DEFAULT_GOALS;   // no goal yet: suggest the defaults
+  const g0 = ed && !ed.none ? ed : curGoal || state.settings.goals, g = g0 && g0.kcal > 0 ? g0 : null;   // no goal yet: empty fields, no made-up numbers
   if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
     $('g-from').value = ed ? ed.date : todayKey();
-    for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) $(id).value = numIn(g[k]);
-    const kc = g.kcal > 0 ? g.kcal : 4 * g.p + 9 * g.f + 4 * g.c || 1;
-    const pp = Math.round(4 * g.p / kc * 100), fp = Math.round(9 * g.f / kc * 100);
+    for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) $(id).value = g ? numIn(g[k]) : '';
+    const kc = g ? (g.kcal > 0 ? g.kcal : 4 * g.p + 9 * g.f + 4 * g.c || 1) : 0;
+    const pp = g ? Math.round(4 * g.p / kc * 100) : 25, fp = g ? Math.round(9 * g.f / kc * 100) : 30;   // percentages: a common split to start from
     $('g-pp').value = pp; $('g-fp').value = fp; $('g-cp').value = Math.max(0, 100 - pp - fp);
   }
   renderGoalsCalc();

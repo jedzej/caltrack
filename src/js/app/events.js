@@ -494,8 +494,10 @@ function renderGoalsCalc() {
   $('gm-g').setAttribute('aria-pressed', String(mode === 'g')); $('gm-pct').setAttribute('aria-pressed', String(mode === 'pct'));
   $('goals-g').hidden = mode !== 'g'; $('goals-pct').hidden = mode !== 'pct';
   const r = goalsFromForm(), el = $(mode === 'g' ? 'g-calc-g' : 'g-calc-pct');
-  el.classList.toggle('err', !!r.err);
-  el.innerHTML = r.err ? esc(r.err) : mode === 'g'
+  const empty = (mode === 'g' ? ['g-p', 'g-f', 'g-c'] : ['g-kcal']).every(id => !$(id).value.trim());   // nothing typed yet: a prompt, not an error
+  el.classList.toggle('err', !!r.err && !empty);
+  const n = r.err && needsAt(todayKey(), intakeByDay(), liveWeights()), hint = n && !n.uncertain && n.tdee > 0 ? ' Twoje zapotrzebowanie to ok. ' + fmt(Math.round(n.tdee / 10) * 10) + ' kcal dziennie.' : '';
+  el.innerHTML = r.err ? esc(r.err + hint) : mode === 'g'
     ? '= <b>' + fmt(r.g.kcal) + ' kcal</b> <span class="muted">(4 kcal/g białka i węglowodanów, 9 kcal/g tłuszczu)</span>'
     : '= białko <b>' + fmt(r.g.p) + ' g</b> · tłuszcz <b>' + fmt(r.g.f) + ' g</b> · węglow. <b>' + fmt(r.g.c) + ' g</b>';
 }

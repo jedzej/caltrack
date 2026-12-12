@@ -2,7 +2,7 @@
 const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja'];
 const MEAL_SHORT = { sniadanie: 'Śniad.', drugie: 'II śn.', obiad: 'Obiad', podwieczorek: 'Podw.', kolacja: 'Kolacja' };
 const MEAL_LABELS = { sniadanie: 'Śniadanie', drugie: 'II śniadanie', obiad: 'Obiad', podwieczorek: 'Podwieczorek', kolacja: 'Kolacja' };
-const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };   // suggested in the form when you first set a goal
+const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };   // what older versions used as the goal until one was set (recognised, never suggested)
 const NO_GOALS = { kcal: 0, p: 0, f: 0, c: 0 };   // a new (or wiped) state: no goal, "Tylko zliczanie"
 
 function fold(s) {
@@ -271,7 +271,7 @@ function normalizeState(s) {
   const st = s.settings && typeof s.settings === 'object' ? s.settings : {};
   const g = st.goals || {};
   base.settings = {
-    goals: { kcal: num(g.kcal, DEFAULT_GOALS.kcal), p: num(g.p, DEFAULT_GOALS.p), f: num(g.f, DEFAULT_GOALS.f), c: num(g.c, DEFAULT_GOALS.c) },
+    goals: { kcal: num(g.kcal, 0), p: num(g.p, 0), f: num(g.f, 0), c: num(g.c, 0) },   // none saved: no goal
     blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), bands: normBands(st.bands), aiPrompts: normAiPrompts(st.aiPrompts), ...(num(st.height, 0) >= 100 && num(st.height, 0) <= 250 ? { height: Math.round(num(st.height, 0)) } : {}), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
   };
   base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({

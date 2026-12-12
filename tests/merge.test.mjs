@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planFoods, planDayProfile, demoState, DEMO_VARIANTS };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planFoods, planDayProfile, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -122,7 +122,7 @@ test('normalizeState validates and fills defaults', () => {
   assert.throws(() => normalizeState({ schema: 2, entries: [] }));
   assert.throws(() => normalizeState({ schema: 1 }));
   const n = normalizeState({ schema: 1, entries: [{ id: 'q', date: '2026-01-01', grams: '120', per100: { kcal: 50 } }] });
-  assert.equal(n.entries[0].grams, 120); assert.equal(n.entries[0].meal, 'kolacja'); assert.equal(n.settings.goals.kcal, 2000);
+  assert.equal(n.entries[0].grams, 120); assert.equal(n.entries[0].meal, 'kolacja'); assert.equal(n.settings.goals.kcal, 0);   // no goal saved: none, not a made-up 2000
 });
 test('verdict thresholds', () => {
   assert.equal(verdict(1700, 2000).status, 'below'); assert.equal(verdict(1700, 2000).diff, 300);
@@ -339,6 +339,14 @@ test('goals: each day uses the record in force; no log falls back to settings; "
   const m = mergeStates(s1, s2);
   assert.equal(goalAt(m, '2026-11-21').kcal, 2500);
   assert.equal(normalizeState(st([])).settings.wgoal.on, false);
+  // before the first record there was no goal
+  const s3 = normalizeState({ ...base, goalLog: [{ date: '2026-02-07', kcal: 2280, p: 1, f: 1, c: 1 }] });
+  assert.equal(goalAt(s3, '2026-01-20'), null); assert.equal(goalAt(s3, '2026-02-07').kcal, 2280);
+  // the default goal an older version stored "from the beginning" together with the first goal: never chosen
+  const D = { kcal: 2000, p: 120, f: 65, c: 230 }, rec = (date, g, at) => ({ date, ...g, source: 'manual', createdAt: at, updatedAt: at });
+  assert.ok(lib.unchosenStartGoal(normalizeState({ ...base, goalLog: [rec(GOAL_START, D, 1000), rec('2026-03-01', { kcal: 1800, p: 1, f: 1, c: 1 }, 1500)] })));
+  assert.equal(lib.unchosenStartGoal(normalizeState({ ...base, goalLog: [rec(GOAL_START, D, 1000), rec('2026-03-01', { kcal: 1800, p: 1, f: 1, c: 1 }, 9e9)] })), null);   // saved later: chosen
+  assert.equal(lib.unchosenStartGoal(normalizeState({ ...base, goalLog: [rec(GOAL_START, { ...D, kcal: 2100 }, 1000), rec('2026-03-01', D, 1000)] })), null);   // not the default
 });
 test('weekBalance: per-day goals, days without a goal add nothing', () => {
   const days = ['2026-11-23', '2026-11-24', '2026-11-25'].map((k, i) => ({ k, kcal: 2000, n: 1, g: [1800, 2200, 0][i] }));

@@ -16,13 +16,21 @@ function wgPendingAt(k) {
 }
 const WG_PENDING_TIP = 'Jedz jak zwykle, waż się codziennie rano i zapisuj wszystko, co jesz.';
 const liveGoals = st => (st.goalLog || []).filter(g => !g.deleted).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-// The goal in force on a day: { kcal, p, f, c } or null (no goal). Before the first record: that record; no records: settings.goals.
+// The goal in force on a day: { kcal, p, f, c } or null (no goal). Before the first record: none (the goal used before goals
+// were logged has its own record from GOAL_START); no records: settings.goals.
+// The "from the beginning" record an older version wrote with the default goal when the first goal was saved (same moment as
+// the next record, default values): that default was never chosen, so it is no goal. Returns the record, or null.
+function unchosenStartGoal(st) {
+  const gl = liveGoals(st), s = gl[0], next = gl[1];
+  return s && next && s.date === GOAL_START && !s.none && ['kcal', 'p', 'f', 'c'].every(k => s[k] === DEFAULT_GOALS[k]) &&
+    Math.abs((s.createdAt || 0) - (next.createdAt || 0)) < 5000 ? s : null;
+}
 function goalAt(st, date, list) {
   const gl = list || liveGoals(st);
   if (!gl.length) { const g = st.settings.goals; return g && g.kcal > 0 ? { kcal: g.kcal, p: g.p, f: g.f, c: g.c } : null; }
-  let r = gl[0];
+  let r = null;
   for (const g of gl) { if (g.date <= date) r = g; else break; }
-  return r.none ? null : { kcal: r.kcal, p: r.p, f: r.f, c: r.c, source: r.source, date: r.date };
+  return !r || r.none ? null : { kcal: r.kcal, p: r.p, f: r.f, c: r.c, source: r.source, date: r.date };
 }
 /* Weight goal: keep the weight in [min, max]; above it lose `rate` kg/week, below it gain `gain` kg/week (records from before
    `gain` existed get the 0.2 default; `rate` keeps its meaning, the cut rate). mode 'c' = calories are

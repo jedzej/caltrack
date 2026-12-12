@@ -74,7 +74,9 @@ function runAutoGoal(force, always) {
 function renderWGoal(force) {
   const wg = ui.wgDraft || state.settings.wgoal || normWGoal(null), focus = !force && $('wgoal-set').contains(document.activeElement) && document.activeElement.type !== 'checkbox';
   if (!focus) {
-    const cur = (g => g && g.kcal > 0 ? g : DEFAULT_GOALS)(goalAt(state, todayKey()) || state.settings.goals);
+    // macros to start from: today's goal, else from body weight (protein 1,8 g/kg, fat 0,8 g/kg, carbs 3 g/kg), else empty
+    const kg = (ws => ws.length ? ws[ws.length - 1].kg : 0)(liveWeights());
+    const cur = (g => g && g.kcal > 0 ? g : kg ? { p: Math.round(kg * 1.8), f: Math.round(kg * 0.8), c: Math.round(kg * 3) } : {})(goalAt(state, todayKey()) || state.settings.goals);
     ui.wgMode = wg.mode;
     $('wg-min').value = wg.min != null ? String(wg.min).replace('.', ',') : ''; $('wg-max').value = wg.max != null ? String(wg.max).replace('.', ',') : '';
     $('wg-rate').value = numIn(wg.rate); $('wg-gain').value = numIn(wg.gain);
