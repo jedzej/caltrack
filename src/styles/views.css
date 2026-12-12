@@ -456,9 +456,13 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .demo-chip { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .demo-chip .dot { background: var(--accent); }
 @media (max-width: 480px) { .top .demo-chip { width: auto; padding: 0 10px; gap: 5px; } .top .demo-chip .dot { width: 8px; height: 8px; } #demo-chip-v { display: none; } }
-.demo-ask { margin: 4px 0 12px; padding: 14px; border: 1px solid var(--hair); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--card); display: grid; gap: 10px; }
+.demo-ask { margin: 4px 0 12px; padding: 14px; border: 1px solid color-mix(in srgb, var(--under) 45%, transparent); border-left: 4px solid var(--under); border-radius: 12px; background: color-mix(in srgb, var(--under) 10%, var(--card)); display: grid; gap: 10px; }
+.demo-ask .da-h { color: var(--under); font-size: 16px; }
 .demo-ask p { margin: 0; font-size: 14px; color: var(--muted); }
-.demo-ask > .btn.ghost { justify-self: start; }
+.demo-ask p b { color: var(--ink); }
+.demo-ask .demo-vars .btn { border-color: color-mix(in srgb, var(--under) 40%, var(--hair)); }
+.demo-ask .da-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.demo-ask .da-foot .btn.primary { background: var(--under); border-color: var(--under); color: var(--paper); }
 .demo-vars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .demo-vars .btn { display: grid; gap: 2px; justify-items: center; text-align: center; padding: 8px 6px; min-height: 52px; white-space: normal; }
 .demo-vars .btn small { font-size: 11.5px; font-weight: 400; color: var(--muted); line-height: 1.25; }

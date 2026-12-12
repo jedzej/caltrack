@@ -31,9 +31,12 @@ function demoStop() {
 function demoAskHTML() {
   if (Demo.on || prefGet('demo:ask') === 'no' || ui.date !== todayKey()) return '';
   if (liveEntries(state).length || state.weights.some(w => !w.deleted) || state.workouts.some(w => !w.deleted)) return '';   // deleted records (tombstones) do not count
-  return '<div class="demo-ask"><b>Pierwszy raz w CalTracku?</b><p>Zobacz, jak aplikacja wygląda po 12 tygodniach używania: posiłki, waga, cele kalorii, treningi i analizy, na przykładowych danych. Niczego nie zapisuje, w każdej chwili wrócisz do pustego dziennika.</p>' +
+  const goal = savedGoalKind() === 'none';   // no goal set yet: offer to set one
+  return '<div class="demo-ask"><b class="da-h">Pierwszy raz w CalTracku?</b>' +
+    '<p><b>Zobacz demo.</b> Aplikacja po 12 tygodniach używania: posiłki, waga, cele kalorii, treningi i analizy, na przykładowych danych. Niczego nie zapisuje, w każdej chwili wrócisz do pustego dziennika.</p>' +
     '<div class="demo-vars">' + DEMO_VARIANTS.map(v => '<button type="button" class="btn" data-action="demo-start" data-v="' + v[0] + '"><b>' + v[1] + '</b><small>' + v[2] + '</small></button>').join('') + '</div>' +
-    '<button type="button" class="btn ghost sm" data-action="demo-no">Nie, dziękuję</button></div>';
+    (goal ? '<p><b>Albo zacznij od siebie.</b> Ustal cel: stałe kalorie i makro albo cel wagowy, z którego aplikacja sama wyliczy kalorie. Bez celu CalTrack tylko zlicza.</p>' : '') +
+    '<div class="da-foot">' + (goal ? '<button type="button" class="btn primary" data-action="goto-goals">Ustal swój cel</button>' : '') + '<button type="button" class="btn ghost sm" data-action="demo-no">Nie, dziękuję</button></div></div>';
 }
 function renderDemo() {
   $('demo-chip').hidden = !Demo.on; $('sync-chip').hidden = !!Demo.on;
@@ -49,6 +52,7 @@ function demoAction(a, t) {
     case 'demo-start': demoStart(t.dataset.v); return true;
     case 'demo-stop': demoStop(); return true;
     case 'demo-no': prefSet('demo:ask', 'no'); render(); return true;
+    case 'goto-goals': ui.view = 'settings'; ui.stab = 'cele'; ui.goalKind = null; render(); document.querySelector('main').scrollTop = 0; return true;
     case 'goto-demo': ui.view = 'settings'; ui.stab = 'dane'; render(); $('demo-section').scrollIntoView({ block: 'start' }); return true;
   }
   return false;
