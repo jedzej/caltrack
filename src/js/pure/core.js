@@ -2,7 +2,8 @@
 const MEALS = ['sniadanie', 'drugie', 'obiad', 'podwieczorek', 'kolacja'];
 const MEAL_SHORT = { sniadanie: 'Śniad.', drugie: 'II śn.', obiad: 'Obiad', podwieczorek: 'Podw.', kolacja: 'Kolacja' };
 const MEAL_LABELS = { sniadanie: 'Śniadanie', drugie: 'II śniadanie', obiad: 'Obiad', podwieczorek: 'Podwieczorek', kolacja: 'Kolacja' };
-const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };
+const DEFAULT_GOALS = { kcal: 2000, p: 120, f: 65, c: 230 };   // suggested in the form when you first set a goal
+const NO_GOALS = { kcal: 0, p: 0, f: 0, c: 0 };   // a new (or wiped) state: no goal, "Tylko zliczanie"
 
 function fold(s) {
   return String(s == null ? '' : s).toLowerCase().replace(/ł/g, 'l').normalize('NFD')
@@ -260,7 +261,7 @@ function macroGramsFromPct(kcal, pp, fp, cp) {
   return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
 }
 function defaultState(deviceId) {
-  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...NO_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
 }
 function normalizeState(s) {
   if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');

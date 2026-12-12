@@ -13,6 +13,9 @@ async function boot() {
     if (saved) state = normalizeState(saved);
     else state.settings.driveClientId = DEFAULT_CLIENT_ID;
     if (!state.deviceId) state.deviceId = uuid();
+    // Saved by an older version before anything was logged: the default goal was never chosen, so start with "Tylko zliczanie"
+    const g = state.settings.goals;
+    if (!state.goalLog.length && !state.entries.length && !state.weights.length && !state.workouts.length && ['kcal', 'p', 'f', 'c'].every(k => g[k] === DEFAULT_GOALS[k])) state.settings.goals = { ...NO_GOALS };
     const l = await Store.get('local');
     if (l && typeof l === 'object') local = { fileId: l.fileId || null, connected: !!l.connected, lastSync: num(l.lastSync, 0),
       wHide: Array.isArray(l.wHide) ? l.wHide.filter(s => ['dot', 'roll', 'avg', 'band', 'bmil', 'bmid', 'bmiz'].includes(s)) : [] };   // the weight chart's hidden series

@@ -161,7 +161,7 @@ function renderSettings() {
   $('g-save').textContent = kind === 'none' ? 'Zapisz: tylko zliczanie' : 'Zapisz cele';
   renderStabs(kind);
   $('g-cancel').hidden = !ed; $('g-head').textContent = ed ? 'Edycja celu od ' + (ed.date === GOAL_START ? 'początku' : dmy(ed.date)) : ''; $('g-head').hidden = !ed;   // a heading only while editing an older goal
-  const g = ed && !ed.none ? ed : curGoal || state.settings.goals;
+  const g0 = ed && !ed.none ? ed : curGoal || state.settings.goals, g = g0 && g0.kcal > 0 ? g0 : DEFAULT_GOALS;   // no goal yet: suggest the defaults
   if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
     $('g-from').value = ed ? ed.date : todayKey();
     for (const [id, k] of [['g-kcal', 'kcal'], ['g-p', 'p'], ['g-f', 'f'], ['g-c', 'c']]) $(id).value = numIn(g[k]);

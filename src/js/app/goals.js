@@ -74,7 +74,7 @@ function runAutoGoal(force, always) {
 function renderWGoal(force) {
   const wg = ui.wgDraft || state.settings.wgoal || normWGoal(null), focus = !force && $('wgoal-set').contains(document.activeElement) && document.activeElement.type !== 'checkbox';
   if (!focus) {
-    const cur = goalAt(state, todayKey()) || state.settings.goals;
+    const cur = (g => g && g.kcal > 0 ? g : DEFAULT_GOALS)(goalAt(state, todayKey()) || state.settings.goals);
     ui.wgMode = wg.mode;
     $('wg-min').value = wg.min != null ? String(wg.min).replace('.', ',') : ''; $('wg-max').value = wg.max != null ? String(wg.max).replace('.', ',') : '';
     $('wg-rate').value = numIn(wg.rate); $('wg-gain').value = numIn(wg.gain);
