@@ -164,8 +164,8 @@ function planDaysHTML(status) {
   // macros: share of kcal and grams a day
   const ML = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']];
   h += '<div class="pd-meals">' + head('Makro') +
-    ML.map(([k, l]) => '<div class="pd-row"><span><i class="mk mk-' + k + '"></i>' + l + '</span><span class="num">' + fmt(off.share[k] * 100) + '% <small>' + fmt(off[k]) + ' g</small></span><span class="num">' + fmt(ok.share[k] * 100) + '%' + diff((ok.share[k] - off.share[k]) * 100, 2, ' pp') + ' <small>' + fmt(ok[k]) + ' g</small></span></div>').join('') +
-    '<div class="pd-row pd-split-row"><span></span>' + [off, ok].map(x => '<span><i class="pd-split">' + ML.map(([k]) => '<i class="mk-' + k + '" style="width:' + (x.share[k] * 100).toFixed(1) + '%"></i>').join('') + '</i></span>').join('') + '</div></div>';
+    ML.map(([k, l]) => '<div class="pd-row"><span>' + l + '</span><span class="num">' + fmt(off.share[k] * 100) + '% <small>' + fmt(off[k]) + ' g</small></span><span class="num">' + fmt(ok.share[k] * 100) + '%' + diff((ok.share[k] - off.share[k]) * 100, 2, ' pp') + ' <small>' + fmt(ok[k]) + ' g</small></span></div>').join('') +
+    '</div>';
   h += '<div class="muted small">Posiłki: średnie kcal na dzień danego rodzaju (dzień bez posiłku liczy się jako 0). Makro: udział w kaloriach (białko i węglowodany 4 kcal/g, tłuszcz 9 kcal/g) i średnio gramów na dzień. Liczba obok wartości w „Wspierają plan”: o ile więcej (+) albo mniej (−) niż w dni poza planem.</div></div>';
   return h;
 }

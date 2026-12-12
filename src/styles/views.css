@@ -246,11 +246,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 @media (max-width: 460px) { .pd-hd, .pd-row { gap: 6px; } }
 .pd-row small { font-size: 11px; color: var(--muted); font-weight: 400; }
 .pd-row > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pd-row .mk { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
-.pd-split-row { border-bottom: 0; padding-top: 2px; }
-.pd-split { display: flex; height: 8px; border-radius: 3px; overflow: hidden; background: var(--soft); }
-.pd-split i { display: block; height: 100%; }
-.mk-p { background: var(--m-p); } .mk-f { background: var(--m-f); } .mk-c { background: var(--m-c); }
 .pf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 6px 0; }
 .pf-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding-bottom: 4px; border-bottom: 2px solid currentColor; }
 .pf-h.over { color: var(--over); } .pf-h.ok { color: var(--ok); }
