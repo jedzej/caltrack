@@ -12,7 +12,6 @@ function demoStart(variant) {
   const d = new Date();
   state = demoState(variant, todayKey(), d.getHours() * 60 + d.getMinutes());
   local = { fileId: null, connected: false, lastSync: 0, wHide: (Demo.real.local.wHide || []).slice() };
-  prefSet('demo:ask', 'no');   // tried it: the Diary stops offering it
   ui.date = todayKey(); ui.daySum = false; ui.anCalSel = null;
   render();
   flash('Dane demonstracyjne: ' + demoLabel(variant).toLowerCase() + '. Twoje dane są bezpieczne.');
@@ -28,7 +27,7 @@ function demoStop() {
   if (local.connected) Sync.run('start');
   flash('Wrócono do Twoich danych.');
 }
-// Nothing logged yet (no entries, weigh-ins or workouts, ever): the Diary offers the demo, until it is tried or declined.
+// Nothing logged yet (no entries, weigh-ins or workouts): the Diary offers the demo, until it is declined ("Nie, dziękuję").
 function demoAskHTML() {
   if (Demo.on || prefGet('demo:ask') === 'no' || ui.date !== todayKey()) return '';
   if (liveEntries(state).length || state.weights.some(w => !w.deleted) || state.workouts.some(w => !w.deleted)) return '';   // deleted records (tombstones) do not count

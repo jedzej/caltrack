@@ -43,6 +43,7 @@ document.addEventListener('click', (ev) => {
     }
     case 'goto-day': ui.date = t.dataset.date; ui.view = 'diary'; ui.daySum = false; render(); scrollTop(); break;
     case 'scan-again': { const c = ui.lastScan; hideToast(); openMulti(c ? c.date : ui.date, c ? c.meal : nowMeal(), 'scan', c && c.target); break; }
+    case 'toast-close': hideToast(); break;
     case 'toast-undo': {
       if (ui.undoFn) { const fn = ui.undoFn; ui.undoFn = null; fn(); hideToast(); break; }
       if (ui.undoIds) { const now = Date.now(); for (const e of state.entries) if (ui.undoIds.includes(e.id)) { e.deleted = !!ui.undoAdd; e.updatedAt = now; } ui.undoIds = null; commit(); hideToast(); break; }
