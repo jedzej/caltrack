@@ -502,3 +502,4 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .chart-wrap .wbal-zero { stroke: var(--ink); stroke-width: 1; opacity: .3; }
 .chart-wrap .ax-r { fill: var(--ink); opacity: .75; }
 .chart-legend .lg-wbal::before { width: 14px; height: 2px; background: var(--ink); border-radius: 2px; vertical-align: 3px; }
+.an-dot { fill: none; stroke-width: 3; stroke-dasharray: none; }

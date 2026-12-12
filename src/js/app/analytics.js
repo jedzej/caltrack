@@ -161,8 +161,13 @@ function anLines(series, from, to, W, H, aria, minSpan, zero, tipFmt) {
   svg += '</g>';
   for (const s of series) {
     if (s.pts.length < 1) continue;
-    const pts = s.step ? s.pts.flatMap((p, i) => i ? [{ k: p.k, v: s.pts[i - 1].v, h: true }, p] : [p]) : s.pts;
-    svg += '<polyline class="an-ln ' + s.cls + '" points="' + pts.map(p => x(p.k).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ') + '"/>';
+    // days without a value (no goal, needs unknown) break the line: one piece per run of consecutive days
+    const runs = []; s.pts.forEach((p, i) => { if (!i || daysBetween(s.pts[i - 1].k, p.k) > 1) runs.push([]); runs[runs.length - 1].push(p); });
+    for (const run of runs) {
+      const pts = s.step ? run.flatMap((p, i) => i ? [{ k: p.k, v: run[i - 1].v, h: true }, p] : [p]) : run;
+      svg += pts.length > 1 ? '<polyline class="an-ln ' + s.cls + '" points="' + pts.map(p => x(p.k).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ') + '"/>'
+        : '<circle class="an-dot ' + s.cls + '" cx="' + x(pts[0].k).toFixed(1) + '" cy="' + y(pts[0].v).toFixed(1) + '" r="1.5"/>';   // a lone day: a dot
+    }
   }
   return svg + '</svg>';
 }
