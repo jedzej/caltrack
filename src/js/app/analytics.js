@@ -157,20 +157,20 @@ function planFoodsHTML(days) {
   for (const d of days) { if (!d.counted) continue; const g = goalAt(state, d.k, gl), st = g && !g.none ? goalStatus(d.kcal, g.kcal) : ''; if (st) status.set(d.k, st); }
   const MIN = 3, r = planFoods(state.entries, status, MIN), nOk = r.days.ok, nOff = r.days.over + r.days.under;
   let h = '<div class="macro-chart"><div class="mc-head"><b>Plan a produkty</b><span class="muted small">dni zgodne z celem (' + tolLabel() + ') i pozostałe</span></div>';
-  if (nOk < MIN || nOff < MIN) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej ' + MIN + ' dni na planie i ' + MIN + ' poza nim (teraz ' + nOk + ' i ' + nOff + ').</div></div>';
+  if (nOk < MIN || nOff < MIN) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej ' + MIN + ' dni zgodnych z planem i ' + MIN + ' poza nim (teraz ' + nOk + ' i ' + nOff + ').</div></div>';
   const pc = v => fmt(v * 100) + '%';
-  h += '<div class="row small muted"><span>Na planie: <b class="num">' + nOk + ' ' + plDni(nOk) + '</b></span><span>Poza planem: <b class="num">' + nOff + ' ' + plDni(nOff) + '</b>' +
+  h += '<div class="row small muted"><span>Zgodnie z planem: <b class="num">' + nOk + ' ' + plDni(nOk) + '</b></span><span>Poza planem: <b class="num">' + nOff + ' ' + plDni(nOff) + '</b>' +
     (r.days.over && r.days.under ? ' (' + r.days.over + ' powyżej, ' + r.days.under + ' poniżej)' : r.days.under ? ' (poniżej celu)' : ' (powyżej celu)') + '</span></div>';
   const off = r.foods.map(f => ({ ...f, add: f.kcalOff - f.kcalOk })).filter(f => f.add >= 20 && f.offDays >= 2).sort((a, b) => b.add - a.add).slice(0, 6);
   const on = r.foods.map(f => ({ ...f, lift: f.okShare - f.offShare })).filter(f => f.lift >= 0.05 && f.okDays >= 2).sort((a, b) => b.lift - a.lift).slice(0, 6);
   // compact rows, so both columns fit side by side on a phone: the name, then the value and the share of days off / on the plan
   const row = (f, val, cls) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted">' + esc(f.brand) + '</span>' : '') + '</span>' +
-    '<span class="pf-v"><b class="num">' + val + '</b><small title="w ilu dniach poza planem / na planie">' + pc(f.offShare) + ' / ' + pc(f.okShare) + ' dni</small></span></div>';
-  h += '<div class="pf-cols"><div><div class="pf-h over">Poza planem dokładają</div>' +
+    '<span class="pf-v"><b class="num">' + val + '</b><small title="w ilu dniach poza planem / zgodnie z planem">' + pc(f.offShare) + ' / ' + pc(f.okShare) + ' dni</small></span></div>';
+  h += '<div class="pf-cols"><div><div class="pf-h over">Sabotują plan</div>' +
     (off.length ? off.map(f => row(f, '+' + fmt(f.add) + ' kcal/d', 'over')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div>' +
-    '<div><div class="pf-h ok">Częściej na planie</div>' +
+    '<div><div class="pf-h ok">Wspierają plan</div>' +
     (on.length ? on.map(f => row(f, '+' + fmt(f.lift * 100) + ' pp', 'ok')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div></div>' +
-    '<div class="muted small">„kcal/d”: ile średnio więcej kalorii dziennie produkt dawał w dni poza planem niż w dni na planie. „pp”: o ile punktów procentowych częściej był jedzony w dni na planie. „x / y dni”: w jakiej części dni poza planem / na planie się pojawił. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
+    '<div class="muted small">„kcal/d”: ile średnio więcej kalorii dziennie produkt dawał w dni poza planem niż w dni zgodne z planem. „pp”: o ile punktów procentowych częściej był jedzony w dni zgodne z planem. „x / y dni”: w jakiej części dni poza planem / zgodnych z planem się pojawił. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
   return h;
 }
 // Columns over weeks (or days): one value each, a tooltip each; cls colours them.
