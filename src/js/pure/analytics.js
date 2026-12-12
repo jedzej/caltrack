@@ -64,3 +64,15 @@ function rangeRecords(workouts, typeOf, from, to) {
   return [...best.entries()].filter(([, b]) => b.before > 0 && b.in > b.before)
     .map(([ex, b]) => ({ ex, date: b.date, e1rm: b.in, prev: b.before })).sort((a, b) => (b.e1rm / b.prev) - (a.e1rm / a.prev));
 }
+// Energy balance per day: eaten − needs (bal) and the planned one, goal − needs (plan); cum: the balance summed over the
+// counted days so far, and kg: what it amounts to in body weight (7700 kcal/kg). A day without needs or not counted (no
+// entries, today before its last meal) has bal null and adds nothing.
+// days: [{ k, kcal, counted }], needs[i]: kcal or null, goals[i]: the day's kcal goal or null.
+function balanceSeries(days, needs, goals) {
+  let cum = 0;
+  return days.map((d, i) => {
+    const n = needs[i] > 0 ? needs[i] : null, bal = n != null && d.counted ? d.kcal - n : null;
+    if (bal != null) cum += bal;
+    return { k: d.k, bal, plan: n != null && goals[i] > 0 ? goals[i] - n : null, cum, kg: cum / 7700 };
+  });
+}

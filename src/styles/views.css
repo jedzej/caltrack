@@ -236,6 +236,14 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 /* Settings sections: a tab bar (icon + label, underline on the active tab), unlike the boxed option buttons below it */
 .stabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
 .an-col { fill: var(--accent); opacity: .85; }
+.chart-wrap .grid line.zero { stroke: var(--muted); opacity: .6; }
+.an-ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ln-pred { stroke: var(--accent); stroke-dasharray: 5 4; } .ln-real { stroke: var(--warn); }
+.ln-needs { stroke: var(--needs); } .ln-goal { stroke: var(--ink); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.chart-legend .lg-pred::before { width: 14px; height: 0; border-top: 2px dashed var(--accent); vertical-align: 3px; }
+.chart-legend .lg-real::before { width: 14px; height: 3px; background: var(--warn); border-radius: 2px; vertical-align: 2px; }
+.goal-ch { margin-top: 8px; display: grid; gap: 2px; }
+.goal-ch-r { display: grid; grid-template-columns: 3.2rem 5.6rem minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--hair); }
 .tcal-nav { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 6px; }
 .tcal-nav b { text-transform: capitalize; }
 .tcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }

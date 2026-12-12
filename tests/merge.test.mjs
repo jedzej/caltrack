@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, muscleSets, trainingWeeks, rangeRecords };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, muscleSets, trainingWeeks, rangeRecords, balanceSeries };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
@@ -435,6 +435,12 @@ test('Analizy: sets per muscle group count assists and skip warm-ups; weeks; rec
   const rec = rangeRecords(ws, ex => type[ex], '2026-11-30', '2026-12-13');
   assert.deepEqual(rec.map(r => [r.ex, r.date]), [['sq', '2026-11-30']]);   // the bench press has nothing before the range to beat
   assert.ok(rec[0].e1rm > rec[0].prev);
+});
+test('Analizy: energy balance per day, planned, summed and in kg', () => {
+  const b = lib.balanceSeries([{ k: 'a', kcal: 2000, counted: true }, { k: 'b', kcal: 2600, counted: true }, { k: 'c', kcal: 0, counted: false }, { k: 'd', kcal: 1800, counted: true }],
+    [2500, 2500, 2500, null], [2000, 2000, 2000, 2000]);
+  assert.deepEqual(b.map(x => x.bal), [-500, 100, null, null]); assert.deepEqual(b.map(x => x.plan), [-500, -500, -500, null]);
+  assert.deepEqual(b.map(x => x.cum), [-500, -400, -400, -400]); assert.equal(b[1].kg, -400 / 7700);
 });
 test('cardio: durations, distances and pace in each activity\'s units', () => {
   assert.equal(parseDuration('30'), 1800); assert.equal(parseDuration('30:15'), 1815); assert.equal(parseDuration('1:05:00'), 3900);
