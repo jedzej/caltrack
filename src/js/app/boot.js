@@ -2,7 +2,7 @@
 async function boot() {
   applyTheme();
   setBandOrder(fitPref('bands'));
-  if (prefGet('mode') === 'fit') { ui.mode = 'fit'; const v = prefGet('view:fit'); ui.view = FIT_VIEWS.includes(v) ? v : 'workout'; }
+  if (prefGet('mode') === 'fit') { ui.mode = 'fit'; const v = prefGet('view:fit'); ui.view = FIT_VIEWS.includes(v) ? v : v === 'analytics' || v === 'wlog' ? 'analytics' : 'workout'; }   // wlog: the old workout history, now in Analizy
   render();
   const storeP = Store.open();   // start IndexedDB before the CPU-heavy DB decode so its callbacks are not starved
   const dbP = loadDB();

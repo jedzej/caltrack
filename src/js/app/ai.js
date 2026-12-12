@@ -38,7 +38,7 @@ function aiNeedsHTML(d, sc) {
 }
 let aiHtml = { scopes: '', dirs: '' };   // re-render only on change: keeps an armed "Usuń"
 function renderAi() {
-  if (ui.stab !== 'ai') return;
+  if (ui.view !== 'analytics' || ui.anTab !== 'ai') return;
   const sc = aiScopes(), c = aiChoice();
   const sh = AI_SCOPES.map(([k, l, d]) => '<label class="ai-scope"><input type="checkbox" data-ai-scope="' + k + '"' + (sc[k] ? ' checked' : '') + '><span><b>' + l + '</b><small>' + d + '</small></span></label>').join('');
   if (sh !== aiHtml.scopes) { $('ai-scopes').innerHTML = sh; aiHtml.scopes = sh; }

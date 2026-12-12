@@ -1,6 +1,6 @@
 /* ---------- ĆWICZ: training log, plans, rest timer, exercise analysis ---------- */
-const FIT_VIEWS = ['workout', 'plans', 'exercises', 'wlog'];
-const EAT_VIEWS = ['diary', 'recipes', 'history', 'measure'];
+const FIT_VIEWS = ['workout', 'plans', 'exercises'];
+const EAT_VIEWS = ['diary', 'recipes', 'measure'];   // Analizy (analytics) belongs to both modes
 const REST_OPTS = [0, 5, 10, 15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
 const GROUP_L = Object.fromEntries(EX_GROUPS), EQUIP_L = Object.fromEntries(EX_EQUIP);
 const EQUIP_ICON = {

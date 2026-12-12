@@ -104,6 +104,7 @@ function savedGoalKind() { return state.settings.wgoal && state.settings.wgoal.o
 function renderStabs(kind) {
   let tab = ui.stab || prefGet('stab') || 'cele';
   if (tab === 'sync') tab = 'dane';   // the old Synchronizacja tab is now part of Dane
+  if (tab === 'ai') tab = 'cele';     // Analiza AI moved to Analizy
   ui.stab = tab;
   for (const b of $('set-tabs').querySelectorAll('button')) { const on = b.dataset.tab === tab; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-selected', String(on)); }
   for (const el of document.querySelectorAll('#view-settings [data-stab]'))

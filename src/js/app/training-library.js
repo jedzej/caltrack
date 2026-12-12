@@ -289,8 +289,8 @@ function fitAction(a, t) {
       return true;
     }
     case 'wk-discard': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } Rest.stop(); ui.wkId = null; commit(); flash('Trening usunięty.'); } return true;
-    case 'wk-delete': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } ui.wkId = null; ui.view = 'wlog'; commit(); flash('Trening usunięty.'); } return true;
-    case 'wk-back': ui.wkId = null; ui.wkSummary = null; ui.view = activeWorkout() ? 'workout' : 'wlog'; render(); scrollTop(); return true;
+    case 'wk-delete': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } ui.wkId = null; ui.view = 'analytics'; ui.anTab = 'treningi'; commit(); flash('Trening usunięty.'); } return true;
+    case 'wk-back': ui.wkId = null; ui.wkSummary = null; if (activeWorkout()) ui.view = 'workout'; else { ui.view = 'analytics'; ui.anTab = 'treningi'; } render(); scrollTop(); return true;
     case 'wk-repeat': { const src = liveWorkouts(state).find(w => w.id === t.dataset.id); if (src) startWorkout({ name: src.name, planId: src.planId, dayId: src.dayId, items: src.items.map(it => newItem(it.ex, it.target ? { ...it.target, optional: it.optional } : null, it.rest)) }); return true; }
     case 'wk-to-plan': { const w = liveWorkouts(state).find(x => x.id === t.dataset.id); if (w) workoutToPlan(w); return true; }
     case 'wl-open': ui.wkId = t.dataset.id; ui.wkSummary = null; ui.view = 'workout'; render(); scrollTop(); return true;

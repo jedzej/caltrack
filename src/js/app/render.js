@@ -21,18 +21,17 @@ function render() {
   const fit = ui.mode === 'fit';
   document.documentElement.dataset.mode = ui.mode;
   $('mode-eat').setAttribute('aria-pressed', String(!fit)); $('mode-fit').setAttribute('aria-pressed', String(fit));
-  for (const v of ['diary', 'recipes', 'history', 'measure', 'settings', ...FIT_VIEWS]) {
+  for (const v of ['diary', 'recipes', 'analytics', 'measure', 'settings', ...FIT_VIEWS]) {
     $('view-' + v).hidden = ui.view !== v;
     const nb = $('nav-' + v); if (ui.view === v) nb.setAttribute('aria-current', 'page'); else nb.removeAttribute('aria-current');
-    if (v !== 'settings') nb.hidden = fit !== FIT_VIEWS.includes(v);
+    if (v !== 'settings' && v !== 'analytics') nb.hidden = fit !== FIT_VIEWS.includes(v);
   }
   if (ui.view === 'workout') renderWorkout();
   if (ui.view === 'plans') renderPlans();
   if (ui.view === 'exercises') renderExLib();
-  if (ui.view === 'wlog') renderWlog();
   if (ui.view === 'diary') renderDiary();
   if (ui.view === 'recipes') renderRecipes();
-  if (ui.view === 'history') renderHistory();
+  if (ui.view === 'analytics') renderAnalytics();
   if (ui.view === 'measure') renderMeasure();
   if (ui.view === 'settings') renderSettings();
   renderSyncStatus();

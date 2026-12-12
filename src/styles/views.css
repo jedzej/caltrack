@@ -228,7 +228,10 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .set-group:not([hidden]) ~ .set-group:not([hidden]) { border-top: 2px solid var(--ink); padding-top: 18px; }
 #goals-form, #wgoal-set { border-top: 0; padding-top: 0; }   /* the goal's form goes right under the mode switch */
 /* Settings sections: a tab bar (icon + label, underline on the active tab), unlike the boxed option buttons below it */
-.stabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
+.stabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
+.stabs.an-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.an-ai .set-group { margin-top: 10px; }
+html[data-mode="fit"] #nav-analytics { order: 1; }   /* last in Ćwicz, third in Jedz */
 .stabs button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 6px 0 7px; margin-bottom: -1.5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .stabs button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .stabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: center; line-height: 1.15; }   /* "Analiza AI" may take two lines on a phone */

@@ -9,10 +9,10 @@ document.addEventListener('click', (ev) => {
     case 'wseries': {   // the weight chart's legend: hide / show a series
       const s = t.dataset.s, hs = new Set(local.wHide || []);
       if (hs.has(s)) hs.delete(s); else hs.add(s);
-      local.wHide = [...hs]; saveLocal(); if (ui.view === 'history') renderHistory(); else renderMeasure(); break;
+      local.wHide = [...hs]; saveLocal(); if (ui.view === 'analytics') renderAnalytics(); else renderMeasure(); break;
     }
     case 'nav': {
-      ui.view = t.dataset.view; ui.daySum = false; if (ui.view !== 'history') ui.historyReveal = false;
+      ui.view = t.dataset.view; ui.daySum = false; if (ui.view !== 'analytics') ui.historyReveal = false;
       if (FIT_VIEWS.includes(ui.view)) ui.mode = 'fit'; else if (EAT_VIEWS.includes(ui.view)) ui.mode = 'eat';
       if (ui.view !== 'settings') prefSet('view:' + ui.mode, ui.view);
       if (ui.view === 'workout') { ui.wkId = null; ui.wkSummary = null; }
@@ -118,13 +118,13 @@ document.addEventListener('click', (ev) => {
     case 'copy-from': openMulti(ui.date, t.dataset.meal, 'copy'); break;
     case 'copy-to': { const today = todayKey(); openMulti(ui.date === today ? addDays(today, 1) : today, t.dataset.meal, 'copy', null, { date: ui.date, meal: t.dataset.meal }); break; }
     case 'share-meal': shareMeal(t.dataset.meal); break;
-    case 'hist-heat-key': prefSet('histHeatKey', t.dataset.k); renderHistory(); break;
+    case 'hist-heat-key': prefSet('histHeatKey', t.dataset.k); renderAnalytics(); break;
     case 'day-info': if (!t.closest('.blind-bar')) openDayInfo(); break;
     case 'day-sum-close': ui.daySum = false; render(); scrollTop(); break;
-    case 'heat-page': ui.heatPage = Math.max(0, +t.dataset.p || 0); ui.heatSel = null; renderHistory(); break;
-    case 'heat-day': ui.heatSel = ui.heatSel === t.dataset.date ? null : t.dataset.date; renderHistory(); break;
-    case 'hist-meal-key': prefSet('histMealKey', t.dataset.k); renderHistory(); break;
-    case 'hist-meal-pct': prefSet('histMealPct', t.dataset.v); renderHistory(); break;
+    case 'heat-page': ui.heatPage = Math.max(0, +t.dataset.p || 0); ui.heatSel = null; renderAnalytics(); break;
+    case 'heat-day': ui.heatSel = ui.heatSel === t.dataset.date ? null : t.dataset.date; renderAnalytics(); break;
+    case 'hist-meal-key': prefSet('histMealKey', t.dataset.k); renderAnalytics(); break;
+    case 'hist-meal-pct': prefSet('histMealPct', t.dataset.v); renderAnalytics(); break;
     case 'qr-share-file': shareFile(); break;
     case 'recipe-save': openRecipeDialog(null, t.dataset.meal); break;
     case 'recipe-edit': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) openRecipeEditor(r); break; }
@@ -179,7 +179,8 @@ document.addEventListener('click', (ev) => {
     case 'wg-bf': renderWgBf(); openDialog($('dlg-wgbf')); break;
     case 'check-open': openCheck(); break;
     case 'check-details': $('dc-details').hidden = false; t.hidden = true; break;
-    case 'history-reveal': ui.historyReveal = true; renderHistory(); break;
+    case 'history-reveal': ui.historyReveal = true; renderAnalytics(); break;
+    case 'an-tab': ui.anTab = t.dataset.tab; prefSet('an:' + ui.mode, ui.anTab); renderAnalytics(); break;
     case 'custom-new': openCustomForm(null, ''); break;
     case 'custom-new-from-search': { const q = $('dm-search').value.trim(); closeDialog($('dlg-multi')); ui.multi = null; ui.recipeDraft = null; ui.view = 'recipes'; render(); openCustomForm(null, q); break; }
     case 'custom-edit': openCustomForm(state.customProducts.find(p => p.id === t.dataset.id)); break;
@@ -203,8 +204,8 @@ document.addEventListener('click', (ev) => {
       state.settings.wgoal = normWGoal(null); ui.goalEdit = null; ui.autoErr = null;
       Rest.stop(); ui.wkId = null; ui.planDraft = null;
       state.settings.goals = { ...DEFAULT_GOALS }; state.settings.blindMode = false; touchSettings();
-      for (const k of ['tol', 'theme', 'dlayout', 'range:histRange', 'range:measRange', 'range:aiRange', 'ai:scopes', 'ai:dir', 'ai:own']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
-      delete ui.histRange; delete ui.measRange; applyTheme();
+      for (const k of ['tol', 'theme', 'dlayout', 'range:histRange', 'range:anRange', 'an:eat', 'an:fit', 'range:measRange', 'range:aiRange', 'ai:scopes', 'ai:dir', 'ai:own']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
+      delete ui.anRange; delete ui.anTab; delete ui.measRange; applyTheme();
       ui.date = todayKey();
       $('wipe-confirm').hidden = true; $('wipe-open').hidden = false;
       commit();
@@ -538,7 +539,7 @@ $('imp-file').addEventListener('change', (ev) => {
 let lastFocusSync = 0;
 function onFocusSync() { if (!local.connected || document.visibilityState === 'hidden') return; if (Date.now() - lastFocusSync < 20000) return; lastFocusSync = Date.now(); Sync.run('focus'); }
 window.addEventListener('focus', onFocusSync);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ui._hiddenAt = Date.now(); if (document.visibilityState === 'visible') { if (ui.view === 'diary' || ui.view === 'history' || ui.view === 'workout') render(); Rest.tick(); onFocusSync(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ui._hiddenAt = Date.now(); if (document.visibilityState === 'visible') { if (ui.view === 'diary' || ui.view === 'analytics' || ui.view === 'workout') render(); Rest.tick(); onFocusSync(); } });
 window.addEventListener('online', () => { if (local.connected) Sync.run('online'); });
 window.addEventListener('offline', () => { if (local.connected) Sync.set('offline'); });
 

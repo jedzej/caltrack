@@ -93,9 +93,9 @@ function needsCaption(days, res) {
   return '<div class="trend" title="Średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg). Po zmianie diety i na początku śledzenia pomijany jest pierwszy spadek wagi (woda, glikogen).">Zapotrzebowanie ≈ <b>' + fmt(last.v) + ' kcal/dzień</b>' +
     ' <span class="muted">' + [r.held ? '' : 'jesz ' + fmt(r.intake) + ' kcal, waga ' + fmtDiff(r.dKg) + ' kg/tydz.', note].filter(Boolean).map(x => '· ' + x).join(' ') + '</span></div>';
 }
-function renderHistory() {
+// Analizy → Żywienie (rg: the range chosen above the tabs)
+function renderHistory(rg) {
   const gl = liveGoals(state);
-  const rg = renderRange($('hist-range'), 'histRange', 56);
   const days = [];
   for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) {
     const list = eatenEntries(state, k), m = {}, mm = {};
@@ -144,12 +144,12 @@ function renderHistory() {
   const heatCard = '<div class="macro-chart"><div class="mc-head"><b>Kalendarz</b><span class="muted small">' + MK[hk][0].toLowerCase() + ' na tle celu dnia</span></div>' +
     '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Składnik kalendarza">' + Object.entries(MK).map(([k, l]) => '<button type="button" data-action="hist-heat-key" data-k="' + k + '" aria-pressed="' + (k === hk) + '"><span class="lf">' + l[0] + '</span><span class="ls">' + l[1] + '</span></button>').join('') + '</div></div>' +
     heatmapHTML(hk, W, ui.heatSel, ui.heatPage) + '</div>';
-  const hidden = blind() && !ui.historyReveal, wChart = hidden ? '' : weightChartHTML(liveWeights(), rg.from, rg.to, W);
+  const hidden = blind() && !ui.historyReveal;
   $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
     '<div class="mc-head"><b>Spożycie kalorii</b><span class="muted small">kcal dziennie</span></div>' +
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span><span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
-    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + (wChart ? '<div class="macro-chart"><div class="mc-head"><b>Waga ciała</b><span class="muted small">pomiary i średnie</span></div>' + wChart + '</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
+    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
 }
@@ -166,7 +166,6 @@ function renderSettings() {
   $('goal-fields').hidden = kind !== 'kcal';
   $('g-save').textContent = kind === 'none' ? 'Zapisz: tylko zliczanie' : 'Zapisz cele';
   renderStabs(kind);
-  renderAi();
   $('g-cancel').hidden = !ed; $('g-head').textContent = ed ? 'Edycja celu od ' + (ed.date === GOAL_START ? 'początku' : dmy(ed.date)) : ''; $('g-head').hidden = !ed;   // a heading only while editing an older goal
   const g = ed && !ed.none ? ed : curGoal || state.settings.goals;
   if (!$('goals-form').contains(document.activeElement)) {   // don't clobber what the user is typing
