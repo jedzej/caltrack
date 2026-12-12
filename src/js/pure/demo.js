@@ -75,7 +75,7 @@ function demoState(variant, today, nowMin) {
     if (!r.err && (!goal || Math.abs(r.kcal - goal.kcal) >= 50)) {
       goal = { kcal: r.kcal, p: r.p, f: r.f, c: r.c };
       goalLog.push({ id: 'g:' + k, date: k, none: false, ...goal, source: 'auto', meta: r.meta, createdAt: at(k, 7.5), updatedAt: at(k, 7.5), deleted: false });
-    } else if (r.err && !goalLog.length) goalLog.push({ id: 'g:' + k, date: k, none: true, kcal: 0, p: 0, f: 0, c: 0, source: 'auto', meta: { pending: true }, createdAt: at(k, 7.5), updatedAt: at(k, 7.5), deleted: false });
+    } else if (r.err && !goalLog.length) goalLog.push({ id: 'g:' + k, date: k, none: true, kcal: 0, p: 0, f: 0, c: 0, source: 'auto', meta: { pending: true, min: wg.min, max: wg.max }, createdAt: at(k, 7.5), updatedAt: at(k, 7.5), deleted: false });
     const need = burn(tissue);
     if (k === today) {   // today: the meals so far
       const t = goal ? goal.kcal : need;

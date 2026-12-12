@@ -61,7 +61,7 @@ function runAutoGoal(force, always) {
     // Nothing calculated yet: don't fall back to the old manual (or default) goal. From today the goal is "pending" (no kcal
     // goal, totals only) until the energy needs are known. A goal calculated earlier stays in force.
     const cur = liveGoals(state).filter(g => g.date <= today).pop();
-    if (!cur || cur.source !== 'auto') { saveGoalRec(today, { none: true }, 'auto', null, { pending: true }); r.pendingSaved = true; }
+    if (!cur || cur.source !== 'auto') { saveGoalRec(today, { none: true }, 'auto', null, { pending: true, min: wg.min, max: wg.max }); r.pendingSaved = true; }
     return r;
   }
   const prev = goalAt(state, today), prevRec = liveGoals(state).filter(g => g.date <= today).pop();

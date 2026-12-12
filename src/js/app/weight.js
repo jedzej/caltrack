@@ -120,8 +120,31 @@ function saveHeight() {
 }
 // The weight chart (measurements, rolling 7-day and weekly averages, the weight-goal band) and the trend line under it, for
 // the weeks of [from, to]; '' without weigh-ins there. Shown in Pomiar and in Historia.
+// The weight goal's range day by day in [from, toEx): it holds while the goal in force comes from the weight goal (its record
+// keeps the range it was calculated with; older "pending" records without one take it from the next weight-goal record, or
+// from the weight goal now). Manual goals and "Tylko zliczanie" have none. Runs of days with the same range: [{ a, b, min, max }]
+// (b exclusive).
+function wgoalRuns(from, toEx) {
+  const gl = liveGoals(state), wg = state.settings.wgoal, now = wg && wg.on && wg.min > 0 && wg.max >= wg.min ? wg : null;
+  const rangeOf = (g, i) => {
+    if (!g || g.source !== 'auto' || !g.meta) return null;
+    if (g.meta.min > 0 && g.meta.max >= g.meta.min) return { min: g.meta.min, max: g.meta.max };
+    const nx = gl.slice(i + 1).find(x => x.source === 'auto' && x.meta && x.meta.min > 0);
+    return nx && !gl.slice(i + 1, gl.indexOf(nx)).some(x => x.source !== 'auto') ? { min: nx.meta.min, max: nx.meta.max } : i === gl.length - 1 ? now : null;
+  };
+  const runs = []; let gi = -1;
+  for (let k = from; k < toEx; k = addDays(k, 1)) {
+    while (gi + 1 < gl.length && gl[gi + 1].date <= k) gi++;
+    let r = gi >= 0 ? rangeOf(gl[gi], gi) : null;
+    if (r && gi === gl.length - 1 && now && k >= todayKey()) r = now;   // from today on: the weight goal as it is set now
+    const last = runs[runs.length - 1];
+    if (r && last && last.b === k && last.min === r.min && last.max === r.max) last.b = addDays(k, 1);
+    else if (r) runs.push({ a: k, b: addDays(k, 1), min: r.min, max: r.max });
+  }
+  return runs;
+}
 function weightChartHTML(list, from, to, width) {
-  const wg = state.settings.wgoal, mr = { from, to };
+  const mr = { from, to };
   // chart: measurements + weekly (Mon–Sun) averages, up to the last 12 weeks
   const monday = k => addDays(k, -((parseKey(k).getDay() + 6) % 7));
   const thisMon = monday(todayKey());
@@ -139,8 +162,8 @@ function weightChartHTML(list, from, to, width) {
     const DAY = 864e5, t0 = parseKey(start).getTime(), span = (parseKey(end).getTime() - t0) / DAY;
     const xd = k => padL + (W - padL - padR) * ((parseKey(k).getTime() - t0) / DAY) / span;   // left edge of a day
     const xc = k => xd(k) + (W - padL - padR) / span / 2;                                       // centre of a day
-    const band = wg && wg.on && wg.min > 0 && wg.max >= wg.min ? wg : null;   // the weight-goal range stays in view
-    let lo = Math.min(...pts.map(w => w.kg), ...(band ? [band.min] : [])), hi = Math.max(...pts.map(w => w.kg), ...(band ? [band.max] : []));
+    const bands = wgoalRuns(start, end);   // the weight-goal ranges, each over the days it was in force, stay in view
+    let lo = Math.min(...pts.map(w => w.kg), ...bands.map(b => b.min)), hi = Math.max(...pts.map(w => w.kg), ...bands.map(b => b.max));
     const step = niceStep(Math.max(2, hi - lo) * 1.2); lo = Math.floor((lo - step * 0.3) / step) * step; hi = Math.ceil((hi + step * 0.3) / step) * step;
     const y = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
     const ww = (W - padL - padR) / weeks.length;
@@ -157,12 +180,12 @@ function weightChartHTML(list, from, to, width) {
     const every = ww >= 38 ? 1 : ww >= 19 ? 2 : 4;
     weeks.forEach((wk, i) => { if ((weeks.length - 1 - i) % every || xd(wk.m) + 2 > W - padR - 30) return; const d = parseKey(wk.m); svg += '<text x="' + (xd(wk.m) + 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="start">' + d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '</text>'; });
     svg += '</g>';
-    if (band) {
-      const y1 = y(band.max), y2 = y(band.min);
-      svg += '<rect class="wband" x="' + padL + '" y="' + y1.toFixed(1) + '" width="' + (W - padL - padR) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '"><title>Cel wagowy ' + fmtKg(band.min) + '–' + fmtKg(band.max) + ' kg</title></rect>' +
-        [y1, y2].map(v => '<line class="wband-l" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + v.toFixed(1) + '" y2="' + v.toFixed(1) + '"/>').join('') +
-        '<text class="wband-t" x="' + (W - padR - 4) + '" y="' + (y2 - 4).toFixed(1) + '" text-anchor="end">cel</text>';
-    }
+    bands.forEach((b, i) => {
+      const y1 = y(b.max), y2 = y(b.min), x1 = xd(b.a), x2 = xd(b.b);
+      svg += '<rect class="wband" x="' + x1.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + Math.max(1, x2 - x1).toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '"><title>Cel wagowy ' + fmtKg(b.min) + '–' + fmtKg(b.max) + ' kg</title></rect>' +
+        [y1, y2].map(v => '<line class="wband-l" x1="' + x1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + v.toFixed(1) + '" y2="' + v.toFixed(1) + '"/>').join('') +
+        (i === bands.length - 1 && x2 - x1 > 24 ? '<text class="wband-t" x="' + (x2 - 4).toFixed(1) + '" y="' + (y2 - 4).toFixed(1) + '" text-anchor="end">cel</text>' : '');
+    });
     if (pts.length > 1) svg += '<polyline class="wline" points="' + pts.map(w => xc(w.date).toFixed(1) + ',' + y(w.kg).toFixed(1)).join(' ') + '"/>';
     if (pts.length > 1) svg += '<polyline class="wroll" points="' + pts.map(w => xc(w.date).toFixed(1) + ',' + y(roll.get(w.date)).toFixed(1)).join(' ') + '"><title>Średnia z 7 dni (krocząca)</title></polyline>';
     svg += pts.map(w => '<circle class="wdot" r="2.8" cx="' + xc(w.date).toFixed(1) + '" cy="' + y(w.kg).toFixed(1) + '"><title>' + w.date + ': ' + fmtKg(w.kg) + ' kg</title></circle>').join('');
@@ -175,7 +198,7 @@ function weightChartHTML(list, from, to, width) {
     const fitW = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg })));
     // the legend shows / hides each series (remembered on this device)
     const hide = local.wHide || [], lg = (s, label) => '<button type="button" class="lg-' + s + '" data-action="wseries" data-s="' + s + '" aria-pressed="' + !hide.includes(s) + '" title="Pokaż / ukryj">' + label + '</button>';
-    h += '<div class="chart-wrap wchart' + hide.filter(s => !s.startsWith('bmi')).map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + lg('avg', 'śr. (pn–nd)') + (band ? lg('band', 'cel') : '') + '</div></div>' +
+    h += '<div class="chart-wrap wchart' + hide.filter(s => !s.startsWith('bmi')).map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + lg('avg', 'śr. (pn–nd)') + (bands.length ? lg('band', 'cel') : '') + '</div></div>' +
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + trendCls(fitW.slope * 7) + '">' + fmtDiff(Math.round(fitW.slope * 70) / 10) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
