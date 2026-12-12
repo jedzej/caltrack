@@ -72,9 +72,11 @@ function renderMeasure() {
 // BMI: the height field (synced setting), today's BMI from the 7-day average (as the weight goal) with its category and the
 // weight range of a normal BMI for that height, and a chart of BMI (7-day average at each weigh-in) over the range with the
 // WHO bands (under 18.5, 18.5–25, 25–30, 30 and over).
-function bmiHTML(list, from, to, width, wCur) {
+// an: drawn in Analizy → Bilans i waga (no height field there: it is in Pomiar, and its id must stay unique)
+function bmiHTML(list, from, to, width, wCur, an) {
   const cm = state.settings.height || null;
-  let h = '<div class="bmi"><h3 class="eyebrow meas-h">BMI</h3><div class="bmi-h"><label class="f">Wzrost (cm)<input type="text" id="bmi-h" inputmode="decimal" autocomplete="off" placeholder="np. 180" value="' + (cm ? cm : '') + '"></label><div id="bmi-msg" class="msg err" aria-live="polite"></div></div>';
+  if (an && !cm) return '<div class="muted small" style="padding:6px 0">Wpisz wzrost w zakładce Pomiar, żeby zobaczyć BMI i jego wykres.</div>';
+  let h = an ? '<div class="bmi">' : '<div class="bmi"><h3 class="eyebrow meas-h">BMI</h3><div class="bmi-h"><label class="f">Wzrost (cm)<input type="text" id="bmi-h" inputmode="decimal" autocomplete="off" placeholder="np. 180" value="' + (cm ? cm : '') + '"></label><div id="bmi-msg" class="msg err" aria-live="polite"></div></div>';
   if (!cm) return h + '<div class="muted small" style="padding:6px 0">Wpisz wzrost, żeby zobaczyć BMI i jego wykres.</div></div>';
   const kg = wCur ? wCur.v : list[list.length - 1].kg, b = bmiOf(kg, cm), cat = bmiCat(b), m2 = (cm / 100) ** 2;
   h += '<div class="bmi-now"><b class="' + cat[2] + '">' + fmt(b, 1) + '</b><span><b class="' + cat[2] + '">' + cat[1] + '</b><span class="muted small">' + (wCur ? 'ze śr. wagi z 7 dni' : 'z ostatniego ważenia') + ' (' + fmtKg(kg) + ' kg) · norma dla ' + cm + ' cm: ' + fmtKg(18.5 * m2) + '–' + fmtKg(25 * m2) + ' kg</span></span></div>';

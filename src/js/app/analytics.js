@@ -55,6 +55,11 @@ function renderBalanceTab(rg) {
   }
   const wChart = weightChartHTML(ws, rg.from, rg.to, W);
   h += wChart ? '<div class="macro-chart"><div class="mc-head"><b>Waga ciała</b><span class="muted small">pomiary i średnie</span></div>' + wChart + '</div>' : '<div class="empty">Brak pomiarów wagi w wybranym okresie.</div>';
+  // BMI, as in Pomiar: now from the 7-day average weight, and over the range
+  if (ws.length) {
+    const c7 = ws.filter(w => w.date >= addDays(todayKey(), -6) && w.date <= todayKey()), wCur = c7.length ? { v: c7.reduce((t, w) => t + w.kg, 0) / c7.length } : null;
+    h += '<div class="macro-chart"><div class="mc-head"><b>BMI</b><span class="muted small">' + (state.settings.height ? 'wzrost ' + state.settings.height + ' cm' : '') + '</span></div>' + bmiHTML(ws, rg.from, rg.to, W, wCur, true) + '</div>';
+  }
   // needs and the kcal goal over time, and the automatic goal's changes
   if (!(blind() && !ui.historyReveal) && needs.some(Boolean)) {
     h += '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie i cel kalorii</b><span class="muted small">kcal dziennie</span></div>' +
