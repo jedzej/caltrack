@@ -447,7 +447,7 @@ test('Analizy: top foods with shares, weekday averages, regularity and streaks',
   assert.ok(Math.abs(t.reduce((s, x) => s + x.kcalShare, 0) - 1) < 1e-9); assert.equal(topFoods(es, '2026-12-01', '2026-12-31', 'p')[0].name, 'Kurczak');
   const w = weekdayAvg([{ k: '2026-12-07', kcal: 2000, counted: true }, { k: '2026-12-14', kcal: 2200, counted: true }, { k: '2026-12-12', kcal: 3000, counted: true }, { k: '2026-12-13', kcal: 9999, counted: false }]);
   assert.equal(w.days[0].avg, 2100); assert.equal(w.days[0].n, 2); assert.equal(w.days[5].avg, 3000); assert.equal(w.days[6].avg, null);
-  assert.equal(w.weekend, 3000); assert.equal(w.work, 2100);
+  assert.equal(w.weekend, 3000); assert.equal(w.work, 2100); assert.equal(w.all, 7200 / 3);
   const s = streaks(new Set(['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06']), new Set(['2026-12-01']), '2026-12-01', '2026-12-07', '2026-12-07');
   assert.equal(s.best, 3); assert.equal(s.cur, 3); assert.equal(s.total, 7); assert.equal(s.logged, 5 / 6); assert.equal(s.weighed, 1 / 6);   // today has nothing yet: not counted, the run up to yesterday
   assert.equal(streaks(new Set(), new Set(['2026-12-07']), '2026-12-07', '2026-12-07', '2026-12-07').weighed, 1);   // weighed today: today counts for weigh-ins

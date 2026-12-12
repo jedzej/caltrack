@@ -229,7 +229,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 #goals-form, #wgoal-set { border-top: 0; padding-top: 0; }   /* the goal's form goes right under the mode switch */
 /* Settings sections: a tab bar (icon + label, underline on the active tab), unlike the boxed option buttons below it */
 .stabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
-.an-col { fill: var(--accent); opacity: .85; }
+.wd-bar.up { fill: var(--over); opacity: .85; } .wd-bar.down { fill: var(--under); opacity: .85; }
+.wd-val { font-size: 10.5px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
 .hab-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 460px) { .hab-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hab-stats div:nth-child(2) { border-right: 0; } }
 .food-list { display: grid; margin: 4px 0; }

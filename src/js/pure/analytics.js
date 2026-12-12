@@ -87,13 +87,13 @@ function topFoods(entries, from, to, by) {
   return [...m.values()].map(x => ({ ...x, days: x.days.size, kcalShare: kcal ? x.kcal / kcal : 0, pShare: p ? x.p / p : 0 }))
     .sort((a, b) => b[key] - a[key] || b.kcal - a.kcal);
 }
-// Average kcal per weekday (Monday first) over the counted days: [{ dow, avg, n }], and weekend (Sat, Sun) vs work days.
+// Average kcal per weekday (Monday first) over the counted days: [{ dow, avg, n }], weekend (Sat, Sun) vs work days, and all.
 // days: [{ k, kcal, counted }]
 function weekdayAvg(days) {
   const s = Array.from({ length: 7 }, (_, i) => ({ dow: i, sum: 0, n: 0 }));
   for (const d of days) if (d.counted) { const x = s[(parseKey(d.k).getDay() + 6) % 7]; x.sum += d.kcal; x.n++; }
   const avgOf = a => { const n = a.reduce((t, x) => t + x.n, 0); return n ? a.reduce((t, x) => t + x.sum, 0) / n : null; };
-  return { days: s.map(x => ({ dow: x.dow, avg: x.n ? x.sum / x.n : null, n: x.n })), weekend: avgOf(s.slice(5)), work: avgOf(s.slice(0, 5)) };
+  return { days: s.map(x => ({ dow: x.dow, avg: x.n ? x.sum / x.n : null, n: x.n })), weekend: avgOf(s.slice(5)), work: avgOf(s.slice(0, 5)), all: avgOf(s) };
 }
 // Regularity in [from, to]: the share of days with entries and with a weigh-in, the longest run of days with entries in the
 // range and the current one (up to today, or yesterday while today has nothing yet). Today counts for each once it has one.

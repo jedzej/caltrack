@@ -143,9 +143,9 @@ function renderHabitsTab(rg) {
   const wd = weekdayAvg(days), DN = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'], DL = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
   if (wd.days.some(d => d.n)) {
     const diff = wd.weekend != null && wd.work != null ? wd.weekend - wd.work : null;
-    h += '<div class="macro-chart"><div class="mc-head"><b>Dni tygodnia</b><span class="muted small">średnio kcal</span></div>' +
+    h += '<div class="macro-chart"><div class="mc-head"><b>Dni tygodnia</b><span class="muted small">względem średniej ' + fmt(wd.all) + ' kcal</span></div>' +
       '<div class="row small muted">' + (wd.work != null ? '<span>Pn–pt: <b class="num">' + fmt(wd.work) + ' kcal</b></span>' : '') + (wd.weekend != null ? '<span>Weekend: <b class="num">' + fmt(wd.weekend) + ' kcal</b></span>' : '') + (diff != null ? '<span>Różnica: <b class="num">' + (diff > 0 ? '+' : diff < 0 ? '−' : '±') + fmt(Math.abs(diff)) + ' kcal</b></span>' : '') + '</div>' +
-      '<div class="chart-wrap">' + anColumns(wd.days.map(d => ({ k: DN[d.dow], v: d.avg || 0, label: DN[d.dow], tipTitle: DL[d.dow], tip: d.n ? 'średnio ' + fmt(d.avg) + ' kcal (' + d.n + ' ' + plDni(d.n) + ')' : 'brak dni z wpisami' })), W, 170, 'Średnie kalorie w poszczególne dni tygodnia', 'kcal') + '</div></div>';
+      '<div class="chart-wrap">' + weekdayDiffSVG(wd, W, DN, DL) + '</div></div>';
   }
   $('an-nawyki').innerHTML = h;
 }
@@ -173,20 +173,26 @@ function planFoodsHTML(days) {
     '<div class="muted small">„kcal/d”: ile średnio więcej kalorii dziennie produkt dawał w dni poza planem niż w dni zgodne z planem. „pp”: o ile punktów procentowych częściej był jedzony w dni zgodne z planem. „x / y dni”: w jakiej części dni poza planem / zgodnych z planem się pojawił. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
   return h;
 }
-// Columns over weeks (or days): one value each, a tooltip each; cls colours them.
-function anColumns(items, W, H, aria, unit, cls) {
-  const padL = 38, padR = 8, padT = 12, padB = 24, n = items.length || 1, cw = (W - padL - padR) / n;
-  const max = Math.max(1, ...items.map(i => i.v)), step = niceStep(max * 1.15), hi = Math.ceil(max * 1.15 / step) * step;
-  const y = v => padT + (H - padT - padB) * (1 - v / hi);
-  const tips = items.map((it, i) => [+(padL + cw * (i + 0.5)).toFixed(1), it.tipTitle, it.tip, '', it.k]);
-  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
-  for (let v = 0; v <= hi + 1e-9; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
+// Weekdays against the average of all days: bars up (more kcal) or down (fewer) from the average line, the difference on
+// each bar; the tooltip gives the weekday's own average.
+function weekdayDiffSVG(wd, W, DN, DL) {
+  const H = 180, padL = 44, padR = 8, padT = 18, padB = 24, cw = (W - padL - padR) / 7;
+  const ds = wd.days.map(d => d.avg == null ? null : d.avg - wd.all), m = Math.max(50, ...ds.map(v => Math.abs(v || 0)));
+  const step = niceStep(m * 1.25), hi = Math.ceil(m * 1.25 / step) * step, y = v => padT + (H - padT - padB) * (hi - v) / (2 * hi);
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v));
+  const tips = wd.days.map((d, i) => [+(padL + cw * (i + 0.5)).toFixed(1), DL[d.dow], d.n ? 'średnio ' + fmt(d.avg) + ' kcal, ' + sg(ds[i]) + ' kcal względem średniej (' + d.n + ' ' + plDni(d.n) + ')' : 'brak dni z wpisami', '', DN[d.dow]]);
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kalorie w dni tygodnia względem średniej" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
+  for (let v = -hi; v <= hi + 1e-9; v += step) svg += '<line' + (Math.abs(v) < 1e-9 ? ' class="zero"' : '') + ' x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
   svg += '</g><g class="axis">';
-  for (let v = 0; v <= hi + 1e-9; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
-  const every = Math.max(1, Math.ceil(34 / cw));
-  items.forEach((it, i) => { if ((n - 1 - i) % every) return; svg += '<text x="' + (padL + cw * (i + 0.5)).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(it.label) + '</text>'; });
+  for (let v = -hi; v <= hi + 1e-9; v += step) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + (Math.abs(v) < 1e-9 ? 'śr.' : sg(v)) + '</text>';
+  wd.days.forEach((d, i) => { svg += '<text x="' + (padL + cw * (i + 0.5)).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + DN[d.dow] + '</text>'; });
   svg += '</g>';
-  items.forEach((it, i) => { if (!(it.v > 0)) return; const x = padL + cw * i + Math.max(1, cw * 0.18), w = Math.max(2, cw * 0.64); svg += '<rect class="an-col ' + (cls || '') + '" x="' + x.toFixed(1) + '" y="' + y(it.v).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (y(0) - y(it.v)).toFixed(1) + '" rx="2"/>'; });
+  ds.forEach((v, i) => {
+    if (v == null) return;
+    const x = padL + cw * i + cw * 0.2, w = cw * 0.6, y0 = y(0), y1 = y(v), up = v >= 0;
+    svg += '<rect class="wd-bar ' + (up ? 'up' : 'down') + '" x="' + x.toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, Math.abs(y1 - y0)).toFixed(1) + '" rx="2"/>' +
+      '<text class="wd-val" x="' + (x + w / 2).toFixed(1) + '" y="' + (up ? y1 - 4 : y1 + 11).toFixed(1) + '" text-anchor="middle">' + sg(v) + '</text>';
+  });
   return svg + '</svg>';
 }
 const dm2 = k => { const d = parseKey(k); return d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
