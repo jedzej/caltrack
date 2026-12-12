@@ -143,32 +143,29 @@ function renderHabitsTab(rg) {
   $('an-nawyki').innerHTML = h;
 }
 const plDni = n => n === 1 ? 'dzień' : 'dni';
-// Days that kept the plan vs the others, as two lists side by side like "Plan a produkty": the meals and the macros that are
-// bigger on days off the plan ("Sabotują plan", left) and on days that kept it ("Wspierają plan", right), by how much.
+// Days that kept the plan vs the others, as tables: a row per meal (average kcal a day) and per macro (share of kcal and grams
+// a day), columns "Sabotują plan" (days off the plan) and "Wspierają plan" (days on it), and the difference.
 function planDaysHTML(status) {
-  const r = planDayProfile(state.entries, status), MIN = 3, ok = r.ok, off = r.off;
+  const r = planDayProfile(state.entries, status), MIN = 3, ok = r.ok, off = r.off, sg = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v), d);
   let h = '<div class="macro-chart"><div class="mc-head"><b>Posiłki i makro a plan</b><span class="muted small">średnio na dzień</span></div>';
   if (ok.n < MIN || off.n < MIN) return h + '<div class="muted small" style="padding:4px 0">Za mało dni do porównania: potrzeba co najmniej ' + MIN + ' dni zgodnych z planem i ' + MIN + ' poza nim (teraz ' + ok.n + ' i ' + off.n + ').</div></div>';
-  const mc = mealCfg(), meals = MEALS.filter(m => mc[m].on || ok.meals[m] > 0 || off.meals[m] > 0), sum = x => meals.reduce((t, m) => t + x.meals[m], 0);
-  h += '<div class="row small muted"><span>Zgodnie z planem: <b class="num">' + fmt(sum(ok)) + ' kcal</b> (' + ok.n + ' ' + plDni(ok.n) + ')</span><span>Poza planem: <b class="num">' + fmt(sum(off)) + ' kcal</b> (' + off.n + ' ' + plDni(off.n) + ')</span></div>';
-  const row = (name, val, sub, cls) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + name + '</span><span class="pf-v"><b class="num">' + val + '</b><small>' + sub + '</small></span></div>';
-  const cols = (bad, good) => '<div class="pf-cols"><div><div class="pf-h over">Sabotują plan</div>' + (bad.length ? bad.join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div>' +
-    '<div><div class="pf-h ok">Wspierają plan</div>' + (good.length ? good.join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div></div>';
-  // meals: bigger on days off the plan (left) or on days on it (right), by how many kcal a day
-  const md = meals.map(m => ({ m, d: off.meals[m] - ok.meals[m] }));
-  // each against the other kind of day: a sabotaging meal vs days on the plan, a supporting one vs days off it
-  const mrow = (x, cls) => { const [a, b] = cls === 'over' ? [off, ok] : [ok, off];
-    return row(MEAL_LABELS[x.m], '+' + fmt(Math.abs(x.d)) + ' kcal', fmt(a.meals[x.m]) + ' vs ' + fmt(b.meals[x.m]) + ' kcal ' + (cls === 'over' ? 'zgodnie z planem' : 'poza planem'), cls); };
-  h += '<div class="pd-sub">Posiłki</div>' + cols(md.filter(x => x.d >= 20).sort((a, b) => b.d - a.d).map(x => mrow(x, 'over')), md.filter(x => x.d <= -20).sort((a, b) => a.d - b.d).map(x => mrow(x, 'ok')));
-  // macros: a bigger share of kcal on days off the plan (left) or on it (right), by how many percentage points
-  const ML = { p: 'Białko', f: 'Tłuszcz', c: 'Węglowodany' };
-  const xd = Object.keys(ML).map(k => ({ k, d: (off.share[k] - ok.share[k]) * 100 }));
-  const xrow = (x, cls) => { const [a, b] = cls === 'over' ? [off, ok] : [ok, off];
-    return row('<i class="mk mk-' + x.k + '"></i>' + ML[x.k], '+' + fmt(Math.abs(x.d)) + ' pp', fmt(a.share[x.k] * 100) + '% vs ' + fmt(b.share[x.k] * 100) + '% ' + (cls === 'over' ? 'zgodnie z planem' : 'poza planem') + ' · ' + fmt(a[x.k]) + ' vs ' + fmt(b[x.k]) + ' g', cls); };
-  h += '<div class="pd-sub">Makro</div>' + cols(xd.filter(x => x.d >= 1).sort((a, b) => b.d - a.d).map(x => xrow(x, 'over')), xd.filter(x => x.d <= -1).sort((a, b) => a.d - b.d).map(x => xrow(x, 'ok')));
-  h += '<div class="pd-splits"><div><div class="pd-split">' + Object.keys(ML).map(k => '<i class="mk-' + k + '" style="width:' + (off.share[k] * 100).toFixed(1) + '%"></i>').join('') + '</div><small>poza planem</small></div>' +
-    '<div><div class="pd-split">' + Object.keys(ML).map(k => '<i class="mk-' + k + '" style="width:' + (ok.share[k] * 100).toFixed(1) + '%"></i>').join('') + '</div><small>zgodnie z planem</small></div></div>';
-  h += '<div class="muted small">Sabotują: o ile więcej było tego w dni poza planem niż w dni zgodne z planem. Wspierają: o ile więcej było tego w dni zgodne z planem niż w dni poza planem. Posiłki w kcal na dzień (dzień bez posiłku liczy się jako 0), makro w punktach procentowych udziału w kaloriach (pp), obok gramy na dzień.</div></div>';
+  const head = first => '<div class="pd-hd"><span>' + first + '</span><span class="over">Sabotują plan <small>' + off.n + ' ' + plDni(off.n) + ' poza planem</small></span><span class="ok">Wspierają plan <small>' + ok.n + ' ' + plDni(ok.n) + ' zgodnie</small></span><span>Różnica</span></div>';
+  // meals
+  const mc = mealCfg(), meals = MEALS.filter(m => mc[m].on || ok.meals[m] > 0 || off.meals[m] > 0);
+  const max = Math.max(1, ...meals.flatMap(m => [ok.meals[m], off.meals[m]]));
+  const bar = (v, cls) => '<i class="pd-bar ' + cls + '"><s style="width:' + (v / max * 100).toFixed(1) + '%"></s></i>';
+  const sum = x => meals.reduce((t, m) => t + x.meals[m], 0);
+  h += '<div class="pd-meals">' + head('Posiłek') +
+    meals.map(m => { const a = off.meals[m], b = ok.meals[m], d = a - b;
+      return '<div class="pd-row"><span>' + MEAL_LABELS[m] + '</span><span class="num">' + fmt(a) + bar(a, 'over') + '</span><span class="num">' + fmt(b) + bar(b, 'ok') + '</span><span class="num pd-d' + (d > 50 ? ' up' : d < -50 ? ' down' : '') + '">' + sg(d) + '</span></div>'; }).join('') +
+    '<div class="pd-row pd-sum"><span>Razem</span><span class="num">' + fmt(sum(off)) + ' kcal</span><span class="num">' + fmt(sum(ok)) + ' kcal</span><span class="num">' + sg(sum(off) - sum(ok)) + '</span></div></div>';
+  // macros: share of kcal and grams a day
+  const ML = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']];
+  h += '<div class="pd-meals">' + head('Makro') +
+    ML.map(([k, l]) => { const d = (off.share[k] - ok.share[k]) * 100;
+      return '<div class="pd-row"><span><i class="mk mk-' + k + '"></i>' + l + '</span><span class="num">' + fmt(off.share[k] * 100) + '% <small>' + fmt(off[k]) + ' g</small></span><span class="num">' + fmt(ok.share[k] * 100) + '% <small>' + fmt(ok[k]) + ' g</small></span><span class="num pd-d' + (d >= 2 ? ' up' : d <= -2 ? ' down' : '') + '">' + sg(d) + ' pp</span></div>'; }).join('') +
+    '<div class="pd-row pd-split-row"><span></span>' + [off, ok].map(x => '<span><i class="pd-split">' + ML.map(([k]) => '<i class="mk-' + k + '" style="width:' + (x.share[k] * 100).toFixed(1) + '%"></i>').join('') + '</i></span>').join('') + '<span></span></div></div>';
+  h += '<div class="muted small">Posiłki: średnie kcal na dzień danego rodzaju (dzień bez posiłku liczy się jako 0). Makro: udział w kaloriach (białko i węglowodany 4 kcal/g, tłuszcz 9 kcal/g) i średnio gramów na dzień. Różnica: dni poza planem minus dni zgodne z planem.</div></div>';
   return h;
 }
 // Products on days that kept the plan (the day's kcal goal, with the tolerance set in Cele, as the colours in Żywienie) vs days
