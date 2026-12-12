@@ -31,7 +31,7 @@ function demoStop() {
 // Nothing logged yet (no entries, weigh-ins or workouts, ever): the Diary offers the demo, until it is tried or declined.
 function demoAskHTML() {
   if (Demo.on || prefGet('demo:ask') === 'no' || ui.date !== todayKey()) return '';
-  if (state.entries.length || state.weights.length || state.workouts.length) return '';
+  if (liveEntries(state).length || state.weights.some(w => !w.deleted) || state.workouts.some(w => !w.deleted)) return '';   // deleted records (tombstones) do not count
   return '<div class="demo-ask"><b>Pierwszy raz w CalTracku?</b><p>Zobacz, jak aplikacja wygląda po 12 tygodniach używania: posiłki, waga, cele kalorii, treningi i analizy, na przykładowych danych. Niczego nie zapisuje, w każdej chwili wrócisz do pustego dziennika.</p>' +
     '<div class="demo-vars">' + DEMO_VARIANTS.map(v => '<button type="button" class="btn" data-action="demo-start" data-v="' + v[0] + '"><b>' + v[1] + '</b><small>' + v[2] + '</small></button>').join('') + '</div>' +
     '<button type="button" class="btn ghost sm" data-action="demo-no">Nie, dziękuję</button></div>';

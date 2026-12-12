@@ -207,7 +207,7 @@ document.addEventListener('click', (ev) => {
       state.settings.wgoal = normWGoal(null); ui.goalEdit = null; ui.autoErr = null;
       Rest.stop(); ui.wkId = null; ui.planDraft = null;
       state.settings.goals = { ...DEFAULT_GOALS }; state.settings.blindMode = false; touchSettings();
-      for (const k of ['tol', 'theme', 'dlayout', 'range:histRange', 'range:anRange', 'an:eat', 'an:fit', 'range:measRange', 'range:aiRange', 'ai:scopes', 'ai:dir', 'ai:own']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
+      for (const k of ['tol', 'theme', 'dlayout', 'range:histRange', 'range:anRange', 'an:eat', 'an:fit', 'range:measRange', 'range:aiRange', 'ai:scopes', 'ai:dir', 'ai:own', 'demo:ask']) { try { localStorage.removeItem('caltrack:pref:' + k); } catch (e) { } }
       delete ui.anRange; delete ui.anTab; delete ui.measRange; applyTheme();
       ui.date = todayKey();
       $('wipe-confirm').hidden = true; $('wipe-open').hidden = false;
