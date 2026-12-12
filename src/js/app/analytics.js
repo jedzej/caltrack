@@ -115,10 +115,40 @@ function anLines(series, from, to, W, H, aria, minSpan, zero, tipFmt) {
   }
   return svg + '</svg>';
 }
-// Nawyki
+// Nawyki: what is eaten most, weekdays, regularity
 function renderHabitsTab(rg) {
-  $('an-nawyki').innerHTML = '<div class="empty">Wkrótce.</div>';
+  const W = anWidth('an-nawyki'), im = intakeByDay(), hidden = blind() && !ui.historyReveal;
+  let h = '';
+  // regularity
+  const logged = new Set([...im.keys()]), weighed = new Set(liveWeights().map(w => w.date));
+  const st = streaks(logged, weighed, rg.from, rg.to, todayKey()), pct = v => fmt(v * 100) + '%';
+  h += '<div class="macro-chart"><div class="mc-head"><b>Regularność</b><span class="muted small">' + st.total + ' dni</span></div><div class="wstats hab-stats">' +
+    '<div><span>Dni z wpisami</span><b>' + pct(st.logged) + '</b></div><div><span>Dni z ważeniem</span><b>' + pct(st.weighed) + '</b></div>' +
+    '<div><span>Seria teraz</span><b>' + st.cur + '<i>' + plDni(st.cur) + '</i></b></div><div><span>Najdłuższa</span><b>' + st.best + '<i>' + plDni(st.best) + '</i></b></div></div></div>';
+  if (hidden) { $('an-nawyki').innerHTML = h + '<div class="muted small">Kalorie ukryte: produkty i dni tygodnia też są niewidoczne.</div>'; return; }
+  // products
+  const by = ['kcal', 'p', 'n'].includes(prefGet('habitKey')) ? prefGet('habitKey') : 'kcal';
+  const foods = topFoods(state.entries, rg.from, rg.to, by), top = foods.slice(0, 10), max = top.length ? Math.max(...top.map(f => f[by])) : 1;
+  const KL = { kcal: 'Kalorie', p: 'Białko', n: 'Najczęściej' };
+  h += '<div class="macro-chart"><div class="mc-head"><b>Produkty</b><span class="muted small">' + (by === 'n' ? 'najczęściej dodawane' : by === 'p' ? 'największe źródła białka' : 'największe źródła kalorii') + '</span></div>' +
+    '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Sortowanie produktów">' + Object.entries(KL).map(([k, l]) => '<button type="button" data-action="habit-key" data-k="' + k + '" aria-pressed="' + (k === by) + '">' + l + '</button>').join('') + '</div></div>' +
+    (top.length ? '<div class="food-list">' + top.map((f, i) => {
+      const val = by === 'n' ? f.n + '× · ' + f.days + ' ' + plDni(f.days) : by === 'p' ? fmt(f.p) + ' g · ' + fmt(f.pShare * 100) + '%' : fmt(f.kcal) + ' kcal · ' + fmt(f.kcalShare * 100) + '%';
+      return '<div class="food-row"><span class="food-i num">' + (i + 1) + '</span><span class="food-n">' + esc(f.name) + (f.brand ? ' <span class="muted small">' + esc(f.brand) + '</span>' : '') + '<i class="food-bar"><s style="width:' + (f[by] / max * 100).toFixed(1) + '%"></s></i></span><span class="food-v num">' + val + '</span></div>';
+    }).join('') + '</div>' + (foods.length > 10 ? '<div class="muted small">' + foods.length + ' produktów w tym okresie; pokazane 10 pierwszych.</div>' : '')
+      : '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div>') + '</div>';
+  // weekdays
+  const days = []; for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) { const x = im.get(k); days.push({ k, kcal: x ? x.kcal : 0, counted: !!x && x.n > 0 && dayDone(k) }); }
+  const wd = weekdayAvg(days), DN = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'], DL = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
+  if (wd.days.some(d => d.n)) {
+    const diff = wd.weekend != null && wd.work != null ? wd.weekend - wd.work : null;
+    h += '<div class="macro-chart"><div class="mc-head"><b>Dni tygodnia</b><span class="muted small">średnio kcal</span></div>' +
+      '<div class="row small muted">' + (wd.work != null ? '<span>Pn–pt: <b class="num">' + fmt(wd.work) + ' kcal</b></span>' : '') + (wd.weekend != null ? '<span>Weekend: <b class="num">' + fmt(wd.weekend) + ' kcal</b></span>' : '') + (diff != null ? '<span>Różnica: <b class="num">' + (diff > 0 ? '+' : diff < 0 ? '−' : '±') + fmt(Math.abs(diff)) + ' kcal</b></span>' : '') + '</div>' +
+      '<div class="chart-wrap">' + anColumns(wd.days.map(d => ({ k: DN[d.dow], v: d.avg || 0, label: DN[d.dow], tipTitle: DL[d.dow], tip: d.n ? 'średnio ' + fmt(d.avg) + ' kcal (' + d.n + ' ' + plDni(d.n) + ')' : 'brak dni z wpisami' })), W, 170, 'Średnie kalorie w poszczególne dni tygodnia', 'kcal') + '</div></div>';
+  }
+  $('an-nawyki').innerHTML = h;
 }
+const plDni = n => n === 1 ? 'dzień' : 'dni';
 // Columns over weeks (or days): one value each, a tooltip each; cls colours them.
 function anColumns(items, W, H, aria, unit, cls) {
   const padL = 38, padR = 8, padT = 12, padB = 24, n = items.length || 1, cw = (W - padL - padR) / n;

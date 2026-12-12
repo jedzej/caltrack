@@ -236,6 +236,15 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 /* Settings sections: a tab bar (icon + label, underline on the active tab), unlike the boxed option buttons below it */
 .stabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1.5px solid var(--hair); margin: 0 0 4px; }
 .an-col { fill: var(--accent); opacity: .85; }
+.hab-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 460px) { .hab-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hab-stats div:nth-child(2) { border-right: 0; } }
+.food-list { display: grid; margin: 4px 0; }
+.food-row { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--hair); font-size: 14px; }
+.food-i { color: var(--muted); font-size: 12px; text-align: right; }
+.food-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.food-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--soft); }
+.food-bar s { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.food-v { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .chart-wrap .grid line.zero { stroke: var(--muted); opacity: .6; }
 .an-ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ln-pred { stroke: var(--accent); stroke-dasharray: 5 4; } .ln-real { stroke: var(--warn); }

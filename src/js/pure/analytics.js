@@ -76,3 +76,41 @@ function balanceSeries(days, needs, goals) {
     return { k: d.k, bal, plan: n != null && goals[i] > 0 ? goals[i] - n : null, cum, kg: cum / 7700 };
   });
 }
+// Products eaten in [from, to] (planned and deleted entries skipped), one per barcode / own product / name + brand: kcal,
+// protein, entries and days, with each one's share of all kcal and all protein; sorted by `by` (kcal, p or n).
+function topFoods(entries, from, to, by) {
+  const m = new Map(); let kcal = 0, p = 0;
+  for (const e of entries) {
+    if (e.deleted || e.planned || e.date < from || e.date > to) continue;
+    const id = e.code ? 'c:' + e.code : e.customId ? 'u:' + e.customId : 'n:' + (e.name || '').trim().toLowerCase() + '|' + (e.brand || '').trim().toLowerCase();
+    const n = entryNutrition(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', kcal: 0, p: 0, n: 0, days: new Set() };
+    x.kcal += n.kcal; x.p += n.p; x.n++; x.days.add(e.date); m.set(id, x); kcal += n.kcal; p += n.p;
+  }
+  const key = by === 'p' ? 'p' : by === 'n' ? 'n' : 'kcal';
+  return [...m.values()].map(x => ({ ...x, days: x.days.size, kcalShare: kcal ? x.kcal / kcal : 0, pShare: p ? x.p / p : 0 }))
+    .sort((a, b) => b[key] - a[key] || b.kcal - a.kcal);
+}
+// Average kcal per weekday (Monday first) over the counted days: [{ dow, avg, n }], and weekend (Sat, Sun) vs work days.
+// days: [{ k, kcal, counted }]
+function weekdayAvg(days) {
+  const s = Array.from({ length: 7 }, (_, i) => ({ dow: i, sum: 0, n: 0 }));
+  for (const d of days) if (d.counted) { const x = s[(parseKey(d.k).getDay() + 6) % 7]; x.sum += d.kcal; x.n++; }
+  const avgOf = a => { const n = a.reduce((t, x) => t + x.n, 0); return n ? a.reduce((t, x) => t + x.sum, 0) / n : null; };
+  return { days: s.map(x => ({ dow: x.dow, avg: x.n ? x.sum / x.n : null, n: x.n })), weekend: avgOf(s.slice(5)), work: avgOf(s.slice(0, 5)) };
+}
+// Regularity in [from, to]: the share of days with entries and with a weigh-in, the longest run of days with entries in the
+// range and the current one (up to today, or yesterday while today has nothing yet). Today counts for each once it has one.
+function streaks(logged, weighed, from, to, today) {
+  let n = 0, w = 0, run = 0, best = 0, total = 0, tn = 0, tw = 0;
+  for (let k = from; k <= to; k = addDays(k, 1)) {
+    total++;
+    // today is not over: it counts for entries once it has one, for weigh-ins once weighed
+    if (k !== today || logged.has(k)) tn++;
+    if (k !== today || weighed.has(k)) tw++;
+    if (weighed.has(k)) w++;
+    if (logged.has(k)) { n++; run++; best = Math.max(best, run); } else if (k !== today) run = 0;
+  }
+  let cur = 0, k = logged.has(today) ? today : addDays(today, -1);
+  while (logged.has(k)) { cur++; k = addDays(k, -1); }
+  return { logged: tn ? n / tn : 0, weighed: tw ? w / tw : 0, best, cur, total };
+}
