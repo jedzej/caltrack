@@ -235,16 +235,19 @@ function planFoodsHTML(days, status) {
   const pc = v => fmt(v * 100) + '%';
   h += '<div class="row small muted"><span>Zgodnie z planem: <b class="num">' + nOk + ' ' + plDni(nOk) + '</b></span><span>Poza planem: <b class="num">' + nOff + ' ' + plDni(nOff) + '</b>' +
     (r.days.over && r.days.under ? ' (' + r.days.over + ' powyżej, ' + r.days.under + ' poniżej)' : r.days.under ? ' (poniżej celu)' : ' (powyżej celu)') + '</span></div>';
-  const off = r.foods.map(f => ({ ...f, add: f.kcalOff - f.kcalOk })).filter(f => f.add >= 20 && f.offDays >= 2).sort((a, b) => b.add - a.add).slice(0, 6);
-  const on = r.foods.map(f => ({ ...f, lift: f.okShare - f.offShare })).filter(f => f.lift >= 0.05 && f.okDays >= 2).sort((a, b) => b.lift - a.lift).slice(0, 6);
-  // compact rows, so both columns fit side by side on a phone: the name, then the value and the share of days off / on the plan
-  const row = (f, val, cls) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted">' + esc(f.brand) + '</span>' : '') + '</span>' +
-    '<span class="pf-v"><b class="num">' + val + '</b><small title="w ilu dniach poza planem / zgodnie z planem">' + pc(f.offShare) + ' / ' + pc(f.okShare) + ' dni</small></span></div>';
+  // judged against the days without the product, and only gaps unlikely to be chance (adjusted for the number of products)
+  const Q = 0.2, pp = v => '+' + fmt(v * 100) + ' pp';
+  const off = r.foods.filter(f => f.qOver <= Q && f.overWith > f.overWithout).sort((a, b) => a.qOver - b.qOver || (b.overWith - b.overWithout) - (a.overWith - a.overWithout)).slice(0, 6);
+  const on = r.foods.filter(f => f.qOk <= Q && f.okWith > f.okWithout).sort((a, b) => a.qOk - b.qOk || (b.okWith - b.okWithout) - (a.okWith - a.okWithout)).slice(0, 6);
+  // compact rows, so both columns fit side by side on a phone: the name, then the gap and the share of days with / without it
+  const row = (f, w, wo, cls, what) => '<div class="pf-row ' + cls + '"><span class="pf-n">' + esc(f.name) + (f.brand ? ' <span class="muted">' + esc(f.brand) + '</span>' : '') + '</span>' +
+    '<span class="pf-v"><b class="num">' + pp(w - wo) + '</b><small title="' + what + ': w dni z produktem / bez niego">' + what + ': ' + pc(w) + ' z nim · ' + pc(wo) + ' bez (' + f.n + ' ' + plDni(f.n) + ')</small></span></div>';
+  const none = '<div class="muted small">Nic wyraźnego: różnice mieszczą się w przypadku. Dłuższy okres da pewniejszy obraz.</div>';
   h += '<div class="pf-cols"><div><div class="pf-h over">Sabotują plan</div>' +
-    (off.length ? off.map(f => row(f, '+' + fmt(f.add) + ' kcal/d', 'over')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div>' +
+    (off.length ? off.map(f => row(f, f.overWith, f.overWithout, 'over', 'ponad celem')).join('') : none) + '</div>' +
     '<div><div class="pf-h ok">Wspierają plan</div>' +
-    (on.length ? on.map(f => row(f, '+' + fmt(f.lift * 100) + ' pp', 'ok')).join('') : '<div class="muted small">Nic wyraźnego.</div>') + '</div></div>' +
-    '<div class="muted small">„kcal/d”: ile średnio więcej kalorii dziennie produkt dawał w dni poza planem niż w dni zgodne z planem. „pp”: o ile punktów procentowych częściej był jedzony w dni zgodne z planem. „x / y dni”: w jakiej części dni poza planem / zgodnych z planem się pojawił. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
+    (on.length ? on.map(f => row(f, f.okWith, f.okWithout, 'ok', 'zgodnie z planem')).join('') : none) + '</div></div>' +
+    '<div class="muted small">Każdy produkt porównany z dniami, w które go nie było. „Sabotują”: dzień częściej kończył się ponad celem, gdy produkt był jedzony. „Wspierają”: dzień częściej był zgodny z planem. „pp”: różnica w punktach procentowych. Pokazane są tylko różnice, które trudno wytłumaczyć przypadkiem (biorąc pod uwagę, ile produktów sprawdzono), więc często jedzony produkt nie trafia tu tylko dlatego, że bywa w złe dni. Produkty z co najmniej ' + MIN + ' dni.</div></div>';
   return h;
 }
 // Days that kept the plan vs the others per weekday, as the meals table: days off the plan ("Sabotują plan") and on it

@@ -69,10 +69,33 @@ function planFoods(entries, status, minDays) {
     if (st === 'ok') { x.ok.add(e.date); x.kOk += kc; } else { x.off.add(e.date); x.kOff += kc; }
     m.set(id, x);
   }
-  const foods = [...m.values()].filter(x => x.ok.size + x.off.size >= (minDays || 1)).map(x => ({ id: x.id, name: x.name, brand: x.brand,
-    okDays: x.ok.size, offDays: x.off.size, okShare: nOk ? x.ok.size / nOk : 0, offShare: nOff ? x.off.size / nOff : 0,
-    kcalOk: nOk ? x.kOk / nOk : 0, kcalOff: nOff ? x.kOff / nOff : 0 }));
+  const N = nOk + nOff, foods = [...m.values()].filter(x => x.ok.size + x.off.size >= (minDays || 1)).map(x => {
+    const n = x.ok.size + x.off.size, over = [...x.off].filter(d => status.get(d) === 'over').length;
+    return { id: x.id, name: x.name, brand: x.brand,
+      okDays: x.ok.size, offDays: x.off.size, okShare: nOk ? x.ok.size / nOk : 0, offShare: nOff ? x.off.size / nOff : 0,
+      kcalOk: nOk ? x.kOk / nOk : 0, kcalOff: nOff ? x.kOff / nOff : 0,
+      // with / without it: the share of days that ended over the goal and that kept the plan, and how likely a gap at least
+      // that big is by chance alone (one-sided Fisher exact test), so a product is judged against the days it was not eaten
+      // and a frequent one is not blamed just for being there on many bad days
+      n, without: N - n, overWith: n ? over / n : 0, overWithout: N - n ? (days.over - over) / (N - n) : 0,
+      okWith: n ? x.ok.size / n : 0, okWithout: N - n ? (nOk - x.ok.size) / (N - n) : 0,
+      pOver: fisherGreater(over, n, days.over, N), pOk: fisherGreater(x.ok.size, n, nOk, N) };
+  });
+  // Many products are tested at once: Benjamini–Hochberg adjusted p-values (qOver, qOk) keep chance finds rare
+  for (const [p, q] of [['pOver', 'qOver'], ['pOk', 'qOk']]) {
+    const o = foods.filter(f => f.without > 0).sort((a, b) => a[p] - b[p]); let min = 1;
+    for (let i = o.length - 1; i >= 0; i--) { min = Math.min(min, o[i][p] * o.length / (i + 1)); o[i][q] = min; }
+    for (const f of foods) if (f[q] == null) f[q] = 1;
+  }
   return { days, foods };
+}
+// P(X ≥ a) for X hypergeometric: a of the n days with a product among the K days of one kind out of N (one-sided Fisher test).
+function fisherGreater(a, n, K, N) {
+  if (n <= 0 || n >= N) return 1;
+  const lf = [0]; for (let i = 1; i <= N; i++) lf[i] = lf[i - 1] + Math.log(i);
+  const lc = (x, y) => lf[x] - lf[y] - lf[x - y];
+  let p = 0; for (let x = a; x <= Math.min(n, K); x++) if (n - x <= N - K) p += Math.exp(lc(K, x) + lc(N - K, n - x) - lc(N, n));
+  return Math.min(1, p);
 }
 // Days that kept the plan vs the others (status: date -> 'ok' | 'over' | 'under'): per kind the number of days, the average
 // kcal of each meal a day (0 on days without it) and the average grams of protein, fat and carbs a day with the share of kcal

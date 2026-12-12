@@ -460,6 +460,16 @@ test('Analizy: products on days on the plan vs off it', () => {
   assert.equal(by('Owsianka').okShare, 1); assert.equal(by('Owsianka').offShare, 1 / 3); assert.equal(by('Owsianka').kcalOk, 300);
   assert.equal(by('Pizza').okDays, 0); assert.equal(by('Pizza').offDays, 2); assert.equal(by('Pizza').kcalOff, 700);   // 2100 kcal over 3 days off the plan; d9 left out
   assert.equal(lib.planFoods(es, st, 2).foods.some(f => f.name === 'Jabłko'), false);   // seen on 1 day only
+
+  // 40 days, 12 over the goal: a product eaten most days, as often on bad days as on good ones, is not significant;
+  // a treat eaten on 7 days, 6 of them over, is (and its rates are against the days without it)
+  const st2 = new Map(), es2 = [];
+  for (let i = 0; i < 40; i++) { const d = 'k' + String(i).padStart(2, '0'), over = i % 10 < 3; st2.set(d, over ? 'over' : 'ok');
+    if (![0, 5, 6].includes(i % 10)) es2.push(E(d, 'Twaróg', 200));   // 28 of 40 days, 29% of them over vs 33% of the days without it
+    if (over && i < 15 || i === 25) es2.push(E(d, 'Pizza', 900)); }
+  const r2 = lib.planFoods(es2, st2, 3), tw = r2.foods.find(f => f.name === 'Twaróg'), pz = r2.foods.find(f => f.name === 'Pizza');
+  assert.equal(pz.n, 7); assert.equal(pz.overWith, 6 / 7); assert.equal(pz.overWithout, 6 / 33);
+  assert.ok(pz.qOver <= 0.2, 'treat flagged: ' + pz.qOver); assert.ok(tw.qOver > 0.2 && tw.qOk > 0.2, 'frequent product not flagged');
 });
 test('Analizy: meals and macros on days on the plan vs off it', () => {
   const E = (date, meal, kcal, p, f, c) => ({ id: date + meal, date, meal, name: 'x', grams: 100, per100: { kcal, p, f, c } });
