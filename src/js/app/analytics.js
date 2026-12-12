@@ -37,21 +37,8 @@ function renderBalanceTab(rg) {
     const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v)));
     h += '<div class="macro-chart"><div class="mc-head"><b>Bilans dzienny</b><span class="muted small">zjedzone − zapotrzebowanie</span></div>' +
       '<div class="row small muted"><span>Średnio: <b class="num">' + sg(avgBal) + ' kcal</b></span>' + (avgPlan != null ? '<span>Plan (cel − zapotrzebowanie): <b class="num">' + sg(avgPlan) + ' kcal</b></span><span>Zgodnie z planem (±' + TOL + '): <b class="num">' + onPlan + ' / ' + withPlan.length + '</b></span>' : '') + '</div>' +
-      '<div class="chart-legend"><span class="ok">zgodnie z planem</span><span class="under">mniej niż plan</span><span class="over">więcej niż plan</span><span class="lg-goal">plan</span></div>' +
+      '<div class="chart-legend"><span class="lg-zero">0 = zapotrzebowanie</span><span class="ok">zgodnie z planem</span><span class="under">mniej niż plan</span><span class="over">więcej niż plan</span><span class="lg-goal">plan</span></div>' +
       '<div class="chart-wrap">' + balanceChartSVG(bs, W, 210, TOL) + '</div></div>';
-    // what the balance adds up to vs the scale (7-day averages, from the first day with both)
-    const roll = k => { const x = ws.filter(w => w.date > addDays(k, -7) && w.date <= k); return x.length ? x.reduce((t, w) => t + w.kg, 0) / x.length : null; };
-    const i0 = bs.findIndex(b => b.bal != null && roll(b.k) != null);
-    if (i0 >= 0) {
-      const base = roll(bs[i0].k), c0 = bs[i0].cum - bs[i0].bal;
-      const pred = bs.slice(i0).map(b => ({ k: b.k, v: (b.cum - c0) / 7700 })), real = bs.slice(i0).map(b => { const r = roll(b.k); return r == null ? null : { k: b.k, v: r - base }; }).filter(Boolean);
-      const lastP = pred[pred.length - 1].v, lastR = real.length ? real[real.length - 1].v : null;
-      h += '<div class="macro-chart"><div class="mc-head"><b>Bilans narastająco</b><span class="muted small">zmiana wagi od ' + dm2(bs[i0].k) + ', kg</span></div>' +
-        '<div class="row small muted"><span>Z bilansu: <b class="num">' + fmtDiff(lastP) + ' kg</b></span>' + (lastR != null ? '<span>Na wadze (śr. 7 dni): <b class="num">' + fmtDiff(lastR) + ' kg</b></span>' : '') + '</div>' +
-        '<div class="chart-legend"><span class="lg-pred">z bilansu (7700 kcal = 1 kg)</span><span class="lg-real">na wadze</span></div>' +
-        '<div class="chart-wrap">' + anLines([{ cls: 'ln-pred', pts: pred }, { cls: 'ln-real', pts: real }], bs[i0].k, rg.to, W, 180, 'Zmiana wagi przewidywana z bilansu i rzeczywista', 1, true, v => fmtDiff(v) + ' kg') + '</div>' +
-        '<div class="muted small">Gdy linie się rozjeżdżają, zapotrzebowanie albo wpisy są niedokładne (lub waga zmienia się przez wodę, np. po zmianie diety).</div></div>';
-    }
   }
   const wChart = weightChartHTML(ws, rg.from, rg.to, W);
   h += wChart ? '<div class="macro-chart"><div class="mc-head"><b>Waga ciała</b><span class="muted small">pomiary i średnie</span></div>' + wChart + '</div>' : '<div class="empty">Brak pomiarów wagi w wybranym okresie.</div>';
