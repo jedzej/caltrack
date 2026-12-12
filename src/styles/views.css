@@ -167,7 +167,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .blurred { filter: blur(9px); pointer-events: none; user-select: none; }
 .veil { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; text-align: center; padding: 16px; }
 .history-box { position: relative; display: grid; gap: 14px; }
-.hist-list { display: grid; }
 .wform { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .wform label { min-width: 0; }
 .wform input { min-height: 46px; min-width: 0; width: 100%; max-width: 100%; }
@@ -225,12 +224,6 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .bmi-chart.hide-bmil .bmi-l, .bmi-chart.hide-bmid .bmi-d, .bmi-chart.hide-bmiz .bmi-z, .bmi-chart.hide-bmiz .bmi-zt { display: none; }
 .wrow .d { font-size: 12.5px; text-align: right; color: var(--muted); }
 .wrow .btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
-.hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hair); align-items: center; font-variant-numeric: tabular-nums; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; cursor: pointer; width: 100%; }
-@media (hover: hover) { .hist-row:hover { background: var(--soft); } }
-.hist-row .pct { font-size: 12.5px; min-width: 46px; text-align: right; }
-.hist-row .pct.over { color: var(--over); }
-.hist-row .pct.ok { color: var(--ok); }
-.hist-row .pct.under { color: var(--under); }
 
 /* Settings */
 .set-group { display: grid; gap: 12px; }

@@ -118,15 +118,7 @@ function renderHistory(rg) {
   const logged = days.filter(counted);
   const avg = logged.length ? logged.reduce((s, d) => s + d.t.kcal, 0) / logged.length : 0;
   const inGoal = logged.filter(d => goalStatus(d.t.kcal, d.goal && d.goal.kcal) === 'ok').length;
-  let list = '<div class="hist-list">';
-  for (const d of days.slice().reverse()) {
-    if (!d.n) continue;
-    const gk = d.goal ? d.goal.kcal : 0, v = verdict(d.t.kcal, gk), st = goalStatus(d.t.kcal, gk);
-    list += '<button type="button" class="hist-row" data-action="goto-day" data-date="' + d.k + '"><span>' + esc(dayTitle(d.k)) + ' <span class="muted small">' + DOW[parseKey(d.k).getDay()] + (d.partial ? ' · w trakcie' : '') + '</span></span>' +
-      '<span class="num"><b>' + fmt(d.t.kcal) + '</b> kcal <span class="muted small">B ' + fmt(d.t.p) + ' · T ' + fmt(d.t.f) + ' · W ' + fmt(d.t.c) + '</span></span>' +
-      '<span class="pct ' + st + '">' + (gk > 0 ? fmt(v.ratio * 100) + '%' : 'bez celu') + '</span></button>';
-  }
-  list += days.some(d => d.n) ? '</div>' : '<div class="empty">Brak wpisów w wybranym okresie.</div></div>';
+  const list = days.some(d => d.n) ? '' : '<div class="empty">Brak wpisów w wybranym okresie.</div>';   // the days themselves: in the calendar above
   const mc = mealCfg(), shownMeals = MEALS.filter(m => mc[m].on || days.some(d => d.m[m] > 0));
   // By meal: calories or one macro, in kcal / grams or as each meal's share of the day (how the split between meals changed)
   const mk = ['kcal', 'p', 'f', 'c'].includes(prefGet('histMealKey')) ? prefGet('histMealKey') : 'kcal', mpct = prefGet('histMealPct') === '1';
@@ -147,7 +139,7 @@ function renderHistory(rg) {
     '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Składnik kalendarza">' + Object.entries(MK).map(([k, l]) => '<button type="button" data-action="hist-heat-key" data-k="' + k + '" aria-pressed="' + (k === hk) + '"><span class="lf">' + l[0] + '</span><span class="ls">' + l[1] + '</span></button>').join('') + '</div></div>' +
     heatmapHTML(hk, W, ui.heatSel, ui.heatPage) + '</div>';
   const hidden = blind() && !ui.historyReveal;
-  $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div><div class="hist-list" aria-hidden="true">' + '<div class="hist-row"><span>&nbsp;</span></div>'.repeat(5) + '</div>' :
+  $('history-content').innerHTML = hidden ? '<div class="chart-wrap" aria-hidden="true" style="height:240px"></div>' :
     '<div class="mc-head"><b>Spożycie kalorii</b><span class="muted small">kcal dziennie</span></div>' +
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span><span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
