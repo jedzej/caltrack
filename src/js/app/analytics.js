@@ -112,11 +112,9 @@ function needsExplainHTML(days, nr, rg, W) {
     cell(fmt(Math.round(r.intake)), 'spożycie', 'śr. z 14 dni') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
     cell('<i class="eq-arr" aria-hidden="true">' + (wk >= 0 ? '↓' : '↑') + '</i>' + fmt(Math.abs(Math.round(wk))), wk >= 0 ? 'spadek wagi' : 'przyrost wagi', fmtDiff(r.dKg) + ' kg/tydz.', wk >= 0 ? 'eq-def' : 'eq-sur') + '<span class="eq-op" aria-hidden="true">=</span>' +
     cell(fmt(Math.round(r.tdee)), 'zapotrze&shy;bowanie', 'kcal na dzień', 'eq-needs') + '</div>';
-  const note = (wk >= 0 ? 'Waga spada, więc ciało dokłada brakujące kalorie z zapasów: spalasz więcej, niż jesz.' : 'Waga rośnie, więc część zjedzonych kalorii idzie w zapas: spalasz mniej, niż jesz.') +
-    ' 1 kg ≈ 7700 kcal, więc ' + fmt(Math.abs(r.dKg), 2) + ' kg/tydz. ≈ ' + fmt(Math.abs(Math.round(wk))) + ' kcal/dzień. Trend wagi: ' + (r.method === 'trend' ? 'linia trendu przez ważenia z ostatnich tygodni' : 'średnia z ostatnich 14 dni wobec 14 dni wcześniej') + '; krótkie wahania (woda, sól) liczą się słabiej.';
   return '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie</b><span class="muted small">' + (li === n - 1 ? 'dziś' : dm2(days[li].k)) + '</span></div>' + eq +
     '<div class="chart-legend"><span class="lg-intake">spożycie (śr. 14 dni)</span><span class="lg-needs">zapotrzebowanie</span><span class="lg-loss">waga spada</span><span class="lg-gain">waga rośnie</span><span class="lg-day">zjedzone danego dnia</span><span class="lg-wbal">zmiana wagi w 14 dni (prawa oś, kg)</span></div>' +
-    '<div class="chart-wrap">' + svg + '</div><div class="muted small">' + note + '</div></div>';
+    '<div class="chart-wrap">' + svg + '</div></div>';
 }
 // Bars of the daily balance around zero, coloured by how they match the plan (±tol), and the plan as a dashed step line.
 function balanceChartSVG(bs, W, H, tol) {
