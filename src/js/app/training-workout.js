@@ -211,7 +211,8 @@ function openWkSum(w, recs) {
   const mon = addDays(w.date, -((parseKey(w.date).getDay() + 6) % 7)), nWeek = liveWorkouts(state).filter(o => o.endedAt && o.date >= mon && o.date <= w.date).length;
   const prev = w.planId && liveWorkouts(state).filter(o => o.id !== w.id && o.endedAt && o.planId === w.planId && (o.date < w.date || (o.date === w.date && o.startedAt < w.startedAt))).sort(workoutOrder)[0];
   const pv = prev && wStats(prev).volume, dv = pv && st.volume ? Math.round((st.volume / pv - 1) * 100) : null;
-  $('ws-eyebrow').textContent = 'Trening zakończony · ' + w.name;
+  $('ws-eyebrow').textContent = recs.length ? 'Trening zakończony · ' + (recs.length === 1 ? 'nowy rekord' : recs.length + (recs.length % 10 >= 2 && recs.length % 10 <= 4 && (recs.length % 100 < 12 || recs.length % 100 > 14) ? ' nowe rekordy' : ' nowych rekordów')) : 'Trening zakończony';
+  $('ws-name').textContent = w.name;
   $('ws-body').innerHTML = '<div class="ws-stats"><div><span>Czas</span><b class="num">' + fmtDur(st.dur) + '</b></div><div><span>Ćwiczenia</span><b class="num">' + st.exercises + '</b></div>' +
       (st.sets ? '<div><span>Serie</span><b class="num">' + st.sets + '</b></div>' : '') + (st.volume ? '<div><span>Objętość</span><b class="num">' + fmt(st.volume) + '<small> kg</small></b></div>' : st.km ? '<div><span>Dystans</span><b class="num">' + fmt(st.km, st.km % 1 ? 1 : 0) + '<small> km</small></b></div>' : '') + '</div>' +
     (gl.length ? '<div class="ws-sec"><span class="eyebrow">Pracowały</span><div class="ws-groups">' + gl.map(([k, g]) => '<span class="pg">' + groupIcon(k) + GROUP_L[k] + '<small>' + (g.sets ? plSerie(g.sets) : g.sec ? durText(g.sec) : '') + '</small></span>').join('') + '</div></div>' : '') +

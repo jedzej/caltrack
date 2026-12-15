@@ -323,6 +323,31 @@ function mergeRecords(a, b) {
   return [...map.values()].map(r => JSON.parse(JSON.stringify(r)))
     .sort((x, y) => ((x.createdAt || 0) - (y.createdAt || 0)) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
+// The data a report PDF carries (a JSON export cut down to [from, to]), so whoever gets the report can open it in their CalTrack
+// ("Otwórz plik do podglądu") and see the same numbers. Kept: entries and weigh-ins from 63 days before `from` (the energy needs
+// and weight averages look that far back), workouts in the range plus, from a year before it, the earlier sessions of the
+// exercises done in the range (estimated 1RM, "better than before"), the goal records in the range and the one in force at its
+// start, the plans, own exercises and own products those records point to. Deleted records, favourites, recipes, the device
+// and the Drive setup are left out. A new object, `st` untouched.
+const TRIM_LEAD = 63, TRIM_FIT_LEAD = 365;
+function trimExport(st, from, to) {
+  const live = a => (a || []).filter(x => x && !x.deleted), copy = x => JSON.parse(JSON.stringify(x));
+  const lead = addDays(from, -TRIM_LEAD), fitLead = addDays(from, -TRIM_FIT_LEAD);
+  const entries = live(st.entries).filter(e => e.date >= lead && e.date <= to);
+  const weights = live(st.weights).filter(w => w.date >= lead && w.date <= to);
+  const inRange = live(st.workouts).filter(w => w.date >= from && w.date <= to), done = new Set(inRange.flatMap(w => w.items.map(it => it.ex)));
+  const before = live(st.workouts).filter(w => w.date >= fitLead && w.date < from).map(w => ({ ...w, items: w.items.filter(it => done.has(it.ex)) })).filter(w => w.items.length);
+  const workouts = before.concat(inRange);
+  const gl = live(st.goalLog).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0), start = gl.filter(g => g.date < from).pop();
+  const goalLog = (start ? [start] : []).concat(gl.filter(g => g.date >= from && g.date <= to));
+  const planIds = new Set(workouts.map(w => w.planId).filter(Boolean)), plans = live(st.plans).filter(p => planIds.has(p.id));
+  const exIds = new Set(workouts.flatMap(w => w.items.map(it => it.ex)).concat(plans.flatMap(p => (p.items || []).map(it => it.ex))));
+  const prodIds = new Set(entries.map(e => e.customId).filter(Boolean));
+  const settings = { ...copy(st.settings || {}), driveClientId: '', blindMode: false, aiPrompts: [] };
+  delete settings.wipedAt;
+  return copy({ schema: 1, deviceId: '', settings, entries, customProducts: live(st.customProducts).filter(p => prodIds.has(p.id)), weights, recipes: [], favorites: [],
+    goalLog, workouts, plans, exercises: live(st.exercises).filter(x => exIds.has(x.id)) });
+}
 // One weight per day: the app saves a day's weigh-in as 'w:DATE', the Fitatu import as 'fitatu-w-DATE' (and other devices
 // may hold either), so a day can have several live records. The newest change wins; sorted by date.
 function dayWeights(weights) {

@@ -128,6 +128,9 @@ document.addEventListener('click', (ev) => {
     case 'hist-meal-focus': prefSet('histMealFocus', prefGet('histMealFocus') === t.dataset.m ? '' : t.dataset.m); renderAnalytics(); break;
     case 'hist-meal-pct': prefSet('histMealPct', t.dataset.v); renderAnalytics(); break;
     case 'qr-share-file': shareFile(); break;
+    case 'report-gen': reportGenerate(); break;
+    case 'report-share': reportShare(false); break;
+    case 'report-dl': reportShare(true); break;
     case 'recipe-save': openRecipeDialog(null, t.dataset.meal); break;
     case 'recipe-edit': { const r = liveRecipes().find(x => x.id === t.dataset.id); if (r) openRecipeEditor(r); break; }
     case 'recipe-new': openRecipeEditor(null); break;

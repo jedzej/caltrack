@@ -45,9 +45,21 @@ function previewState(st, name) {
   viewEnter(st, 'file', Demo.file.to || todayKey());   // from their last logged day
   flash('Podgląd danych z pliku ' + name + '. Twoje dane są bezpieczne.');
 }
-function previewFile(f) {
+async function previewFile(f) {
   if (!f) return;
-  const msg = $('preview-msg'), r = new FileReader();
+  const msg = $('preview-msg');
+  if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {   // a report PDF (Analizy → Raport): the period's export inside
+    const o = await readPdfPayload(f).catch(() => null);
+    if (!o || o.caltrack !== 'raport' || !o.data) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: to nie jest raport PDF z CalTracka' + (o && o.caltrack ? ' (to plik z ' + (o.caltrack === 'posilek' ? 'posiłkiem' : o.caltrack === 'plan' ? 'planem' : 'treningiem') + ')' : '') + '.'; return; }
+    let st;
+    try { st = normalizeState(o.data); } catch (e) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: ' + e.message; return; }
+    msg.textContent = '';
+    previewState(st, f.name);
+    const ok = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
+    if (ok(o.from) && ok(o.to)) { ui.anRange = { from: o.from, to: o.to, days: null }; ui.date = o.to; render(); }   // the report's period in Analizy
+    return;
+  }
+  const r = new FileReader();
   r.onload = () => {
     let st;
     try { st = parseExport(String(r.result)); } catch (e) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: ' + exportErr(e); return; }
@@ -62,6 +74,7 @@ function demoStop() {
   const wasFile = Demo.on === 'file';
   state = Demo.real.state; local = Demo.real.local;
   Demo.on = null; Demo.real = null; Demo.file = null;
+  if (wasFile) delete ui.anRange;   // a report's period set by the preview: back to your own saved range
   Rest.stop();   // a rest timer started meanwhile
   ui.date = todayKey(); ui.daySum = false; ui.anCalSel = null; ui.goalKind = null; ui.goalEdit = null;
   Sync.set(local.connected ? 'idle' : 'off');

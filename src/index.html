@@ -97,9 +97,10 @@
       <h2 id="h-analytics" class="section">Analizy</h2>
       <div class="stabs an-tabs" role="tablist" aria-label="Rodzaje analiz" id="an-tabs">
         <button type="button" role="tab" data-action="an-tab" data-tab="zywienie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/></svg><span>Żywienie</span></button>
-        <button type="button" role="tab" data-action="an-tab" data-tab="bilans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 8h14M5 8l-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0zM8 20h8"/></svg><span>Bilans i waga</span></button>
+        <button type="button" role="tab" data-action="an-tab" data-tab="bilans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 8h14M5 8l-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0zM8 20h8"/></svg><span>Bilans</span></button>
         <button type="button" role="tab" data-action="an-tab" data-tab="nawyki"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14l2 2 4-4"/></svg><span>Nawyki</span></button>
         <button type="button" role="tab" data-action="an-tab" data-tab="treningi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5v5M6.5 7.5v9M17.5 7.5v9M20.5 9.5v5M6.5 12h11"/></svg><span>Treningi</span></button>
+        <button type="button" role="tab" data-action="an-tab" data-tab="raport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 17v-3M12 17v-5M15.5 17v-2"/></svg><span>Raport</span></button>
         <button type="button" role="tab" data-action="an-tab" data-tab="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5l1.6 4.4a3 3 0 0 0 1.8 1.8L17.8 11.3l-4.4 1.6a3 3 0 0 0-1.8 1.8L10 19.1l-1.6-4.4a3 3 0 0 0-1.8-1.8L2.2 11.3l4.4-1.6a3 3 0 0 0 1.8-1.8z"/><path d="M18 3v4M16 5h4M18.5 15.5v3M17 17h3"/></svg><span>AI</span></button>
       </div>
       <div class="range" id="an-range"></div>
@@ -115,6 +116,7 @@
       <div data-an="bilans" id="an-bilans" class="view"></div>
       <div data-an="nawyki" id="an-nawyki" class="view"></div>
       <div data-an="treningi"><div id="an-treningi" class="view"></div></div>
+      <div data-an="raport" id="an-raport" class="view"></div>
       <div data-an="ai" class="an-ai">
       <div class="set-group" id="ai-data">
         <h3 class="eyebrow" style="margin:0">Dane do udostępnienia</h3>
@@ -394,10 +396,10 @@
 
       <div class="set-group" id="preview-section" data-stab="dane">
         <h3 class="eyebrow" style="margin:0">Podgląd danych z pliku</h3>
-        <p class="small muted" style="margin:0">Otwórz plik JSON wyeksportowany z CalTracka przez inną osobę, np. pacjent pokazuje swój dziennik dietetykowi. Zobaczysz jej posiłki, wagę, cele, treningi i analizy tak, jak widzi je ona. Twoje dane zostają nietknięte: plik nie jest nigdzie zapisywany ani wysyłany, a po zamknięciu podglądu albo odświeżeniu strony wracasz do swoich danych.</p>
+        <p class="small muted" style="margin:0">Otwórz plik JSON wyeksportowany z CalTracka przez inną osobę albo jej raport PDF (Analizy → Raport), np. pacjent pokazuje swój dziennik dietetykowi. Zobaczysz jej posiłki, wagę, cele, treningi i analizy tak, jak widzi je ona. Twoje dane zostają nietknięte: plik nie jest nigdzie zapisywany ani wysyłany, a po zamknięciu podglądu albo odświeżeniu strony wracasz do swoich danych.</p>
         <div id="preview-ctl"></div>
         <div class="data-btns"><label class="btn" for="preview-file" id="preview-open">Otwórz plik do podglądu</label></div>
-        <input type="file" id="preview-file" class="sr-only" accept="application/json,.json">
+        <input type="file" id="preview-file" class="sr-only" accept="application/json,.json,application/pdf,.pdf">
         <div id="preview-msg" class="msg" aria-live="polite"></div>
       </div>
 
@@ -649,10 +651,16 @@
   </div>
 </dialog>
 <dialog id="dlg-wksum" class="dlg-top" aria-labelledby="ws-title">
-  <div class="dlg de">
-    <div class="de-head"><div class="eyebrow" id="ws-eyebrow">Trening zakończony</div><h2 id="ws-title">Gratulacje!</h2></div>
+  <div class="dlg de ws-dlg">
+    <div class="ws-hero">
+      <div class="ws-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ws-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3M8.5 20h7M10 16h4v4h-4z"/></svg></div>
+      <div class="eyebrow" id="ws-eyebrow">Trening zakończony</div>
+      <h2 id="ws-title">Gratulacje!</h2>
+      <div class="ws-name" id="ws-name"></div>
+    </div>
     <div class="ws-body" id="ws-body"></div>
-    <div class="de-actions"><button type="button" class="btn primary" data-action="wsum-ok">Dalej</button></div>
+    <div class="de-actions"><button type="button" class="btn ws-plan" data-action="wsum-plan">Zapisz jako plan</button><button type="button" class="btn primary" data-action="wsum-ok">Zamknij</button></div>
   </div>
 </dialog>
 
@@ -837,6 +845,7 @@
 /*@include js/app/goals.js*/
 /*@include js/app/ai.js*/
 /*@include js/app/analytics.js*/
+/*@include js/app/report.js*/
 /*@include js/app/demo.js*/
 /*@include js/app/events.js*/
 /*@include js/app/boot.js*/

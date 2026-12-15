@@ -292,6 +292,7 @@ function fitAction(a, t) {
       return true;
     }
     case 'wf-confirm': case 'wf-drop': { closeDialog($('dlg-wkfin')); const w = curWorkout(); if (w && !w.endedAt) finishWorkout(w, a === 'wf-confirm'); return true; }
+    case 'wsum-plan': { closeDialog($('dlg-wksum')); const w = ui.wkSummary && liveWorkouts(state).find(x => x.id === ui.wkSummary.id); ui.wkId = null; ui.wkSummary = null; ui.wkBack = null; ui.wkBackDlg = false; if (w) workoutToPlan(w); return true; }   // the plan editor, filled from this workout
     case 'wsum-ok': closeDialog($('dlg-wksum')); if (!(ui.wkSummary && ui.wkSummary.diff)) { ui.wkId = null; ui.wkSummary = null; wkLeave(); render(); scrollTop(); } return true;   // a plan difference still waits on the workout screen
     case 'wk-discard': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } Rest.stop(); ui.wkId = null; commit(); flash('Trening usunięty.'); } return true;
     case 'wk-delete': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } ui.wkId = null; wkLeave(); commit(); flash('Trening usunięty.'); if (ui.wkBackDlg) { ui.wkBackDlg = false; renderWlog(); openDialog($('dlg-wlog')); } } return true;

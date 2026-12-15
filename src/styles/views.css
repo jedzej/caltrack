@@ -288,7 +288,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .xg-d.on { color: var(--ink); } .xg-d.today { color: var(--accent); } .xg-d.sel button { box-shadow: inset 0 -2px 0 var(--ink); }
 .rec-row { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .rec-up { color: var(--ok); font-weight: 700; font-size: 12px; }
-.stabs.an-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.stabs.an-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .an-ai .set-group { margin-top: 10px; }
 .stabs button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 6px 0 7px; margin-bottom: -1.5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .stabs button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -487,7 +487,7 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .eq-note { margin-bottom: 4px; }
 .eq-note:empty { display: none; }
 
-/* Bilans i waga: how the needs come about */
+/* Bilans: how the needs come about */
 .chart-wrap .ne-day { fill: var(--muted); opacity: .16; }
 .chart-wrap .ne-loss { fill: var(--under); opacity: .22; }
 .chart-wrap .ne-gain { fill: var(--warn); opacity: .25; }
@@ -507,3 +507,14 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .pf-t { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); border: 1px solid var(--hair); border-radius: 4px; padding: 0 4px; }
 .pf-t.sure { color: var(--ink); border-color: currentColor; }
 .pf-s { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+
+/* Analizy → Raport */
+.rep { display: grid; gap: 12px; }
+.rep-secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; }
+.rep-sec { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; cursor: pointer; }
+.rep-sec input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; flex: none; }
+.rep-sec small { display: block; color: var(--muted); font-size: 12px; }
+.rep-sec.dim span { color: var(--muted); }
+.rep-gen { justify-self: start; min-height: 46px; padding-inline: 22px; }
+.rep-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--accent-soft); border-radius: 4px; }
+.rep-done > div:first-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }

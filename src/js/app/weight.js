@@ -72,7 +72,7 @@ function renderMeasure() {
 // BMI: the height field (synced setting), today's BMI from the 7-day average (as the weight goal) with its category and the
 // weight range of a normal BMI for that height, and a chart of BMI (7-day average at each weigh-in) over the range with the
 // WHO bands (under 18.5, 18.5–25, 25–30, 30 and over).
-// an: drawn in Analizy → Bilans i waga (no height field there: it is in Pomiar, and its id must stay unique)
+// an: drawn in Analizy → Bilans (no height field there: it is in Pomiar, and its id must stay unique)
 function bmiHTML(list, from, to, width, wCur, an) {
   const cm = state.settings.height || null;
   if (an && !cm) return '<div class="muted small" style="padding:6px 0">Wpisz wzrost w zakładce Pomiar, żeby zobaczyć BMI i jego wykres.</div>';

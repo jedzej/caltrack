@@ -1,5 +1,5 @@
 /* ---------- Analizy: one view with tabs, in both modes ---------- */
-const AN_TABS = ['zywienie', 'bilans', 'nawyki', 'treningi', 'ai'];
+const AN_TABS = ['zywienie', 'bilans', 'nawyki', 'treningi', 'raport', 'ai'];
 // The tab: chosen in this session, else the last one chosen in this mode, else Żywienie (Jedz) / Treningi (Ćwicz).
 function anTab() {
   const t = ui.anTab || prefGet('an:' + ui.mode);
@@ -16,9 +16,10 @@ function renderAnalytics() {
   else if (tab === 'bilans') renderBalanceTab(rg);
   else if (tab === 'nawyki') renderHabitsTab(rg);
   else if (tab === 'treningi') renderTrainingTab(rg);
+  else if (tab === 'raport') renderReportTab(rg);
 }
 const anWidth = id => Math.max(300, Math.min(640, $(id).clientWidth || 600));
-// Bilans i waga: the daily balance against the needs and the plan, what it adds up to vs the scale, the weight chart, needs
+// Bilans: the daily balance against the needs and the plan, what it adds up to vs the scale, the weight chart, needs
 // and the kcal goal over time with the automatic goal's changes.
 function renderBalanceTab(rg) {
   const W = anWidth('an-bilans'), gl = liveGoals(state), im = intakeByDay(), ws = liveWeights();

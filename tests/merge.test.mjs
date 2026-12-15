@@ -7,8 +7,9 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
+const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
+const { trimExport } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
 
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
@@ -714,5 +715,32 @@ test('demoState: 12 weeks ending today, deterministic, valid exercises, weight m
     if (v === 'bulk') assert.ok(d > 2, 'bulk: ' + d.toFixed(1) + ' kg');
     if (v === 'keep') { assert.ok(Math.abs(d) < 1.5, 'keep: ' + d.toFixed(1) + ' kg'); const last = avg(s.weights.slice(-7)); assert.ok(last >= s.settings.wgoal.min - 0.5 && last <= s.settings.wgoal.max + 0.5); }
   }
+});
+test('trimExport: a report period with the lead-in needed for its numbers, nothing deleted, device data dropped', () => {
+  const from = '2026-11-01', to = '2026-11-28';
+  const e = (id, date, extra = {}) => ({ ...entry(id, 1, extra), date });
+  const wk = (id, date, ex, extra = {}) => ({ id, date, name: 'T', items: [{ id: id + 'i', ex, sets: [{ type: 'n', kg: 50, reps: 5, done: true }] }], startedAt: 1, endedAt: 2, createdAt: 1, updatedAt: 1, ...extra });
+  const s = normalizeState({ ...st([e('a', '2026-08-01'), e('b', '2026-09-01', { customId: 'u1' }), e('c', '2026-11-10'), e('d', '2026-11-29'), e('x', '2026-11-12', { deleted: true })]),
+    settings: { goals: { kcal: 2000, p: 120, f: 65, c: 230 }, driveClientId: 'secret', blindMode: true, aiPrompts: [{ id: 'p', name: 'n', text: 't' }], updatedAt: 1, height: 180 },
+    customProducts: [{ id: 'u1', name: 'Mój', kcal: 100, updatedAt: 1 }, { id: 'u2', name: 'Inny', kcal: 50, updatedAt: 1 }],
+    weights: [{ id: 'w1', date: '2026-08-20', kg: 80, updatedAt: 1 }, { id: 'w2', date: '2026-09-15', kg: 79, updatedAt: 1 }, { id: 'w3', date: '2026-11-20', kg: 78, updatedAt: 1 }],
+    goalLog: [{ date: '2026-07-01', kcal: 2100 }, { date: '2026-10-01', kcal: 2000 }, { date: '2026-11-15', kcal: 1900 }, { date: '2026-12-01', kcal: 1800 }],
+    workouts: [wk('o1', '2025-10-01', 'bench'), wk('o2', '2026-06-01', 'bench'), wk('o3', '2026-06-02', 'squat'), wk('o4', '2026-11-05', 'bench', { planId: 'pl1' }), wk('o5', '2026-11-06', 'my-ex'), wk('o6', '2026-11-07', 'bench', { deleted: true })],
+    plans: [{ id: 'pl1', name: 'A', items: [{ ex: 'bench' }] }, { id: 'pl2', name: 'B', items: [{ ex: 'row' }] }],
+    exercises: [{ id: 'my-ex', name: 'Moje', group: 'plecy', type: 'wr' }, { id: 'other', name: 'Inne', group: 'plecy', type: 'wr' }],
+    favorites: [{ id: 'f1', name: 'x' }] });
+  const t = trimExport(s, from, to);
+  assert.deepEqual(t.entries.map(x => x.id), ['b', 'c']);           // 63 days before Nov 1 = Aug 30; Aug 1 and Nov 29 out, deleted out
+  assert.deepEqual(t.weights.map(x => x.id), ['w2', 'w3']);
+  assert.deepEqual(t.goalLog.map(g => g.date), ['2026-10-01', '2026-11-15']);   // the one in force on Nov 1 and the range
+  assert.deepEqual(t.workouts.map(w => w.id).sort(), ['o2', 'o4', 'o5']);        // earlier bench within a year; squat not done in the range
+  assert.deepEqual(t.plans.map(p => p.id), ['pl1']);
+  assert.deepEqual(t.exercises.map(x => x.id), ['my-ex']);
+  assert.deepEqual(t.customProducts.map(x => x.id), ['u1']);
+  assert.equal(t.favorites.length, 0);
+  assert.equal(t.settings.driveClientId, ''); assert.equal(t.settings.blindMode, false); assert.equal(t.settings.aiPrompts.length, 0); assert.equal(t.settings.height, 180);
+  const back = normalizeState(JSON.parse(JSON.stringify(t)));
+  assert.equal(back.entries.length, 2); assert.equal(goalAt(back, '2026-11-01').kcal, 2000);
+  assert.equal(s.entries.length, 5);   // the source is untouched
 });
 console.log(`\n${passed} tests passed`);
