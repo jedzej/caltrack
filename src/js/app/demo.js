@@ -50,7 +50,7 @@ async function previewFile(f) {
   const msg = $('preview-msg');
   if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {   // a report PDF (Analizy → Raport): the period's export inside
     const o = await readPdfPayload(f).catch(() => null);
-    if (!o || o.caltrack !== 'raport' || !o.data) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: to nie jest raport PDF z CalTracka' + (o && o.caltrack ? ' (to plik z ' + (o.caltrack === 'posilek' ? 'posiłkiem' : o.caltrack === 'plan' ? 'planem' : 'treningiem') + ')' : '') + '.'; return; }
+    if (!o || o.caltrack !== 'raport' || !o.data) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: ' + (o && o.caltrack ? 'to plik z ' + (o.caltrack === 'posilek' ? 'posiłkiem' : o.caltrack === 'plan' ? 'planem' : 'treningiem') + ', nie raport.' : 'w tym PDF nie ma danych CalTracka (raport wygenerowany bez dołączonych danych albo inny plik).'); return; }
     let st;
     try { st = normalizeState(o.data); } catch (e) { msg.className = 'msg err'; msg.textContent = 'Nie da się otworzyć tego pliku: ' + e.message; return; }
     msg.textContent = '';

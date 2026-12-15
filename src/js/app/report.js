@@ -12,6 +12,7 @@ function repSections() {
   const o = {}; for (const [k] of REP_SECTIONS) o[k] = !saved || saved[k] !== false;
   return o;
 }
+const repWithData = () => prefGet('report:data') !== 'no';   // the period's data inside the PDF (for "Otwórz plik do podglądu"), on unless turned off
 const repKcalHidden = () => blind() && !ui.historyReveal;
 
 /* The numbers, from the same functions the Analizy tabs use */
@@ -76,6 +77,16 @@ function repLayout(draw, meta) {
     R.y += 4;
   };
   R.empty = t => R.para(t || 'Brak danych w tym okresie.');
+  R.steps = list => {   // numbered steps: a green disc with the number, the text wrapped beside it
+    list.forEach((t, i) => {
+      R.font('400', 21); const lines = wrapLines(ctx, t, R.wd - 70, 6), h = Math.max(48, lines.length * 30 + 12);
+      R.need(h + 8);
+      if (draw) { ctx.fillStyle = RC.accent; ctx.beginPath(); ctx.arc(REP.P + 20, R.y + 22, 20, 0, 7); ctx.fill(); }
+      R.font('800', 22, true); R.text(String(i + 1), REP.P + 20, R.y + 30, '#ffffff', 'center');
+      R.font('400', 21); lines.forEach((l, k) => R.text(l, REP.P + 60, R.y + 29 + k * 30, RC.ink));
+      R.y += h + 8;
+    });
+  };
   // tiles: [{ l, v, unit, lines: [] }] in rows of `per`
   R.tiles = (list, per) => {
     per = per || list.length; const gap = 16, tw = (R.wd - gap * (per - 1)) / per;
@@ -253,7 +264,7 @@ function repOverview(R, D, S) {
     { l: 'Dni z wpisami', v: fmt(st.logged * 100), unit: '%', lines: [logged.size + ' z ' + n + ' dni'] },
     { l: 'Dni z ważeniem', v: fmt(st.weighed * 100), unit: '%', lines: [weighed.size + ' ' + (weighed.size === 1 ? 'ważenie' : 'ważeń')] },
     { l: 'Treningi', v: String(D.workouts.length), lines: [fmt(D.workouts.length / Math.max(1, n / 7), 1) + ' na tydzień'] }], 3);
-  R.para('Dane pochodzą z wpisów użytkownika w aplikacji CalTrack (dziennik posiłków, ważenia, treningi). Wartości odżywcze i zapotrzebowanie są szacunkowe. W pliku PDF zapisane są też dane z tego okresu: można je otworzyć w CalTracku (Ustawienia → Dane → Otwórz plik do podglądu).');
+  R.para('Dane pochodzą z wpisów użytkownika w aplikacji CalTrack (dziennik posiłków, ważenia, treningi). Wartości odżywcze i zapotrzebowanie są szacunkowe.' + (S.withData ? ' Do pliku dołączone są dane z tego okresu: jak je otworzyć w CalTracku, opisuje ostatnia sekcja raportu.' : ''));
 }
 function repNutrition(R, D) {
   R.heading('Żywienie', D.counted.length + ' ' + plDni(D.counted.length) + ' z wpisami');
@@ -406,10 +417,31 @@ function repDiary(R, D) {
   R.table([{ l: 'Produkt', w: 5.4 }, { l: 'Ilość', w: 2.4, a: 'r' }, { l: 'Kcal', w: 1.1, a: 'r' }, { l: 'B', w: 0.9, a: 'r' }, { l: 'T', w: 0.9, a: 'r' }, { l: 'W', w: 0.9, a: 'r' }], rows, { rh: 34, fs: 18 });
 }
 
+// How to open the data attached to the PDF in CalTrack (only when it is attached)
+function repDataHelp(R, D, T) {
+  if (R.y > REP.TOP + 40) R.newPage();   // a page of its own: easy to find, print or pass on
+  R.heading('Dane do podglądu w CalTracku');
+  R.para('Do tego pliku PDF dołączone są dane, z których powstał raport. Można je obejrzeć w aplikacji CalTrack: dziennik posiłków dzień po dniu, wagę, cele, treningi i wszystkie analizy, także w innym ujęciu niż w raporcie.', RC.ink, 21);
+  R.sub('Jak otworzyć');
+  R.steps(['Otwórz CalTrack: jedzej.github.io/caltrack (w przeglądarce na telefonie lub komputerze; nie trzeba zakładać konta).',
+    'Wejdź w Ustawienia (zębatka w prawym górnym rogu) → zakładka Dane.',
+    'W części „Podgląd danych z pliku” wybierz „Otwórz plik do podglądu” i wskaż ten plik PDF.',
+    'Aplikacja pokaże dane z raportu, a Analizy od razu ustawią się na okres ' + dmy(D.from) + ' – ' + dmy(D.to) + '. Podgląd zamykasz przyciskiem „Zamknij podgląd”.']);
+  const days = new Set(T.entries.map(e => e.date)).size;
+  R.sub('Co jest w pliku');
+  R.table([{ l: 'Dane', w: 4 }, { l: 'Zakres', w: 5 }, { l: 'Liczba', w: 2, a: 'r' }], [
+    ['Wpisy w dzienniku', T.entries.length ? dmy(T.entries.reduce((a, e) => e.date < a ? e.date : a, D.to)) + ' – ' + dmy(D.to) : '–', T.entries.length + ' (' + days + ' ' + plDni(days) + ')'],
+    ['Ważenia', T.weights.length ? dmy(T.weights.reduce((a, w) => w.date < a ? w.date : a, D.to)) + ' – ' + dmy(D.to) : '–', String(T.weights.length)],
+    ['Treningi', 'okres raportu i wcześniejsze sesje tych samych ćwiczeń', String(T.workouts.length)],
+    ['Cele', 'obowiązujący na początku okresu i zmiany w nim', String(T.goalLog.length)],
+    ['Plany, własne ćwiczenia i produkty', 'tylko użyte w tych danych', String(T.plans.length + T.exercises.length + T.customProducts.length)]], { zebra: true });
+  R.para('Wpisy i ważenia sięgają 63 dni przed okresem raportu, bo z nich liczone jest zapotrzebowanie i średnie wagi. Podgląd niczego nie zapisuje ani nie wysyła: dane z pliku nie mieszają się z danymi osoby, która go otwiera, a po zamknięciu podglądu albo odświeżeniu strony znikają. Nie ma w nich ustawień synchronizacji ani danych urządzenia.');
+}
+
 /* The whole report -> { blob, name, pages } */
-async function makeReport(from, to, sections) {
+async function makeReport(from, to, sections, withData) {
   try { await Promise.race([Promise.all(['900 64px Archivo', '800 24px Archivo', '700 24px "IBM Plex Sans"', '400 20px "IBM Plex Sans"', '600 20px "IBM Plex Sans"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
-  const D = reportData(from, to), S = { ...sections, kcalOK: !repKcalHidden() };
+  const D = reportData(from, to), S = { ...sections, kcalOK: !repKcalHidden(), withData }, T = withData ? trimExport(state, from, to) : null;
   const meta = { period: dmy(from) + ' – ' + dmy(to) };
   const run = (draw, total) => {
     const R = repLayout(draw, { ...meta, total });
@@ -420,13 +452,14 @@ async function makeReport(from, to, sections) {
     if (S.nawyki && S.kcalOK) repHabits(R, D);
     if (S.treningi) repTraining(R, D);
     if (S.dziennik && S.kcalOK) repDiary(R, D);
+    if (T) repDataHelp(R, D, T);
     R.finish();
     return R;
   };
   const total = run(false).page, R = run(true, total), pages = await Promise.all(R.jpegs);
-  const data = await packPdfData({ caltrack: 'raport', v: 1, from, to, created: Date.now(), data: trimExport(state, from, to) });
+  const data = T ? await packPdfData({ caltrack: 'raport', v: 1, from, to, created: Date.now(), data: T }) : null;
   const blob = buildPdf(pages, data, 'Raport CalTrack ' + meta.period);
-  return { blob, name: 'caltrack-raport-' + from + '-' + to + '.pdf', pages: pages.length };
+  return { blob, name: 'caltrack-raport-' + from + '-' + to + '.pdf', pages: pages.length, withData: !!T };
 }
 
 /* The tab */
@@ -445,18 +478,20 @@ function renderReportTab(rg) {
       return '<label class="rep-sec' + (off || !has[k] ? ' dim' : '') + '"><input type="checkbox" data-rep-sec="' + k + '"' + (S[k] && !off ? ' checked' : '') + (off ? ' disabled' : '') + '><span>' + l +
         (off ? ' <small>ukryte kalorie</small>' : !has[k] ? ' <small>brak danych w okresie</small>' : '') + '</span></label>';
     }).join('') + '</div>' +
+    '<label class="rep-sec rep-data"><input type="checkbox" data-rep-data' + (repWithData() ? ' checked' : '') + '><span>Dołącz dane do podglądu w CalTracku' +
+      '<small>Do pliku trafią posiłki, ważenia, cele i treningi z tego okresu. Odbiorca obejrzy je w swoim CalTracku (instrukcja na końcu raportu).</small></span></label>' +
     (hide ? '<div class="muted small">Włączone „Ukryj kalorie”: raport pomija kalorie i dziennik żywienia.</div>' : '') +
     '<button type="button" class="btn primary rep-gen" data-action="report-gen"' + (ui.reportBusy ? ' disabled' : '') + '>' + (ui.reportBusy ? 'Generuję raport…' : 'Wygeneruj raport PDF') + '</button>' +
-    (r ? '<div class="rep-done"><div><b>' + esc(r.name) + '</b><span class="muted small">' + r.pages + ' ' + (r.pages === 1 ? 'strona' : r.pages % 10 >= 2 && r.pages % 10 <= 4 && (r.pages % 100 < 12 || r.pages % 100 > 14) ? 'strony' : 'stron') + ' · ' + fmt(r.blob.size / 1024 / 1024, 1) + ' MB</span></div>' +
+    (r ? '<div class="rep-done"><div><b>' + esc(r.name) + '</b><span class="muted small">' + r.pages + ' ' + (r.pages === 1 ? 'strona' : r.pages % 10 >= 2 && r.pages % 10 <= 4 && (r.pages % 100 < 12 || r.pages % 100 > 14) ? 'strony' : 'stron') + ' · ' + fmt(r.blob.size / 1024 / 1024, 1) + ' MB' + (r.withData ? ' · z danymi do podglądu' : ' · bez danych') + '</span></div>' +
       '<div class="row">' + (canShareFiles() ? '<button type="button" class="btn primary" data-action="report-share">Udostępnij</button>' : '') + '<button type="button" class="btn" data-action="report-dl">Pobierz ponownie</button></div></div>' : '') +
-    '<p class="small muted" style="margin:0">W pliku są też dane z tego okresu (posiłki, ważenia, cele, treningi). Specjalista otworzy je w swoim CalTracku: Ustawienia → Dane → Otwórz plik do podglądu, bez mieszania z własnymi danymi.</p></div>';
+    '</div>';
 }
 async function reportGenerate() {
   if (ui.reportBusy) return;
   const rg = getRange('anRange', 56), S = repSections();
   if (!REP_SECTIONS.some(([k]) => S[k])) { flash('Zaznacz co najmniej jedną sekcję.'); return; }
   ui.reportBusy = true; renderAnalytics();
-  try { ui.report = { from: rg.from, to: rg.to, ...await makeReport(rg.from, rg.to, S) }; downloadPdf(ui.report.blob, ui.report.name); }   // saved at once; sharing stays a button (it needs a fresh tap)
+  try { ui.report = { from: rg.from, to: rg.to, ...await makeReport(rg.from, rg.to, S, repWithData()) }; downloadPdf(ui.report.blob, ui.report.name); }   // saved at once; sharing stays a button (it needs a fresh tap)
   catch (e) { console.error(e); ui.report = null; flash('Nie udało się przygotować raportu.'); }
   ui.reportBusy = false;
   if (ui.view === 'analytics' && anTab() === 'raport') renderAnalytics();
@@ -470,6 +505,7 @@ async function reportShare(dl) {
   downloadPdf(r.blob, r.name);
 }
 $('an-raport').addEventListener('change', ev => {
+  if (ev.target.dataset && 'repData' in ev.target.dataset) { prefSet('report:data', ev.target.checked ? 'yes' : 'no'); return; }
   const k = ev.target.dataset && ev.target.dataset.repSec; if (!k) return;
   const S = repSections(); S[k] = ev.target.checked; prefSet('report:sections', JSON.stringify(S));
 });

@@ -83,7 +83,8 @@ const ascii = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.l
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const pdfText = t => { t = String(t); let h = 'FEFF'; for (let i = 0; i < t.length; i++) h += t.charCodeAt(i).toString(16).padStart(4, '0').toUpperCase(); return '<' + h + '>'; };   // UTF-16BE text string
 // A PDF of JPEG pages (pages: [{ jpeg: Uint8Array, w, h }], each A4 wide, as tall as its image), data (an object, or bytes
-// already encoded) as base64 in a << /Type /CalTrack >> stream (zip: 'gzip' when the bytes are gzipped, see packPdfData).
+// already encoded) as base64 in a << /Type /CalTrack >> stream (zip: 'gzip' when the bytes are gzipped, see packPdfData);
+// data null: no such stream (object 3 is then an empty dictionary).
 function buildPdf(pages, data, title) {
   const pw = 595.28, parts = [], offs = [], n = pages.length;
   let pos = 0;
@@ -96,9 +97,9 @@ function buildPdf(pages, data, title) {
   put(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));   // %PDF-1.4, then a binary comment
   // 1 catalog, 2 pages, 3 data, 4 info, then per page: page, image, content
   const pageId = i => 5 + i * 3, raw = data instanceof Uint8Array ? data : new TextEncoder().encode(JSON.stringify(data));
-  obj(1, '<< /Type /Catalog /Pages 2 0 R /CalTrack 3 0 R >>');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R' + (data != null ? ' /CalTrack 3 0 R' : '') + ' >>');
   obj(2, '<< /Type /Pages /Kids [' + pages.map((_, i) => pageId(i) + ' 0 R').join(' ') + '] /Count ' + n + ' >>');
-  obj(3, '<< /Type /CalTrack' + (data && data.zip ? ' /Zip /' + data.zip : '') + ' /Length %LEN% >>', ascii(b64(raw)));
+  if (data != null) obj(3, '<< /Type /CalTrack' + (data.zip ? ' /Zip /' + data.zip : '') + ' /Length %LEN% >>', ascii(b64(raw))); else obj(3, '<< >>');
   obj(4, '<< /Title ' + pdfText(title) + ' /Creator (CalTrack) /Producer (CalTrack) >>');
   pages.forEach((pg, i) => {
     const id = pageId(i), ph = Math.round(pw * pg.h / pg.w * 100) / 100;
