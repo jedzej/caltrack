@@ -130,9 +130,7 @@ function tickSet(itemId, si) {
   const f = findItem(itemId); if (!f) return;
   const { w, it } = f, s = it.sets[si], ex = exById(it.ex);
   if (s.done) { s.done = false; touchW(w); commit(); return; }
-  const h = setHint(w, it, si);
-  if (h) for (const k of SET_FIELDS[ex.type]) if (s[k] == null && h[k] != null) s[k] = h[k];
-  if (ex.type === 'r' && s.kg == null) s.kg = 0;
+  Object.assign(s, filledSet(w, it, si));
   if (!setComplete(s, ex.type)) {
     if (ex.type === 'c') { openSetDialog(itemId, si); return; }
     const inp = document.querySelector('input[data-set-f="' + (ex.type === 't' ? 'sec' : 'reps') + '"][data-item="' + itemId + '"][data-si="' + si + '"]');
@@ -141,6 +139,85 @@ function tickSet(itemId, si) {
   }
   s.done = true; touchW(w); commit();
   if (!w.endedAt) Rest.start(restFor(it), ex.name);
+}
+// A set as ticking it would save it: empty fields taken from the hint, bodyweight sets without added kg get 0 kg.
+function filledSet(w, it, si) {
+  const s = { ...it.sets[si] }, type = exById(it.ex).type, h = setHint(w, it, si);
+  if (h) for (const k of SET_FIELDS[type]) if (s[k] == null && h[k] != null) s[k] = h[k];
+  if (type === 'r' && s.kg == null) s.kg = 0;
+  return s;
+}
+
+/* Finishing a workout */
+// Sets not ticked (skipped optional exercises left out, they are dropped quietly): per exercise each set as "✓" would save it,
+// and whether it can be saved at all (a set without reps / time cannot).
+function undoneSets(w) {
+  const out = [];
+  for (const it of w.items) {
+    if (it.optional && !it.sets.some(s => s.done)) continue;
+    const type = exById(it.ex).type, sets = [];
+    let n = 0;
+    it.sets.forEach((s, i) => {
+      if (s.type !== 'w') n++;
+      if (s.done) return;
+      const f = filledSet(w, it, i);
+      sets.push({ i, label: type === 'c' ? '' : s.type === 'w' ? 'R' : String(n), set: f, ok: setComplete(f, type) });
+    });
+    if (sets.length) out.push({ it, type, sets });
+  }
+  return out;
+}
+// "Zakończ trening" with unticked sets: list them and ask: back to the workout, drop them, or tick them all.
+function openFinish(w) {
+  const list = undoneSets(w), st = wStats(w), n = list.reduce((t, x) => t + x.sets.length, 0), ok = list.reduce((t, x) => t + x.sets.filter(s => s.ok).length, 0);
+  $('wf-title').textContent = 'Niepotwierdzone serie (' + n + ')';
+  $('wf-sub').textContent = 'Te serie nie mają „✓”. Co z nimi zrobić?';
+  $('wf-list').innerHTML = list.map(x => '<div class="wf-ex"><b>' + esc(exById(x.it.ex).name) + '</b>' +
+    x.sets.map(s => '<div class="wf-set' + (s.ok ? '' : ' empty') + '">' + (s.label ? '<span class="n' + (s.label === 'R' ? ' w' : '') + '">' + s.label + '</span>' : '') +
+      '<span>' + (s.ok ? esc(setText(s.set, x.type, x.it.ex)) : 'pusta') + '</span></div>').join('') + '</div>').join('');
+  const done = st.sets + st.cardio;
+  $('wf-acts').innerHTML = (ok ? '<button type="button" class="btn primary" data-action="wf-confirm">✓ Zatwierdź ' + (ok === n ? 'wszystkie' : ok) + ' i zakończ' + '</button>' +
+      (ok < n ? '<small class="muted">Puste serie (' + (n - ok) + ') zostaną pominięte.</small>' : '') : '') +
+    (done ? '<button type="button" class="btn" data-action="wf-drop">Odrzuć niepotwierdzone i zakończ</button>' : '') +
+    '<button type="button" class="btn ghost" data-action="dlg-close">Wróć do treningu</button>';
+  openDialog($('dlg-wkfin'));
+}
+// Ends the workout: skipped optional exercises dropped, unticked sets ticked (confirmAll, those that can be) or dropped.
+function finishWorkout(w, confirmAll) {
+  if (confirmAll) for (const x of undoneSets(w)) for (const s of x.sets) if (s.ok) Object.assign(x.it.sets[s.i], s.set, { done: true });
+  w.items = w.items.filter(it => !(it.optional && !it.sets.some(s => s.done)));
+  for (const it of w.items) it.sets = it.sets.filter(s => s.done);
+  w.items = w.items.filter(it => it.sets.length);
+  if (!w.items.length) { w.deleted = true; touchW(w); Rest.stop(); commit(); flash('Usunięto pusty trening.'); return; }
+  w.endedAt = Date.now(); touchW(w);
+  const plan = w.planId && livePlans().find(p => p.id === w.planId), diff = plan && planDiff(plan, w);
+  ui.wkSummary = { id: w.id, recs: workoutRecords(state, w, id => exById(id).type), diff: diff && (diff.added.length || diff.missing.length) ? { planId: plan.id, ...diff } : null };
+  ui.wkId = w.id; Rest.stop(); commit(); scrollTop();
+  openWkSum(w, ui.wkSummary.recs);
+}
+function recText(r) {
+  return exById(r.ex).name + ' · ' + (r.kind === '1RM' ? 'szac. 1RM ' + fmtW(Math.round(r.value * 10) / 10) + ' kg' : r.kind === 'kg' ? 'ciężar ' + fmtW(r.value) + ' kg' : r.kind === 'reps' ? r.value + ' powt.' : r.kind === 'band' ? setText({ band: r.band, reps: r.value }, exById(r.ex).type) : r.kind === 'sec' ? fmtSec(r.value) : r.kind === 'fl' ? distText(r.value, CARDIO_UNITS.fl) : 'dystans ' + distText(r.value, profOf(r.ex)));
+}
+// Shown once, right after "Zakończ trening": the numbers, the muscle groups that worked (working sets each), records,
+// how many workouts this week, and the volume against the last workout from the same plan.
+function openWkSum(w, recs) {
+  const st = wStats(w), groups = new Map();
+  for (const it of w.items) {
+    const ex = exById(it.ex), g = groups.get(ex.group) || { sets: 0, sec: 0 };
+    if (ex.type === 'c') g.sec += it.sets.reduce((t, s) => t + (s.sec || 0), 0); else g.sets += workSets(it.sets).length;
+    groups.set(ex.group, g);
+  }
+  const gl = [...groups].filter(([k, g]) => g.sets || g.sec || k === 'kardio').sort((a, b) => b[1].sets - a[1].sets);
+  const mon = addDays(w.date, -((parseKey(w.date).getDay() + 6) % 7)), nWeek = liveWorkouts(state).filter(o => o.endedAt && o.date >= mon && o.date <= w.date).length;
+  const prev = w.planId && liveWorkouts(state).filter(o => o.id !== w.id && o.endedAt && o.planId === w.planId && (o.date < w.date || (o.date === w.date && o.startedAt < w.startedAt))).sort(workoutOrder)[0];
+  const pv = prev && wStats(prev).volume, dv = pv && st.volume ? Math.round((st.volume / pv - 1) * 100) : null;
+  $('ws-eyebrow').textContent = 'Trening zakończony · ' + w.name;
+  $('ws-body').innerHTML = '<div class="ws-stats"><div><span>Czas</span><b class="num">' + fmtDur(st.dur) + '</b></div><div><span>Ćwiczenia</span><b class="num">' + st.exercises + '</b></div>' +
+      (st.sets ? '<div><span>Serie</span><b class="num">' + st.sets + '</b></div>' : '') + (st.volume ? '<div><span>Objętość</span><b class="num">' + fmt(st.volume) + '<small> kg</small></b></div>' : st.km ? '<div><span>Dystans</span><b class="num">' + fmt(st.km, st.km % 1 ? 1 : 0) + '<small> km</small></b></div>' : '') + '</div>' +
+    (gl.length ? '<div class="ws-sec"><span class="eyebrow">Pracowały</span><div class="ws-groups">' + gl.map(([k, g]) => '<span class="pg">' + groupIcon(k) + GROUP_L[k] + '<small>' + (g.sets ? plSerie(g.sets) : g.sec ? durText(g.sec) : '') + '</small></span>').join('') + '</div></div>' : '') +
+    (recs.length ? '<div class="ws-sec"><span class="eyebrow">Rekordy</span>' + recs.map(r => '<span class="pr">★ ' + esc(recText(r)) + '</span>').join('') + '</div>' : '') +
+    '<div class="ws-note muted">' + nWeek + '. trening w tym tygodniu' + (dv != null ? ' · objętość ' + (dv > 0 ? '+' : dv < 0 ? '−' : '±') + Math.abs(dv) + '% względem poprzedniego razu z tym planem' : '') + '</div>';
+  openDialog($('dlg-wksum'));
 }
 
 /* Rest timer: an end timestamp (survives reloads and the app going to the background). */
@@ -433,8 +510,6 @@ function renderWorkout() {
   const st = wStats(w), active = !w.endedAt;
   let h = '';
   const sm = ui.wkSummary && ui.wkSummary.id === w.id ? ui.wkSummary : null;
-  if (sm) h += '<div class="wk-done"><b class="big">Trening zakończony</b><span>' + fmtDur(st.dur) + ' · ' + st.exercises + ' ćw. · ' + statsText(st) + (st.volume ? ' · ' + fmt(st.volume) + ' kg' : '') + '</span>' +
-    (sm.recs.length ? sm.recs.map(r => '<span class="pr">★ Rekord: ' + esc(exById(r.ex).name) + ' · ' + (r.kind === '1RM' ? 'szac. 1RM ' + fmtW(Math.round(r.value * 10) / 10) + ' kg' : r.kind === 'kg' ? 'ciężar ' + fmtW(r.value) + ' kg' : r.kind === 'reps' ? r.value + ' powt.' : r.kind === 'band' ? setText({ band: r.band, reps: r.value }, exById(r.ex).type) : r.kind === 'sec' ? fmtSec(r.value) : r.kind === 'fl' ? distText(r.value, CARDIO_UNITS.fl) : 'dystans ' + distText(r.value, profOf(r.ex))) + '</span>').join('') : '') + '</div>';
   const pd = sm && sm.diff, dplan = pd && livePlans().find(p => p.id === pd.planId);
   if (dplan) h += '<div class="wk-diff"><b>Ćwiczenia różnią się od planu „' + esc(dplan.name) + '”</b>' +
     (pd.added.length ? '<span class="add">+ dodane: ' + esc(pd.added.map(x => exById(x).name).join(', ')) + '</span>' : '') +

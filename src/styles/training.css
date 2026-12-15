@@ -69,9 +69,6 @@
 .wk-stats b { font-family: var(--font-display); font-weight: 900; font-stretch: 80%; font-size: 22px; }
 .wk-meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .wk-meta input[type="date"] { width: auto; min-height: 34px; padding: 0 6px; font-size: 16px; }
-.wk-done { border-left: 4px solid var(--ok); background: var(--card); padding: 10px 12px; font-size: 14px; display: grid; gap: 4px; }
-.wk-done b.big { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: 20px; text-transform: uppercase; }
-.wk-done .pr { color: var(--ok); font-weight: 600; }
 .wx { background: var(--card); border: 1px solid var(--hair); display: grid; }
 .wx-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: start; padding: 8px 10px 6px; border-bottom: 1px solid var(--line); }
 .wx-head .wx-name { all: unset; cursor: pointer; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: 17px; text-transform: uppercase; letter-spacing: .01em; line-height: 1.15; overflow-wrap: anywhere; color: var(--ink); }
@@ -230,6 +227,26 @@ html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-
 .ws.row.ghost .gh-l { grid-column: span 2; font-size: 11.5px; color: var(--muted); text-align: center; }
 .ws.timeonly.ghost .gh-l { grid-column: span 1; }
 .ws .ck.add { font-size: 20px; color: var(--accent); border-style: dashed; }
+/* "Zakończ trening" with unticked sets, then the one-time summary */
+.wf-list { display: grid; gap: 10px; max-height: 50vh; overflow-y: auto; font-size: 14px; }
+.wf-ex { display: grid; gap: 2px; }
+.wf-set { display: flex; gap: 10px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.wf-set .n { width: 18px; text-align: center; font-weight: 800; color: var(--muted); }
+.wf-set .n.w { color: var(--warn); }
+.wf-set.empty { color: var(--muted); font-style: italic; }
+.wf-acts { display: grid; gap: 8px; border-top: 1px solid var(--line); margin: 4px -12px 0; padding: 10px 12px 0; }
+.wf-acts small { text-align: center; margin-top: -4px; }
+.ws-body { display: grid; gap: 14px; font-size: 14px; }
+.ws-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; font-variant-numeric: tabular-nums; }
+.ws-stats div { display: grid; line-height: 1.1; }
+.ws-stats span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.ws-stats b { font-family: var(--font-display); font-weight: 900; font-stretch: 80%; font-size: 22px; }
+.ws-stats small { font-size: 13px; }
+.ws-sec { display: grid; gap: 6px; }
+.ws-groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ws-groups small { color: var(--muted); font-weight: 400; margin-left: 2px; }
+.ws-sec .pr { color: var(--ok); font-weight: 600; }
+.ws-note { font-size: 13px; }
 .wk-diff { border-left: 4px solid var(--warn); background: var(--card); padding: 10px 12px; display: grid; gap: 4px; font-size: 14px; }
 .wk-diff .add { color: var(--ok); } .wk-diff .miss { color: var(--over); }
 .wk-diff .row { margin-top: 4px; }

@@ -286,19 +286,13 @@ function fitAction(a, t) {
     case 'it-del': if (armed(t)) { const w = curWorkout(), i = w.items.findIndex(x => x.id === t.dataset.item); if (i >= 0) { w.items.splice(i, 1); touchW(w); commit(); } } return true;
     case 'wk-finish': {
       const w = curWorkout(); if (!w) return true;
-      const st = wStats(w);
-      if (!(st.sets + st.cardio)) { if (armed(t)) { w.deleted = true; touchW(w); Rest.stop(); commit(); flash('Usunięto pusty trening.'); } return true; }
-      w.items = w.items.filter(it => !(it.optional && !it.sets.some(s => s.done)));   // skipped optional exercises: drop quietly
-      const undone = w.items.reduce((n, it) => n + it.sets.filter(s => !s.done).length, 0);
-      if (undone) { t.dataset.armLabel = 'Pominąć niezaznaczone serie (' + undone + ') i zakończyć?'; if (!armed(t)) return true; }
-      for (const it of w.items) it.sets = it.sets.filter(s => s.done);
-      w.items = w.items.filter(it => it.sets.length);
-      w.endedAt = Date.now(); touchW(w);
-      const plan = w.planId && livePlans().find(p => p.id === w.planId), diff = plan && planDiff(plan, w);
-      ui.wkSummary = { id: w.id, recs: workoutRecords(state, w, id => exById(id).type), diff: diff && (diff.added.length || diff.missing.length) ? { planId: plan.id, ...diff } : null };
-      ui.wkId = w.id; Rest.stop(); commit(); scrollTop();
+      const st = wStats(w), undone = undoneSets(w);
+      if (!(st.sets + st.cardio) && !undone.some(x => x.sets.some(s => s.ok))) { if (armed(t)) { w.deleted = true; touchW(w); Rest.stop(); commit(); flash('Usunięto pusty trening.'); } return true; }
+      if (undone.length) openFinish(w); else finishWorkout(w, false);
       return true;
     }
+    case 'wf-confirm': case 'wf-drop': { closeDialog($('dlg-wkfin')); const w = curWorkout(); if (w && !w.endedAt) finishWorkout(w, a === 'wf-confirm'); return true; }
+    case 'wsum-ok': closeDialog($('dlg-wksum')); if (!(ui.wkSummary && ui.wkSummary.diff)) { ui.wkId = null; ui.wkSummary = null; wkLeave(); render(); scrollTop(); } return true;   // a plan difference still waits on the workout screen
     case 'wk-discard': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } Rest.stop(); ui.wkId = null; commit(); flash('Trening usunięty.'); } return true;
     case 'wk-delete': if (armed(t)) { const w = curWorkout(); if (w) { w.deleted = true; touchW(w); } ui.wkId = null; wkLeave(); commit(); flash('Trening usunięty.'); if (ui.wkBackDlg) { ui.wkBackDlg = false; renderWlog(); openDialog($('dlg-wlog')); } } return true;
     case 'wk-back': ui.wkId = null; ui.wkSummary = null; wkLeave(); render(); scrollTop(); if (ui.view === 'workout' && ui.wkBackDlg) { ui.wkBackDlg = false; renderWlog(); openDialog($('dlg-wlog')); } return true;
