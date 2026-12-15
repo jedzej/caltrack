@@ -470,7 +470,6 @@ function renderReportTab(rg) {
     bilans: true, nawyki: true, treningi: liveWorkouts(state).some(w => w.date >= rg.from && w.date <= rg.to)
   };
   has.dziennik = has.zywienie;
-  const r = ui.report && ui.report.from === rg.from && ui.report.to === rg.to ? ui.report : null;
   $('an-raport').innerHTML = '<div class="macro-chart rep"><div class="mc-head"><b>Raport PDF</b><span class="muted small">dla dietetyka, trenera lub lekarza</span></div>' +
     '<p class="small" style="margin:0">Okres: <b>' + dmy(rg.from) + ' – ' + dmy(rg.to) + '</b> (' + n + ' ' + plDni(n) + '). Zmienisz go nad zakładkami.</p>' +
     '<div class="rep-secs" role="group" aria-label="Sekcje raportu">' + REP_SECTIONS.map(([k, l, kc]) => {
@@ -482,8 +481,6 @@ function renderReportTab(rg) {
       '<small>Do pliku trafią posiłki, ważenia, cele i treningi z tego okresu. Odbiorca obejrzy je w swoim CalTracku (instrukcja na końcu raportu).</small></span></label>' +
     (hide ? '<div class="muted small">Włączone „Ukryj kalorie”: raport pomija kalorie i dziennik żywienia.</div>' : '') +
     '<button type="button" class="btn primary rep-gen" data-action="report-gen"' + (ui.reportBusy ? ' disabled' : '') + '>' + (ui.reportBusy ? 'Generuję raport…' : 'Wygeneruj raport PDF') + '</button>' +
-    (r ? '<div class="rep-done"><div><b>' + esc(r.name) + '</b><span class="muted small">' + r.pages + ' ' + (r.pages === 1 ? 'strona' : r.pages % 10 >= 2 && r.pages % 10 <= 4 && (r.pages % 100 < 12 || r.pages % 100 > 14) ? 'strony' : 'stron') + ' · ' + fmt(r.blob.size / 1024 / 1024, 1) + ' MB' + (r.withData ? ' · z danymi do podglądu' : ' · bez danych') + '</span></div>' +
-      '<div class="row">' + (canShareFiles() ? '<button type="button" class="btn primary" data-action="report-share">Udostępnij</button>' : '') + '<button type="button" class="btn" data-action="report-dl">Pobierz ponownie</button></div></div>' : '') +
     '</div>';
 }
 async function reportGenerate() {
@@ -491,18 +488,10 @@ async function reportGenerate() {
   const rg = getRange('anRange', 56), S = repSections();
   if (!REP_SECTIONS.some(([k]) => S[k])) { flash('Zaznacz co najmniej jedną sekcję.'); return; }
   ui.reportBusy = true; renderAnalytics();
-  try { ui.report = { from: rg.from, to: rg.to, ...await makeReport(rg.from, rg.to, S, repWithData()) }; downloadPdf(ui.report.blob, ui.report.name); }   // saved at once; sharing stays a button (it needs a fresh tap)
-  catch (e) { console.error(e); ui.report = null; flash('Nie udało się przygotować raportu.'); }
+  try { const r = await makeReport(rg.from, rg.to, S, repWithData()); downloadPdf(r.blob, r.name); }   // one action: made and downloaded, nothing kept
+  catch (e) { console.error(e); flash('Nie udało się przygotować raportu.'); }
   ui.reportBusy = false;
   if (ui.view === 'analytics' && anTab() === 'raport') renderAnalytics();
-}
-async function reportShare(dl) {
-  const r = ui.report; if (!r) return;
-  if (!dl && canShareFiles()) {
-    try { await navigator.share({ files: [new File([r.blob], r.name, { type: 'application/pdf' })], title: 'Raport CalTrack' }); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; }
-  }
-  downloadPdf(r.blob, r.name);
 }
 $('an-raport').addEventListener('change', ev => {
   if (ev.target.dataset && 'repData' in ev.target.dataset) { prefSet('report:data', ev.target.checked ? 'yes' : 'no'); return; }

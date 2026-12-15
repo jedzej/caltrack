@@ -518,5 +518,3 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .rep-data { align-items: flex-start; padding-top: 4px; border-top: 1px solid var(--hair); }
 .rep-data input { margin-top: 2px; }
 .rep-gen { justify-self: start; min-height: 46px; padding-inline: 22px; }
-.rep-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--accent-soft); border-radius: 4px; }
-.rep-done > div:first-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
