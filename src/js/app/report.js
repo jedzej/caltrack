@@ -392,29 +392,67 @@ function repTraining(R, D) {
     W.map((w, i) => { const s = st[i]; return [repDow(w.date) + ' ' + dm2(w.date), w.name || 'Trening', s.dur ? fmtDur(s.dur) : '–', String(s.exercises), String(s.sets), s.volume ? fmt(s.volume) + ' kg' : s.cardioSec ? durText(s.cardioSec) + (s.km ? ' · ' + fmt(s.km, 1) + ' km' : '') : '–']; }), { zebra: true });
 }
 function repDiary(R, D) {
-  R.heading('Dziennik żywienia', 'kcal · białko · tłuszcz · węglowodany');
-  const rows = [], wBy = new Map(D.wIn.map(w => [w.date, w.kg]));
-  const num1 = v => fmt(v, v < 10 && v % 1 ? 1 : 0);
-  let gap = null;
-  const flush = () => { if (!gap) return; rows.push({ group: (gap[0] === gap[1] ? repDow(gap[0]) + ' ' + dmy(gap[0]) : dm2(gap[0]) + ' – ' + dmy(gap[1])) + ': brak wpisów', band: RC.soft }); gap = null; };
+  R.heading('Dziennik żywienia', 'dni × posiłki · kcal posiłku · bilans dnia');
+  if (!D.days.some(d => d.n)) { R.empty('Brak wpisów w tym okresie.'); return; }
+  // a grid: a row per day, a column per meal (its kcal and what was eaten, names only), the day's kcal and macros last;
+  // amounts and per-product numbers stay in the data attached to the PDF
+  const ctx = R.ctx, wBy = new Map(D.wIn.map(w => [w.date, w.kg]));
+  const cols = [{ l: 'Dzień', w: 1.25 }, ...MEALS.map(m => ({ l: MEAL_LABELS[m], w: 1.6, m })), { l: 'Razem', w: 1.45 }];
+  const tot = cols.reduce((t, c) => t + c.w, 0), xs = []; let x = REP.P;
+  for (const c of cols) { xs.push(x); x += c.w / tot * R.wd; }
+  const cw = i => cols[i].w / tot * R.wd, PAD = 8, LH = 21, NL = 19, MAXN = 7;
+  const head = () => {
+    R.font('700', 15); if (R.draw) ctx.letterSpacing = '0.5px';
+    cols.forEach((c, i) => R.text(fitLine(ctx, c.l.toUpperCase(), cw(i) - 2 * PAD), xs[i] + PAD, R.y + 24, RC.muted));
+    if (R.draw) ctx.letterSpacing = '0px';
+    R.line(REP.P, R.y + 36, REP.W - REP.P, R.y + 36, RC.ink, 1.5); R.y += 40;
+  };
+  R.need(200); head(); R.onPage = head;
+  const gapRow = g => {
+    R.need(34); R.rect(REP.P, R.y + 2, R.wd, 30, RC.soft);
+    R.font('400', 16); R.text((g[0] === g[1] ? repDow(g[0]) + ' ' + dm2(g[0]) : dm2(g[0]) + ' – ' + dm2(g[1])) + ': brak wpisów', REP.P + PAD, R.y + 23, RC.muted);
+    R.y += 34;
+  };
+  let gap = null, zebra = 0;
   for (const d of D.days) {
     if (!d.n) { gap = gap ? [gap[0], d.k] : [d.k, d.k]; continue; }
-    flush();
-    const goal = d.goal ? ' · cel ' + fmt(d.goal.kcal) + ' (' + repSg(d.kcal - d.goal.kcal) + ')' : '';
-    rows.push({ group: repDow(d.k) + ' ' + dmy(d.k) + (wBy.has(d.k) ? ' · waga ' + repKg(wBy.get(d.k)) : '') + (d.counted ? '' : ' · dzień niezamknięty'), right: fmt(d.kcal) + ' kcal' + goal + ' · B ' + fmt(d.p) + ' T ' + fmt(d.f) + ' W ' + fmt(d.c), keep: 4 });
-    for (const m of MEALS) {
-      const l = d.list.filter(e => e.meal === m); if (!l.length) continue;
-      const t = sumEntries(l);
-      rows.push({ cells: [MEAL_LABELS[m], '', fmt(t.kcal), fmt(t.p), fmt(t.f), fmt(t.c)], bold: true, keep: 2 });
-      for (const e of l) {
-        const n = entryNutrition(e), amt = e.portion ? portionText(e.portion) + ' (' + fmt(e.grams) + ' g)' : fmt(e.grams) + ' g';
-        rows.push([{ t: '   ' + (e.name || '(bez nazwy)'), s: e.brand }, amt, fmt(n.kcal), num1(n.p), num1(n.f), num1(n.c)]);
+    if (gap) { gapRow(gap); gap = null; }
+    // cells as lines: [text, font weight, px, color]
+    const cells = cols.map((c, i) => {
+      const w = cw(i) - 2 * PAD;
+      if (i === 0) {
+        const l = [[repDow(d.k) + ' ' + dm2(d.k), '700', 18, RC.ink]];
+        if (wBy.has(d.k)) l.push([repKg(wBy.get(d.k)), '400', 15, RC.muted]);
+        if (!d.counted) l.push(['niezamknięty', '400', 15, RC.over]);
+        return l;
       }
-    }
+      if (c.m) {
+        const es = d.list.filter(e => e.meal === c.m); if (!es.length) return [['–', '400', 17, RC.grey]];
+        const l = [[fmt(sumEntries(es).kcal) + ' kcal', '700', 17, RC.ink]];
+        R.font('400', 14);
+        const names = es.map(e => e.name || '(bez nazwy)');
+        wrapLines(ctx, names.join(', '), w, MAXN).forEach(t => l.push([t, '400', 14, RC.muted]));
+        return l;
+      }
+      const l = [[fmt(d.kcal) + ' kcal', '800', 18, RC.ink]];
+      if (d.goal) { const df = d.kcal - d.goal.kcal; l.push(['cel ' + fmt(d.goal.kcal) + ' (' + repSg(df) + ')', '400', 14, RC.muted]); }
+      l.push(['B ' + fmt(d.p) + ' g · T ' + fmt(d.f) + ' g', '400', 15, RC.ink], ['W ' + fmt(d.c) + ' g', '400', 15, RC.ink]);
+      return l;
+    });
+    const lh = l => l[2] <= 14 ? NL : LH;
+    const h = Math.max(...cells.map(l => l.reduce((t, r) => t + lh(r), 0))) + 2 * PAD + 4;
+    R.need(h);
+    if (zebra++ % 2) R.rect(REP.P, R.y, R.wd, h, RC.soft);
+    cells.forEach((l, i) => {
+      let y = R.y + PAD;
+      for (const r of l) { y += lh(r); R.font(r[1], r[2]); R.text(fitLine(ctx, r[0], cw(i) - 2 * PAD), xs[i] + PAD, y - 4, r[3]); }
+    });
+    for (let i = 1; i < cols.length; i++) R.line(xs[i], R.y + 4, xs[i], R.y + h - 4, RC.hair);
+    R.line(REP.P, R.y + h, REP.W - REP.P, R.y + h, RC.hair);
+    R.y += h;
   }
-  flush();
-  if (!D.days.some(d => d.n)) { R.empty('Brak wpisów w tym okresie.'); return; }
-  R.table([{ l: 'Produkt', w: 5.4 }, { l: 'Ilość', w: 2.4, a: 'r' }, { l: 'Kcal', w: 1.1, a: 'r' }, { l: 'B', w: 0.9, a: 'r' }, { l: 'T', w: 0.9, a: 'r' }, { l: 'W', w: 0.9, a: 'r' }], rows, { rh: 34, fs: 18 });
+  if (gap) gapRow(gap);
+  R.onPage = null; R.y += 14;
 }
 
 // How to open the data attached to the PDF in CalTrack (only when it is attached)
