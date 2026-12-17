@@ -518,3 +518,12 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .rep-data { align-items: flex-start; padding-top: 4px; border-top: 1px solid var(--hair); }
 .rep-data input { margin-top: 2px; }
 .rep-gen { justify-self: start; min-height: 46px; padding-inline: 22px; }
+.mshare > div { gap: 3px; container-type: inline-size; }   /* Analizy → Żywienie: energy from macronutrients; intake (average) and the current goal per macro */
+.mshare .ms-name::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; background: var(--mc); border-radius: 2px; }
+.mshare .ms-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; padding: 0; border: 0; }   /* not a tile: .wstats div pads and borders every div */
+.mshare .ms-row span { flex: 0 0 4.6em; font-size: 9.5px; }
+.mshare .ms-row b { color: var(--mc); }
+.mshare .ms-row small { font-size: 11px; }
+.mshare .ms-goal b { font-size: 16px; font-weight: 800; color: var(--ink); }
+.mshare .ms-name .ls { display: none; }
+@container (max-width: 150px) { .mshare .ms-row span { flex-basis: 100%; } .mshare .ms-name .lf { display: none; } .mshare .ms-name .ls { display: inline; } .mshare .ms-goal { margin-top: 2px; } }   /* phone: the label above its value, so the grams fit */

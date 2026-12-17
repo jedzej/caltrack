@@ -116,6 +116,17 @@ function renderHistory(rg) {
     '<div class="macro-chart"><div class="mc-head"><b>' + nm + '</b><span class="muted small num">' + goalLabel(k) + ' · średnio ' + fmt(avgOf(k)) + ' g</span></div>' +
     '<div class="chart-wrap">' + barChart(days, k, gArr(k), 'g', W, 150, nm + ' w wybranym okresie na tle celu') + '</div></div>').join('');
   const logged = days.filter(counted);
+  // Energy from macronutrients: the period's split (all the days with entries added up, as the gram averages above) and each day
+  const avgSh = macroShares({ p: avgOf('p'), f: avgOf('f'), c: avgOf('c') });
+  const lastG = days.length && days[days.length - 1].goal, gSh = lastG && lastG.kcal > 0 ? macroShares(lastG) : null;   // the goal in force now (end of the period)
+  const anyG = days.some(d => d.goal && d.goal.kcal > 0 && macroShares(d.goal));
+  const shRow = (cls, l, pc, g) => '<div class="ms-row' + cls + '"><span>' + l + '</span><b class="num">' + pc + '<i>%</i></b><small class="num">' + g + ' g</small></div>';
+  const shareCard = '<div class="macro-chart"><div class="mc-head"><b>Energia z makroskładników</b><span class="muted small">% kcal z białka, tłuszczu i węglowodanów</span></div>' +
+    (avgSh ? '<div class="wstats mshare">' + MACRO_SER.map(([k, nm]) => '<div style="--mc:var(--m-' + k + ')"><span class="ms-name"><span class="lf">' + nm + '</span><span class="ls">' + (k === 'c' ? 'Węglow.' : nm) + '</span></span>' +
+      shRow('', 'spożycie', fmt(avgSh[k]), fmt(avgOf(k))) + (gSh ? shRow(' ms-goal', 'cel', fmt(gSh[k]), fmt(lastG[k])) : '') + '</div>').join('') + '</div>' +
+      '<div class="muted small">Spożycie: średnio w okresie (' + logged.length + ' ' + (logged.length === 1 ? 'dzień' : 'dni') + ' z wpisami)' + (gSh ? '; cel: obecny' : '') + '. Białko i węglowodany 4 kcal/g, tłuszcz 9 kcal/g.' + (anyG ? ' Linie na wykresie: podział celu obowiązującego w danym dniu.' : '') + '</div>' : '') +
+    '<div class="chart-legend">' + MACRO_SER.map(([k, nm]) => '<span class="ml" style="--mc:var(--m-' + k + ')">' + nm + '</span>').join('') + (anyG ? '<span class="lg-goal">podział celu</span>' : '') + '</div>' +
+    '<div class="chart-wrap">' + macroShareChart(days, W, 180, 'Udział białka, tłuszczu i węglowodanów w energii każdego dnia na tle podziału celu') + '</div></div>';
   const avg = logged.length ? logged.reduce((s, d) => s + d.t.kcal, 0) / logged.length : 0;
   const inGoal = logged.filter(d => goalStatus(d.t.kcal, d.goal && d.goal.kcal) === 'ok').length;
   const list = days.some(d => d.n) ? '' : '<div class="empty">Brak wpisów w wybranym okresie.</div>';   // the days themselves: in the calendar above
@@ -143,7 +154,7 @@ function renderHistory(rg) {
     '<div class="mc-head"><b>Spożycie kalorii</b><span class="muted small">kcal dziennie</span></div>' +
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span>' + (logged.some(d => !(d.goal && d.goal.kcal > 0)) ? '<span class="nogoal">bez celu</span>' : '') + '<span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
-    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + macroCharts + list;
+    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + shareCard + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
 }

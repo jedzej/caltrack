@@ -285,6 +285,47 @@ function mealStackChart(days, g, W, H, aria, key = 'kcal', pct = false, focus = 
   if (!pct) svg += goalLineSVG(g, days.length, padL, bw, y);
   return svg + '</svg>';
 }
+// Energy from macronutrients: protein and carbs 4 kcal/g, fat 9 kcal/g; the shares add up to 100% of those three.
+const MACRO_KCAL = { p: 4, f: 9, c: 4 }, MACRO_SER = [['p', 'Białko'], ['f', 'Tłuszcz'], ['c', 'Węglowodany']];
+function macroShares(t) {
+  const e = { p: MACRO_KCAL.p * (t.p || 0), f: MACRO_KCAL.f * (t.f || 0), c: MACRO_KCAL.c * (t.c || 0) }, s = e.p + e.f + e.c;
+  return s > 0 ? { p: e.p / s * 100, f: e.f / s * 100, c: e.c / s * 100, e } : null;
+}
+// Each day a 100% bar split into protein / fat / carbs energy (bottom to top); dashed step lines at the boundaries of the
+// split of the goal in force that day (gaps on days without a goal). Days without entries stay empty.
+function macroShareChart(days, W, H, aria) {
+  const padL = 40, padR = 8, padT = 14, padB = 26;
+  const y = v => padT + (H - padT - padB) * (1 - v / 100), bw = (W - padL - padR) / days.length;
+  const sh = days.map(d => d.n ? macroShares(d.t) : null), gs = days.map(d => d.goal && d.goal.kcal > 0 ? macroShares(d.goal) : null);
+  const tips = days.map((d, i) => [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), !sh[i] ? 'brak wpisów' : fmt(sh[i].e.p + sh[i].e.f + sh[i].e.c) + ' kcal z makro' + (d.partial ? ' · dzień w toku' : ''), '', d.k,
+    sh[i] ? MACRO_SER.slice().reverse().map(([k, nm]) => [nm, fmt(sh[i][k]) + '% · ' + fmt(d.t[k]) + ' g' + (gs[i] ? ' (cel ' + fmt(gs[i][k]) + '%)' : ''), '--m-' + k]) : []]);
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-sync="hist" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
+  for (let v = 0; v <= 100; v += 25) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
+  svg += '</g><g class="axis">';
+  for (let v = 0; v <= 100; v += 25) svg += '<text x="' + (padL - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + v + '%</text>';
+  const tick = days.length <= 45 ? 7 : Math.ceil(days.length / 6 / 7) * 7;
+  days.forEach((d, i) => { if ((days.length - 1 - i) % tick === 0) { const dd = parseKey(d.k); svg += '<text x="' + (padL + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + dd.getDate() + '.' + String(dd.getMonth() + 1).padStart(2, '0') + '</text>'; } });
+  svg += '</g>';
+  const gap = bw >= 6 ? 2 : 1, inset = Math.min(2, bw * .15);
+  days.forEach((d, i) => {
+    const s = sh[i]; if (!s) return;
+    let acc = 0;
+    for (const [k] of MACRO_SER) {
+      const v = s[k]; if (!(v > 0)) continue;
+      const y0 = y(acc), y1 = y(acc + v); acc += v;
+      const h = y0 - y1 - (acc < 100 - 1e-9 ? gap : 0);
+      if (h <= 0.3) continue;
+      svg += '<rect class="seg' + (d.partial ? ' dim' : '') + '" style="--mc:var(--m-' + k + ')" x="' + (padL + bw * i + inset).toFixed(1) + '" y="' + (y0 - h).toFixed(1) + '" width="' + Math.max(1, bw - 2 * inset).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
+    }
+  });
+  for (const b of [s => s.p, s => s.p + s.f]) {   // the two boundaries, as steps where the goal changes
+    let p = '';
+    gs.forEach((s, i) => { if (!s) return; const x0 = (padL + bw * i).toFixed(1), x1 = (padL + bw * (i + 1)).toFixed(1), yy = y(b(s)).toFixed(1);
+      p += (i > 0 && gs[i - 1] ? 'L' : 'M') + x0 + ' ' + yy + 'L' + x1 + ' ' + yy; });
+    if (p) svg += '<path class="goal" d="' + p + '"/>';
+  }
+  return svg + '</svg>';
+}
 // Calendar heatmap: rows = weekdays (Mon–Sun), columns = 12 weeks; the arrows move the window by 3 weeks, from the
 // current week back to the first entry (independent of the History range). Colour = how the day kept that day's goal, as
 // everywhere in the app: blue under, green within the tolerance, red over; under/over get stronger the further from the goal.
