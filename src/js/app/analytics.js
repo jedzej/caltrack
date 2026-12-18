@@ -194,10 +194,47 @@ function renderHabitsTab(rg) {
       return '<div class="food-row"><span class="food-i num">' + (i + 1) + '</span><span class="food-n">' + esc(f.name) + (f.brand ? ' <span class="muted small">' + esc(f.brand) + '</span>' : '') + '<i class="food-bar"><s style="width:' + (f[by] / max * 100).toFixed(1) + '%"></s></i></span><span class="food-v num">' + val + '</span></div>';
     }).join('') + '</div>' + (foods.length > 10 ? '<div class="muted small">' + foods.length + ' produktów w tym okresie; pokazane 10 pierwszych.</div>' : '')
       : '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div>') + '</div>';
+  h += mealSizesHTML(rg, W);
   const days = []; for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) { const x = im.get(k); days.push({ k, kcal: x ? x.kcal : 0, counted: !!x && x.n > 0 && dayDone(k) }); }
   const status = planStatus(days);
   h += planFoodsHTML(days, status) + planDaysHTML(status) + planWeekdaysHTML(status);
   $('an-nawyki').innerHTML = h;
+}
+// Meal sizes: per meal, the kcal of each time it was eaten in the period, as a horizontal box: the line from min to max, the box
+// where the middle half of the meals fall (Q1–Q3), the median as a thin line in it and the mean as a dot; the numbers in a table below.
+function mealSizesHTML(rg, W) {
+  const t = todayKey(), skip = new Set(t >= rg.from && t <= rg.to && !dayDone(t) ? [t] : []);
+  const r = mealSizes(state.entries, rg.from, rg.to, skip), mc = mealCfg(), meals = MEALS.filter(m => r[m] || mc[m].on);
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Wielkość posiłków</b><span class="muted small">kcal w jednym posiłku</span></div>';
+  if (!meals.some(m => r[m])) return h + '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div></div>';
+  const padL = 84, padR = 14, padT = 6, padB = 24, rowH = 30, H = padT + rowH * meals.length + padB;
+  const hi = Math.max(...meals.map(m => r[m] ? r[m].max : 0)), step = niceStep(hi), top = Math.ceil(hi / step) * step || step;
+  const x = v => padL + (W - padL - padR) * v / top, X = v => x(v).toFixed(1);
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Wielkość posiłków: średnia, środkowa połowa, minimum i maksimum kcal w posiłku"><g class="grid">';
+  for (let v = 0; v <= top + 1e-9; v += step) svg += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + padT + '" y2="' + (H - padB) + '"/>';
+  svg += '</g><g class="axis">';
+  for (let v = 0; v <= top + 1e-9; v += step) svg += '<text x="' + X(v) + '" y="' + (H - 8) + '" text-anchor="middle">' + fmt(v) + '</text>';
+  meals.forEach((m, i) => svg += '<text class="ms-lbl" x="0" y="' + (padT + rowH * i + rowH / 2 + 4).toFixed(1) + '">' + MEAL_LABELS[m] + '</text>');
+  svg += '</g>';
+  meals.forEach((m, i) => {
+    const s = r[m]; if (!s) return;
+    const cy = padT + rowH * i + rowH / 2, bh = 14, c = 'style="--mc:var(--meal-' + m + ')"';
+    svg += '<g class="ms-box" ' + c + '><line class="wh" x1="' + X(s.min) + '" x2="' + X(s.max) + '" y1="' + cy + '" y2="' + cy + '"/>' +
+      '<line class="wh" x1="' + X(s.min) + '" x2="' + X(s.min) + '" y1="' + (cy - 5) + '" y2="' + (cy + 5) + '"/><line class="wh" x1="' + X(s.max) + '" x2="' + X(s.max) + '" y1="' + (cy - 5) + '" y2="' + (cy + 5) + '"/>' +
+      '<rect x="' + X(s.q1) + '" y="' + (cy - bh / 2) + '" width="' + Math.max(1.5, x(s.q3) - x(s.q1)).toFixed(1) + '" height="' + bh + '" rx="2"/>' +
+      '<line class="md" x1="' + X(s.median) + '" x2="' + X(s.median) + '" y1="' + (cy - bh / 2) + '" y2="' + (cy + bh / 2) + '"/>' +
+      '<circle cx="' + X(s.mean) + '" cy="' + cy + '" r="4"/><title>' + MEAL_LABELS[m] + ': średnio ' + fmt(s.mean) + ' kcal, połowa posiłków ' + fmt(s.q1) + '–' + fmt(s.q3) + ', min ' + fmt(s.min) + ', max ' + fmt(s.max) + ' (' + s.n + '×)</title></g>';
+  });
+  svg += '</svg>';
+  const r10 = v => fmt(Math.round(v / 10) * 10);
+  h += '<div class="chart-wrap">' + svg + '</div>' +
+    '<div class="ms-legend muted small"><span><i class="ms-k dot"></i>średnio</span><span><i class="ms-k box"></i>połowa posiłków</span><span><i class="ms-k md"></i>mediana</span><span><i class="ms-k wh"></i>min–max</span></div>' +
+    '<div class="pd-meals ms-tbl"><div class="pd-hd"><span>Posiłek</span><span>Średnio</span><span>Połowa posiłków</span><span>Min–max</span></div>' +
+    meals.map(m => { const s = r[m];
+      return '<div class="pd-row"><span>' + MEAL_LABELS[m] + ' <small>' + (s ? s.n + '×' : '') + '</small></span>' + (s ? '<span class="num"><b>' + r10(s.mean) + '</b></span><span class="num">' + r10(s.q1) + '–' + r10(s.q3) + '</span><span class="num">' + r10(s.min) + '–' + r10(s.max) + '</span>'
+        : '<span class="muted">—</span><span></span><span></span>') + '</div>'; }).join('') + '</div>' +
+    '<div class="muted small">Posiłek to wszystko, co wpisane w nim jednego dnia; dni bez tego posiłku się nie liczą' + (skip.size ? ', dzisiejszy dzień w toku też nie' : '') + '. Połowa posiłków mieści się w zakresie od dolnego do górnego kwartyla, po ćwierć jest poniżej i powyżej.</div></div>';
+  return h;
 }
 const plDni = n => n === 1 ? 'dzień' : 'dni';
 // Days that kept the plan vs the others, as two tables (two cards): a row per meal (average kcal a day) and per macro (share of kcal and grams

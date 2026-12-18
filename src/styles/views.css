@@ -527,3 +527,17 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .mshare .ms-goal b { font-size: 16px; font-weight: 800; color: var(--ink); }
 .mshare .ms-name .ls { display: none; }
 @container (max-width: 150px) { .mshare .ms-row span { flex-basis: 100%; } .mshare .ms-name .lf { display: none; } .mshare .ms-name .ls { display: inline; } .mshare .ms-goal { margin-top: 2px; } }   /* phone: the label above its value, so the grams fit */
+.ms-box { color: var(--mc); }   /* Analizy → Nawyki: meal sizes, a horizontal box per meal */
+.ms-box .wh { stroke: currentColor; stroke-width: 1.5; }
+.ms-box rect { fill: color-mix(in srgb, currentColor 30%, transparent); stroke: currentColor; stroke-width: 1.5; }
+.ms-box .md { stroke: currentColor; stroke-width: 2; }
+.ms-box circle { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+.chart-wrap .axis .ms-lbl { font-size: 12px; fill: var(--ink); }
+.ms-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ms-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ms-k { display: inline-block; flex: none; }
+.ms-k.dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink); }
+.ms-k.box { width: 16px; height: 9px; border: 1.5px solid var(--muted); background: color-mix(in srgb, var(--muted) 30%, transparent); border-radius: 2px; }
+.ms-k.md { width: 2px; height: 11px; background: var(--muted); }
+.ms-k.wh { width: 16px; height: 1.5px; background: var(--muted); }
+.ms-tbl .pd-hd, .ms-tbl .pd-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); }
