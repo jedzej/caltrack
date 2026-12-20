@@ -491,9 +491,13 @@
     <div class="dm-body">
     <button type="button" class="dm-when" id="dm-when" data-action="multi-when" aria-haspopup="dialog"><span class="dw-l">Dodaj do</span><b id="dm-when-txt"></b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
     <div id="dm-copy-pane" hidden>
-      <div class="dcp-swap"><div class="dcp-arrows" aria-hidden="true"></div><button type="button" class="dcp-swap-btn" id="dm-cp-swap" data-action="mcp-swap" title="Zamień: skąd ↔ dokąd" aria-label="Zamień, skąd i dokąd kopiować"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button></div>
-      <button type="button" class="dm-when" id="dm-cp-when" data-action="multi-when" data-which="cp" aria-haspopup="dialog"><span class="dw-l">Skąd</span><b id="dm-cp-when-txt"></b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+      <div class="dcp-route">
+        <button type="button" class="dcp-end" id="dm-cp-when" data-action="multi-when" data-which="cp" aria-haspopup="dialog"><span class="dw-l">Skąd</span><b id="dm-cp-meal"></b><span class="dcp-day" id="dm-cp-day"></span></button>
+        <svg class="dcp-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+        <button type="button" class="dcp-end" id="dm-cp-to" data-action="multi-when" aria-haspopup="dialog"><span class="dw-l">Dokąd</span><b id="dm-cp-to-meal"></b><span class="dcp-day" id="dm-cp-to-day"></span></button>
+      </div>
       <div class="in-meal dcp-list" id="dm-cp-list"></div>
+      <label class="dcp-move"><input type="checkbox" id="dm-cp-move"><span><b>Przenieś zamiast kopiować</b><small class="muted" id="dm-cp-move-sub"></small></span></label>
     </div>
     <div id="dm-scan-pane" hidden></div>
     <div id="dm-file-pane" class="dm-file" hidden>
@@ -801,6 +805,14 @@
       <button type="submit" class="btn primary sm" id="wbf-ok">Ustaw cel wagowy</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-confirm" class="dlg-top" aria-labelledby="cf-title">
+  <div class="dlg de">
+    <div class="de-head"><h2 id="cf-title">Na pewno?</h2></div>
+    <p class="cf-text" id="cf-text"></p>
+    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button><button type="button" class="btn primary sm" id="cf-ok">OK</button></div>
+  </div>
 </dialog>
 
 <dialog id="dlg-check" aria-labelledby="dc-title">

@@ -52,6 +52,14 @@ function copyEntries(items, date, meal, forcePlan) {   // -> new ids; meal null 
     grams: e.grams, per100: { ...e.per100 }, createdAt: now + i, updatedAt: now + i, deleted: false, ...(forcePlan ? { planned: true } : planFlag(date)), ...(e.portion ? { portion: { ...e.portion } } : {}) }); });
   return ids;
 }
+// "Kopiuj z…" / "Kopiuj do…": the other meal on the same day. dir -1: the nearest earlier meal with entries (else a later one
+// with entries, else the visible meal before); dir 1: the visible meal after (else the one before).
+function otherMeal(date, meal, dir) {
+  const c = mealCfg(), shown = MEALS.filter(x => c[x].on || x === meal), i = shown.indexOf(meal);
+  const order = dir < 0 ? [...shown.slice(0, i).reverse(), ...shown.slice(i + 1)] : [...shown.slice(i + 1), ...shown.slice(0, i).reverse()];
+  if (dir < 0) { const has = new Set(liveEntries(state, date).map(e => e.meal)), w = order.find(x => has.has(x)); if (w) return w; }
+  return order[0] || meal;
+}
 // Default source day for "Kopiuj": the most recent of the previous 7 days that has this meal, else the day before.
 function copySourceDay(date, meal) {
   for (let d = 1; d <= 7; d++) { const k = addDays(date, -d); if (eatenEntries(state, k).some(e => e.meal === meal)) return k; }

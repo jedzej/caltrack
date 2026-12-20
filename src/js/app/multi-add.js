@@ -114,6 +114,7 @@ let multiTimer = null;
 // cp: the "Kopiuj" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
 function openMulti(date, meal, mode, target, cp) {
   ui.multi = { date: date || ui.date, meal: meal || ui.prefMeal || nowMeal(), rows: [], skipped: [], found: [], target: target || null, ...(cp ? { cp: { ...cp, off: new Set() } } : {}) };
+  $('dm-cp-move').checked = false;
   $('dm-when').hidden = $('dmm-copy').hidden = target === 'recipe';
   document.querySelector('#dlg-multi .dm-mode').classList.toggle('no-copy', target === 'recipe');
   $('multi-text').value = ''; $('dm-search').value = '';
@@ -132,6 +133,7 @@ function setMultiMode(mode) {
   $('dm-multi-pane').hidden = mode !== 'multi';
   $('dm-scan-pane').hidden = mode !== 'scan';
   $('dm-copy-pane').hidden = mode !== 'copy';
+  $('dm-when').hidden = m.target === 'recipe' || mode === 'copy';   // "Kopiuj" has its own "Dokąd" next to "Skąd"
   $('dm-file-pane').hidden = mode !== 'file';
   $('dm-ok').hidden = mode !== 'multi' && mode !== 'copy';
   $('dm-photo').hidden = mode !== 'scan';
@@ -144,7 +146,7 @@ function setMultiMode(mode) {
     if (was !== 'file') $('dm-file').click();
     return;
   }
-  if (mode === 'copy') { if (!m.cp) m.cp = { date: copySourceDay(m.date, m.meal), meal: m.meal, off: new Set() }; renderMultiCopy(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
+  if (mode === 'copy') { if (!m.cp) m.cp = { date: copySourceDay(m.date, m.meal), meal: m.meal, off: new Set() }; m.cp.move = $('dm-cp-move').checked; renderMultiCopy(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return; }
   updateMultiOk();
   if (mode === 'search') renderMultiSearch();
   // focus synchronously inside the tap handler: iOS only raises the keyboard for focus() during a user gesture
@@ -221,10 +223,12 @@ const pickHead = (title, items, off) => { const on = items.filter((e, i) => !off
   return '<div class="im-head"><b>' + title + '</b><span class="muted small num">' + (items.length ? (on.length < items.length ? on.length + ' z ' : '') + items.length + ' poz.' + (blind() ? '' : ' · <span id="dcp-tot">' + fmt(sum.kcal) + '</span> kcal') : '') + '</span></div>'; };
 function renderMultiCopy() {
   const m = ui.multi, cp = m && m.cp; if (!cp) return;
-  $('dm-cp-when-txt').textContent = MEAL_LABELS[cp.meal] + ' · ' + dayTitle(cp.date).toLowerCase();
+  $('dm-cp-meal').textContent = MEAL_LABELS[cp.meal]; $('dm-cp-day').textContent = dayTitle(cp.date);
+  $('dm-cp-to-meal').textContent = MEAL_LABELS[m.meal]; $('dm-cp-to-day').textContent = dayTitle(m.date);
   const items = mealItems(cp.date, cp.meal);
   $('dm-cp-list').innerHTML = pickHead('Pozycje', items, cp.off) +
     (items.length ? pickRowsHTML(items, cp.off, 'data-mcp-on') : '<div class="im-empty">Brak wpisów w tym posiłku.</div>');
+  $('dm-cp-move-sub').textContent = 'Zaznaczone pozycje znikną z: ' + MEAL_LABELS[cp.meal].toLowerCase() + ' · ' + dayTitle(cp.date).toLowerCase() + '.';
   renderMultiLeft();
   updateMultiOk();
 }
@@ -232,7 +236,7 @@ function updateMultiOk() {
   const m = ui.multi; if (!m) return;
   if (m.mode === 'copy') {
     const n = mealItems(m.cp.date, m.cp.meal).filter((e, i) => !m.cp.off.has(i)).length, same = m.cp.date === m.date && m.cp.meal === m.meal;
-    $('dm-ok').disabled = !n || same; $('dm-ok').textContent = same ? 'To ten sam posiłek' : 'Kopiuj' + (n ? ' (' + n + ')' : '');
+    $('dm-ok').disabled = !n || same; $('dm-ok').textContent = same ? 'To ten sam posiłek' : (m.cp.move ? 'Przenieś' : 'Kopiuj') + (n ? ' (' + n + ')' : '');
   } else { const n = (m.rows || []).length; $('dm-ok').textContent = 'Dodaj' + (n ? ' (' + n + ')' : ''); $('dm-ok').disabled = !n; }
 }
 function renderMultiLeft() {
@@ -379,12 +383,24 @@ function confirmMulti(ev) {
   if (m.mode === 'copy') {
     const items = mealItems(m.cp.date, m.cp.meal).filter((e, i) => !m.cp.off.has(i));
     if (!items.length || (m.cp.date === m.date && m.cp.meal === m.meal)) return;
-    const ids = copyEntries(items, m.date, m.meal);
-    closeDialog($('dlg-multi'));
-    ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
-    commit();
-    { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
-    flash('Skopiowano ' + ids.length + ' poz. → ' + MEAL_LABELS[m.meal].toLowerCase() + (m.date > todayKey() ? ' (plan)' : ''), ids, true);
+    const where = (d, meal) => MEAL_LABELS[meal].toLowerCase() + ' · ' + dayTitle(d).toLowerCase();
+    const run = () => {
+      const ids = copyEntries(items, m.date, m.meal), now = Date.now();
+      if (m.cp.move) for (const e of items) { e.deleted = true; e.updatedAt = now; }   // "Przenieś": the items leave the source meal
+      closeDialog($('dlg-multi'));
+      ui.date = m.date; ui.view = 'diary'; ui.daySum = false; ui.multi = null;
+      commit();
+      { const el = document.querySelector('#day-meals .meal[data-meal="' + m.meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
+      const msg = (m.cp.move ? 'Przeniesiono ' : 'Skopiowano ') + ids.length + ' poz. → ' + MEAL_LABELS[m.meal].toLowerCase() + (m.date > todayKey() ? ' (plan)' : '');
+      if (!m.cp.move) { flash(msg, ids, true); return; }
+      flash(msg, () => {   // "Cofnij": the copies go, the items come back to the source meal
+        const t = Date.now(), back = new Set(items.map(e => e.id));
+        for (const e of state.entries) { if (ids.includes(e.id)) { e.deleted = true; e.updatedAt = t; } else if (back.has(e.id)) { e.deleted = false; e.updatedAt = t; } }
+        commit();
+      });
+    };
+    if (!m.cp.move) { run(); return; }
+    askConfirm('Przenieść ' + items.length + ' poz.?', 'Pozycje trafią do: ' + where(m.date, m.meal) + ' i znikną z: ' + where(m.cp.date, m.cp.meal) + '.', 'Przenieś', run);
     return;
   }
   if (m.mode !== 'multi' || !m.rows.length) return;

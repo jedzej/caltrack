@@ -84,11 +84,6 @@ document.addEventListener('click', (ev) => {
     case 'multi-meal': ui.multi.meal = t.dataset.meal; renderMultiPickers(); if (ui.multi.mode === 'search' && !$('dm-search').value.trim()) renderMultiSearch(); break;
     case 'dm-mode': setMultiMode(t.dataset.mode); break;
     case 'mcp-meal': ui.multi.cp.meal = t.dataset.meal; ui.multi.cp.off = new Set(); renderMultiPickers(); break;
-    case 'mcp-swap': {   // "Kopiuj": copy the other way round (source and target swap places)
-      const m = ui.multi, cp = m && m.cp; if (!cp) break;
-      [m.date, cp.date] = [cp.date, m.date]; [m.meal, cp.meal] = [cp.meal, m.meal]; cp.off = new Set();
-      t.classList.toggle('flip'); renderMultiPickers(); break;
-    }
     case 'dm-pick': {   // product from the popup search -> the usual entry dialog, preset to the popup's day and meal
       const m = ui.multi, p = m && m.found[+t.dataset.idx]; if (!p) break;
       const back = popupBack(m);
@@ -116,8 +111,9 @@ document.addEventListener('click', (ev) => {
       if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); (ui.multi.pickP || (ui.multi.pickP = {}))[prodKey(c)] = c; r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); r.portion = portionFor(r.item, c, c.basic ? c : r.basic, r.grams); }
       closeDialog($('dlg-alt')); renderMultiList(); break;
     }
-    case 'copy-from': openMulti(ui.date, t.dataset.meal, 'copy'); break;
-    case 'copy-to': { const today = todayKey(); openMulti(ui.date === today ? addDays(today, 1) : today, t.dataset.meal, 'copy', null, { date: ui.date, meal: t.dataset.meal }); break; }
+    // "Kopiuj z…" / "Kopiuj do…": the other meal starts on the same day (the one before or after it); day and meal can be changed
+    case 'copy-from': { const m = t.dataset.meal; openMulti(ui.date, m, 'copy', null, { date: ui.date, meal: otherMeal(ui.date, m, -1) }); break; }
+    case 'copy-to': { const m = t.dataset.meal; openMulti(ui.date, otherMeal(ui.date, m, 1), 'copy', null, { date: ui.date, meal: m }); break; }
     case 'share-meal': shareMeal(t.dataset.meal); break;
     case 'hist-heat-key': prefSet('histHeatKey', t.dataset.k); renderAnalytics(); break;
     case 'day-info': if (!t.closest('.blind-bar')) openDayInfo(); break;
@@ -449,6 +445,7 @@ $('dcp-list').addEventListener('change', ev => {
   if (ev.target.checked) c.off.delete(+i); else c.off.add(+i);
   renderCopy();
 });
+$('dm-cp-move').addEventListener('change', ev => { if (ui.multi && ui.multi.cp) { ui.multi.cp.move = ev.target.checked; renderMultiCopy(); } });
 $('dm-cp-list').addEventListener('change', ev => {
   const i = ev.target.dataset.mcpOn, m = ui.multi; if (i == null || !m || !m.cp) return;
   if (ev.target.checked) m.cp.off.delete(+i); else m.cp.off.add(+i);

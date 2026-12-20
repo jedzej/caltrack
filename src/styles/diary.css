@@ -105,15 +105,19 @@
 .day-del svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dcp-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: -4px; }
 .dcp-list .entry { cursor: default; }
-/* "Kopiuj": the arrows between "Dodaj do" and "Skąd", with a round button in their middle that swaps the two */
-.dcp-swap { position: relative; display: grid; place-items: center; height: 40px; margin: -4px 0; }
-.dcp-swap .dcp-arrows { position: absolute; left: 0; right: 0; top: 13px; margin: 0 -12px; }
-.dcp-swap-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--accent); cursor: pointer; transition: transform .25s ease; }
-.dcp-swap-btn.flip { transform: rotate(180deg); }
-.dcp-swap-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.dcp-swap-btn:active { background: var(--soft); }
-/* "Kopiuj": faint up arrows between the target ("Dodaj do posiłku") above and the source ("Skąd skopiować") below */
-.dcp-arrows { height: 14px; margin: 2px -12px -2px; background: linear-gradient(90deg, transparent, var(--muted) 22%, var(--muted) 78%, transparent); opacity: .5;   /* fades out towards both edges */ -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cpath d='M14 12.5v-11M10 5.5l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 28px 14px round no-repeat; }
+/* "Kopiuj": three columns, "Skąd" | an arrow to the right | "Dokąd" (each opens the day and meal picker) */
+.dcp-route { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 6px; align-items: center; }
+.dcp-end { display: grid; gap: 2px; min-width: 0; min-height: 64px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.dcp-end .dw-l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.dcp-end b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dcp-end .dcp-day { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dcp-arrow { width: 26px; height: 26px; justify-self: center; stroke: var(--muted); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+/* "Przenieś zamiast kopiować" under the items: the picked items leave the source meal */
+.dcp-move { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: start; margin-top: 10px; padding: 4px 13px 2px; cursor: pointer; }
+.dcp-move input[type=checkbox] { margin-top: 1px; }
+.dcp-move span { display: grid; gap: 2px; }
+.dcp-move small { font-size: 12.5px; }
+.cf-text { margin: 0; }
 #dm-list { border: 0; background: none; padding: 0; }
 #multi-text { min-height: 60px; font: 16px/1.35 var(--font-body); resize: vertical; }
 .dm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 2px 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--hair); }
@@ -202,7 +206,7 @@
 .ck-row .eb { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .ck-row .eg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .ck-row .eg small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
-.ck-row input[type=checkbox], .dm-row.ck input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.ck-row input[type=checkbox], .dm-row.ck input[type=checkbox], .dcp-move input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .dm-row.ck > * { grid-row: auto; }
 .dm-row.ck { grid-template-columns: auto minmax(0, 1fr) auto auto; }
 

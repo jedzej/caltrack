@@ -239,6 +239,12 @@ function saveEntry() {
   if (wasAdd) { const el = document.querySelector('#day-meals .meal[data-meal="' + meal + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }
 }
 
+// "Na pewno?": a small modal over the current one; ok runs only after its confirming button.
+function askConfirm(title, text, okLabel, ok) {
+  $('cf-title').textContent = title; $('cf-text').textContent = text; $('cf-ok').textContent = okLabel;
+  $('cf-ok').onclick = () => { closeDialog($('dlg-confirm')); ok(); };
+  openDialog($('dlg-confirm'));
+}
 /* ---------- Two-step confirm ---------- */
 const ICONS = {from: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M20 4l-9 9M11 7v6h6"/></svg>', to: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M11 13l9-9M14 4h6v6"/></svg>', share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>', del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', recipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M12 6v6M9 9h6"/></svg>', more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>', plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
 // The meal's "⋮": a modal with what can be done with the meal as tiles (copy from / to another day, save as recipe, share;
@@ -249,8 +255,8 @@ function openMealActions(m) {
   const it = (action, icon, label) => '<button type="button" data-action="' + action + '" data-meal="' + m + '">' + icon + '<span>' + label + '</span></button>';
   $('ma-eyebrow').textContent = dayTitle(ui.date) + (n ? ' · ' + n + ' ' + plWpis(n) : '');
   $('ma-title').textContent = MEAL_LABELS[m];
-  $('ma-list').innerHTML = it('copy-from', ICONS.from, 'Kopiuj z innego dnia') +
-    (n ? it('copy-to', ICONS.to, 'Kopiuj do innego dnia') + it('recipe-save', ICONS.recipe, 'Zapisz jako przepis') + it('share-meal', ICONS.share, 'Udostępnij') : '');
+  $('ma-list').innerHTML = it('copy-from', ICONS.from, 'Kopiuj z…') +
+    (n ? it('copy-to', ICONS.to, 'Kopiuj do…') + it('recipe-save', ICONS.recipe, 'Zapisz jako przepis') + it('share-meal', ICONS.share, 'Udostępnij') : '');
   const del = $('ma-delete'); disarm(del); del.hidden = !n; del.dataset.meal = m;
   openDialog($('dlg-mact'));
 }
