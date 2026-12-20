@@ -1,12 +1,12 @@
 {
- "fetched": 40536,
- "generated": "2026-12-15T21:56:44+00:00",
- "kept": 24163,
- "reject_duplicate_content": 514,
+ "fetched": 40703,
+ "generated": "2026-12-20T21:16:53+00:00",
+ "kept": 24268,
+ "reject_duplicate_content": 515,
  "reject_kcal_inconsistent": 329,
- "reject_missing_macros": 9476,
- "reject_no_name": 6022,
+ "reject_missing_macros": 9530,
+ "reject_no_name": 6029,
  "reject_out_of_range": 32,
  "source": "csv_export",
- "source_count_poland": 40536
+ "source_count_poland": 40703
 }
