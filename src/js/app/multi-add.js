@@ -1,6 +1,8 @@
 /* ---------- Multi-add from free text / dictation ---------- */
 const UNIT_FALLBACK_G = { lyzka: 15, lyzeczka: 5, garsc: 30, szklanka: 250, kromka: 60, plaster: 15, kostka: 5, zabek: 5, kubek: 150, puszka: 300, opakowanie: 200, kawalek: 50, talerz: 300, kulka: 125, galka: 50, butelka: 500, kieliszek: 100, kufel: 500, arkusz: 275 };
 const FOOD_STOP = new Set(['z', 'ze', 'w', 'na', 'do', 'od', 'dla', 'troche', 'jakis', 'jakies', 'jakiegos', 'okolo', 'ok', 'tego', 'ten', 'ta', 'to']);
+// A name without what follows "bez": "Herbata (napar, bez cukru)" is not a match for "cukru".
+const withoutBez = n => n.replace(/(^| )bez( .*|$)/, '').trim();
 const prodKey = p => p.recipeId ? 'r:' + p.recipeId : p.code ? 'c:' + p.code : p.customId ? 'u:' + p.customId : 'n:' + fold(p.name) + '|' + fold(p.brand || '');
 // -> { p, basic, tier: 'all' | 'first' | 'db', cands } ; basic = best generic product (lends piece weights), cands = alternatives to pick from
 function matchFood(name, history) {
@@ -8,21 +10,23 @@ function matchFood(name, history) {
   if (!words.length) return null;
   const all = [0, 1].map(sh => words.map(w => foodStem(w, sh)));
   const first = words.length > 1 ? [0, 1].map(sh => [foodStem(words[0], sh)]) : [];
-  const starts = (hay, st) => hay.split(' ').some(w => w.startsWith(st) && w.length <= st.length + 4);   // stem starts a word of similar length
+  const fits = (w, st, t) => w.startsWith(st) && !wordClash(t, w);
+  const starts = (hay, st, t) => hay.split(' ').some(w => fits(w, st, t) && w.length <= st.length + 4);   // stem starts a word of similar length
   const local = (stems, typed) => {   // history + basic products, every stem must start a word; sorted best first
     const found = [];
     const consider = (p, isHist, rank) => {
-      const n = fold(p.name), hay = n + ' ' + fold(p.brand || '') + ' ' + (p.norm || '');
-      if (!starts(n + ' ' + (p.norm || ''), stems[0]) || !stems.every(st => starts(hay, st))) return;
+      // m: what the name and aliases may match ("norm" begins with the name, then the aliases)
+      const n = fold(p.name), norm = p.norm || '', m = withoutBez(n) + ' ' + (norm.startsWith(n) ? norm.slice(n.length) : norm), hay = m + ' ' + fold(p.brand || '');
+      if (!starts(m, stems[0], typed[0]) || !stems.every((st, i) => starts(hay, st, typed[i]))) return;
       const extra = n.split(' ').filter(w => !stems.some(st => w.startsWith(st))).length;
       // Several products whose name starts with the typed word: the one eaten most recently wins (history comes newest first),
       // ahead of recipes, favourites and basic products. A name that only contains the word ("Masło do chleba" for "chleb")
       // keeps the usual order.
-      const head = n.startsWith(stems[0]);
+      const head = fits(n.split(' ')[0], stems[0], typed[0]);
       // How far the name's words are from the typed ones: "masła" fits "Masło" but not "Maślanka", which only shares the stem.
       // A loose fit loses the history bonus and ranks behind the close ones.
       const off = stems.reduce((a, st, i) => {
-        const ws = (n + ' ' + (p.norm || '')).split(' ').filter(w => w.startsWith(st));
+        const ws = m.split(' ').filter(w => fits(w, st, typed[i]));
         return a + (ws.length ? Math.min(...ws.map(w => Math.max(0, Math.abs(w.length - (typed[i] || st).length) - 2))) : 0);
       }, 0);
       // A typed word that is word for word an alias but not in the name ("pomidorki" for "Pomidor koktajlowy").
@@ -49,14 +53,15 @@ function matchFood(name, history) {
       exact.score = -1000.5;   // ahead of recipes and favourites, behind a recent one that fits as well
     }
     const nr = found.length;
-    for (const r of liveRecipes()) if (r.items.length && fold(r.name).startsWith(stems[0])) consider(recipeAsProduct(r), false);   // a recipe only when its name starts with the first word
+    for (const r of liveRecipes()) if (r.items.length && fits(fold(r.name).split(' ')[0], stems[0], words[0])) consider(recipeAsProduct(r), false);   // a recipe only when its name starts with the first word
     for (let i = nr; i < found.length; i++) found[i].score -= 1000;
     const nf = found.length;
     for (const f of liveFavs()) { if (f.recipeId) continue; const fp = favToProduct(f); if (fp) consider(fp, false); }
     for (let i = nf; i < found.length; i++) found[i].score -= 500;   // priority: recipes, favourites, basic products / history, then the OFF database
     return found.sort((x, y) => x.score - y.score);
   };
-  const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => !p.basic && !p.restaurant && starts(fold(p.name), stems[0]) && stems.every(st => starts(fold(p.name + ' ' + (p.brand || '')), st)));
+  const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => { const n = withoutBez(fold(p.name));
+    return !p.basic && !p.restaurant && starts(n, stems[0], words[0]) && stems.every((st, i) => starts(n + ' ' + fold(p.brand || ''), st, words[i])); });
   const pack = (list, tier, stems) => {
     const seen = new Set(), cands = [];
     for (const p of [...list, ...db(stems)]) { const k = prodKey(p); if (!seen.has(k)) { seen.add(k); cands.push(p); } if (cands.length >= 12) break; }

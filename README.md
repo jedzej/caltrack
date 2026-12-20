@@ -43,7 +43,7 @@ więc wyszukiwanie działa bez internetu i bez serwera.
 | `scripts/fitatu_to_caltrack.py` | to samo z plików CSV wyeksportowanych z Fitatu (+ opcjonalnie JSON z wagami) |
 | `scripts/hevy_to_caltrack.py` | treningi z eksportu CSV z Hevy → plik do importu w CalTracku (treningi + własne ćwiczenia) |
 | `data/products_pl.json` | baza produktów (format opisany niżej) |
-| `data/basic_pl.json` | ~280 produktów podstawowych (pieczywo, warzywa, owoce, mięso, mąki, nabiał, typowe obiady i zupy z porcją, kebab, pizza…) z wagą sztuki / kromki / łyżki / porcji; w wyszukiwarce zawsze na górze |
+| `data/basic_pl.json` | ~280 produktów podstawowych (pieczywo, warzywa, owoce, mięso, mąki, nabiał, typowe obiady i zupy z porcją, kebab, pizza…) z wagą sztuki / kromki / łyżki / porcji; w wyszukiwarce zawsze na górze. Opcjonalna kolumna `forms`: odmiany słowa produktu, gdy inny produkt ma ten sam rdzeń (oliwa: „oliwa oliwy oliwę…”, oliwki: „oliwki oliwek…”); w „Lista” słowo z `forms` jednego produktu nie pasuje do słowa z `forms` innego |
 | `data/restaurants_pl.json` | dania sieci restauracji (McDonald's, KFC, Burger King, Subway) z marką i porcjami sieci; w wyszukiwarce zaraz za produktami podstawowymi, ze znacznikiem „restauracja”; w „Lista” wybierane, gdy wpiszesz nazwę sieci („frytki z kfc”) albo nic innego nie pasuje |
 | `data/sample.json` | ~30 przykładowych produktów, używane gdy brak prawdziwej bazy |
 | `src/index.html` | szkielet aplikacji: HTML i linie `/*@include ścieżka*/`, które `build.py` zastępuje plikami z `src/` |

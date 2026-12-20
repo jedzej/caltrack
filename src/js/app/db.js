@@ -32,7 +32,7 @@ async function loadDB() {
 function builtinProducts(src, prefix, flag) {
   const raw = src && src.rows || [], F = src && src.fields || [], ix = n => F.indexOf(n), col = (r, n) => ix(n) >= 0 ? r[ix(n)] : undefined;
   return raw.map(r => ({ code: prefix + col(r, 'id'), customId: null, name: col(r, 'name'), brand: col(r, 'brand') || '', qty: '', kcal: col(r, 'kcal'), p: col(r, 'p'), f: col(r, 'f'), c: col(r, 'c'), serv: null, [flag]: true,
-    units: (col(r, 'units') || []).map(u => ({ one: u[0], few: u[1], many: u[2], g: u[3] })), norm: fold(col(r, 'name') + ' ' + (col(r, 'aliases') || '') + ' ' + (col(r, 'brand') || '')), nname: fold(col(r, 'name')) }));
+    units: (col(r, 'units') || []).map(u => ({ one: u[0], few: u[1], many: u[2], g: u[3] })), forms: col(r, 'forms') || '', norm: fold(col(r, 'name') + ' ' + (col(r, 'aliases') || '') + ' ' + (col(r, 'brand') || '')), nname: fold(col(r, 'name')) }));
 }
 const BASIC = builtinProducts(BASIC_RAW, 'b:', 'basic');
 const RESTAURANT = builtinProducts(RESTAURANT_RAW, 'r:', 'restaurant');
@@ -42,6 +42,12 @@ const RESTAURANT = builtinProducts(RESTAURANT_RAW, 'r:', 'restaurant');
   for (const r of RESTAURANT) { const w = new Set(fold(r.norm).split(' ')); by.set(r.brand, by.has(r.brand) ? new Set([...by.get(r.brand)].filter(x => w.has(x))) : w); }
   for (const r of RESTAURANT) r.brandNorm = (fold(r.brand) + ' ' + [...by.get(r.brand)].filter(x => !r.nname.split(' ').includes(x)).join(' ')).trim();
 })();
+// Words with one stem that name different foods ("oliwy" is olive oil, "oliwek" olives): a basic product may list the
+// inflected forms of its word in "forms" (data/basic_pl.json). A typed word never fits a name word listed for another basic
+// product, so "15 g oliwy" does not find "Oliwki" nor "15 oliwek" "Oliwa z oliwek" (whose first word is "oliwa").
+const BASIC_FORMS = new Map();
+for (const b of BASIC) for (const w of fold(b.forms).split(' ').filter(Boolean)) (BASIC_FORMS.get(w) || BASIC_FORMS.set(w, new Set()).get(w)).add(b.code);
+const wordClash = (a, b) => { const x = BASIC_FORMS.get(a), y = BASIC_FORMS.get(b); return !!(x && y && ![...x].some(c => y.has(c))); };
 const BUILTIN_BY_CODE = new Map([...BASIC, ...RESTAURANT].map(b => [b.code, b]));
 function unitWord(u, n) {
   if (n !== Math.floor(n)) return u.few;
