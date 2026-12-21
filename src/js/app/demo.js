@@ -12,7 +12,7 @@ function viewEnter(st, kind, date) {
   if (!Demo.on) { Demo.real = { state, local }; clearTimeout(Sync.timer); }
   Demo.on = kind;
   state = st;
-  local = { fileId: null, connected: false, lastSync: 0, wHide: (Demo.real.local.wHide || []).slice() };
+  local = { fileId: null, connected: false, lastSync: 0, wHide: (Demo.real.local.wHide || []).slice(), wAvg: Demo.real.local.wAvg };
   ui.date = date; ui.daySum = false; ui.anCalSel = null; ui.goalKind = null; ui.goalEdit = null;
   render();
 }

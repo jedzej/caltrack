@@ -90,7 +90,7 @@ function needsCaption(days, res) {
   const pts = days.map((d, i) => res[i] && res[i].tdee > 0 ? { k: d.k, v: Math.round(res[i].tdee / 10) * 10, r: res[i] } : null).filter(Boolean);
   if (!pts.length) return '<div class="trend muted">Linia zapotrzebowania pojawi się przy dodanych posiłkach i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z ostatnich 14 dni).</div>';
   const last = pts[pts.length - 1], r = last.r, note = r.uncertain ? 'niepewne, początek śledzenia' : r.held ? 'wstrzymane od ' + dayTitle(r.held).toLowerCase() + ' (zmiana diety)' : r.low && r.low.length ? 'mało danych' : '';
-  return '<div class="trend" title="Średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg). Po zmianie diety i na początku śledzenia pomijany jest pierwszy spadek wagi (woda, glikogen).">Zapotrzebowanie ≈ <b>' + fmt(last.v) + ' kcal/dzień</b>' +
+  return '<div class="trend" title="Średnio zjedzone kcal z ' + (r.cl ? r.cl + ' dni (długość cyklu)' : '14 dni') + ' minus energia zmiany wagi (7700 kcal/kg). Po zmianie diety i na początku śledzenia pomijany jest pierwszy spadek wagi (woda, glikogen).">Zapotrzebowanie ≈ <b>' + fmt(last.v) + ' kcal/dzień</b>' +
     ' <span class="muted">' + [r.held ? '' : 'jesz ' + fmt(r.intake) + ' kcal, waga ' + fmtDiff(r.dKg) + ' kg/tydz.', note].filter(Boolean).map(x => '· ' + x).join(' ') + '</span></div>';
 }
 // Analizy → Żywienie (rg: the range chosen above the tabs)

@@ -28,7 +28,7 @@ function whyLabel(m) {
   return m.rate === 0 ? 'utrzymanie (blisko środka przedziału)' : WHY_L.keep;
 }
 function autoMetaText(m) {
-  return (m.kgN ? 'śr. waga z 7 dni ' : 'waga ') + fmt(m.kg, 1) + ' kg' + (m.kgN ? ' (' + m.kgN + ' ' + (m.kgN === 1 ? 'ważenie' : m.kgN < 5 ? 'ważenia' : 'ważeń') + ')' : '') + ' (cel ' + fmt(m.min, 1) + '–' + fmt(m.max, 1) + '), zapotrzebowanie ≈ ' + fmt(m.tdee) + ' kcal (' + 'śr. z 14 dni ' + fmt(m.intake) + ' kcal/dzień, waga ' + fmtDiff(m.dKg) + ' kg/tydz., ' + (m.method === 'trend' ? 'trend z ważeń' : 'średnie 14-dniowe') + ') → ' + whyLabel(m) + (m.why === 'keep' ? '' : ' ' + fmt(m.rate, 1) + ' kg/tydz.');
+  return (m.kgN ? 'śr. waga z ' + (m.cl ? 'cyklu (' + m.cl + ' dni) ' : '7 dni ') : 'waga ') + fmt(m.kg, 1) + ' kg' + (m.kgN ? ' (' + m.kgN + ' ' + (m.kgN === 1 ? 'ważenie' : m.kgN < 5 ? 'ważenia' : 'ważeń') + ')' : '') + ' (cel ' + fmt(m.min, 1) + '–' + fmt(m.max, 1) + '), zapotrzebowanie ≈ ' + fmt(m.tdee) + ' kcal (' + 'śr. z ' + (m.cl || 14) + ' dni ' + fmt(m.intake) + ' kcal/dzień, waga ' + fmtDiff(m.dKg) + ' kg/tydz., ' + (m.method === 'trend' ? 'trend z ważeń' : m.method === 'avgCycle' ? 'średnie z cykli' : 'średnie 14-dniowe') + ') → ' + whyLabel(m) + (m.why === 'keep' ? '' : ' ' + fmt(m.rate, 1) + ' kg/tydz.');
 }
 function lowDataNote(low) {
   return '<span class="wg-low">Mało danych: ' + esc(low.join(', ')) + '. Cel jest orientacyjny: im więcej dni z dodanymi posiłkami i ważeń (najlepiej kilka w tygodniu), tym dokładniej.</span>';
@@ -55,7 +55,7 @@ function runAutoGoal(force, always) {
   const wg = state.settings.wgoal; if (!wg || !wg.on) return null;
   const today = todayKey(), lastW = liveWeights().filter(w => w.date <= today).pop();
   if (!force && lastW && liveGoals(state).some(g => isAutoGoal(g) && g.meta && g.meta.wDate >= lastW.date)) return null;
-  const r = autoGoal(wg, intakeDays(addDays(today, -63), today), liveWeights(), today);
+  const r = autoGoal(wg, intakeDays(addDays(today, -77), today), liveWeights(), today, cycLenNow(today));
   ui.autoErr = r.err || null; ui.autoNeedWeight = !!r.needWeight;
   if (r.err) {
     // Nothing calculated yet: don't fall back to the old manual (or default) goal. From today the goal is "pending" (no kcal
@@ -95,7 +95,7 @@ function renderWGoal(force) {
 // macros; when it cannot be calculated yet (no weigh-in in 7 days, needs unknown…), why.
 function renderWgCalc() {
   const el = $('wg-calc'); if (!el || !$('wg-p')) return;
-  const today = todayKey(), wg = readWGoal(), rangeErr = wgRangeErr(wg), r = rangeErr ? { err: rangeErr } : autoGoal(wg, intakeDays(addDays(today, -63), today), liveWeights(), today), k = wg.mode;
+  const today = todayKey(), wg = readWGoal(), rangeErr = wgRangeErr(wg), r = rangeErr ? { err: rangeErr } : autoGoal(wg, intakeDays(addDays(today, -77), today), liveWeights(), today, cycLenNow(today)), k = wg.mode;
   $('wg-' + k).value = r.err ? '' : numIn(r[k]);
   el.innerHTML = r.err ? esc(r.err) : wgEquationHTML(r, wg);
 }

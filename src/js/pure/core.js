@@ -261,7 +261,7 @@ function macroGramsFromPct(kcal, pp, fp, cp) {
   return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
 }
 function defaultState(deviceId) {
-  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...NO_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...NO_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], cycles: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
 }
 function normalizeState(s) {
   if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
@@ -272,7 +272,7 @@ function normalizeState(s) {
   const g = st.goals || {};
   base.settings = {
     goals: { kcal: num(g.kcal, 0), p: num(g.p, 0), f: num(g.f, 0), c: num(g.c, 0) },   // none saved: no goal
-    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), bands: normBands(st.bands), aiPrompts: normAiPrompts(st.aiPrompts), ...(num(st.height, 0) >= 100 && num(st.height, 0) <= 250 ? { height: Math.round(num(st.height, 0)) } : {}), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
+    blindMode: !!st.blindMode, driveClientId: typeof st.driveClientId === 'string' ? st.driveClientId : '', meals: normMealCfg(st.meals), wgoal: normWGoal(st.wgoal), bands: normBands(st.bands), aiPrompts: normAiPrompts(st.aiPrompts), ...(st.cycle ? { cycle: true } : {}), ...(num(st.height, 0) >= 100 && num(st.height, 0) <= 250 ? { height: Math.round(num(st.height, 0)) } : {}), ...(num(st.wipedAt, 0) > 0 ? { wipedAt: num(st.wipedAt, 0) } : {}), updatedAt: num(st.updatedAt, 0)
   };
   base.entries = s.entries.filter(e => e && typeof e.id === 'string' && typeof e.date === 'string').map(e => ({
     id: e.id, date: e.date, meal: MEALS.includes(e.meal) ? e.meal : 'kolacja', code: e.code || null, customId: e.customId || null,
@@ -287,6 +287,10 @@ function normalizeState(s) {
   }));
   base.weights = (Array.isArray(s.weights) ? s.weights : []).filter(w => w && typeof w.id === 'string' && typeof w.date === 'string').map(w => ({
     id: w.id, date: w.date, kg: num(w.kg, 0), createdAt: num(w.createdAt, 0), updatedAt: num(w.updatedAt, 0), deleted: !!w.deleted
+  }));
+  // Menstrual cycles: one record per period start ('c:DATE'), only the date
+  base.cycles = (Array.isArray(s.cycles) ? s.cycles : []).filter(c => c && typeof c.id === 'string' && typeof c.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c => ({
+    id: c.id, date: c.date, createdAt: num(c.createdAt, 0), updatedAt: num(c.updatedAt, 0), deleted: !!c.deleted
   }));
   base.recipes = (Array.isArray(s.recipes) ? s.recipes : []).filter(r => r && typeof r.id === 'string').map(r => ({
     id: r.id, name: String(r.name || ''),
@@ -344,7 +348,7 @@ function trimExport(st, from, to) {
   const exIds = new Set(workouts.flatMap(w => w.items.map(it => it.ex)).concat(plans.flatMap(p => (p.items || []).map(it => it.ex))));
   const prodIds = new Set(entries.map(e => e.customId).filter(Boolean));
   const settings = { ...copy(st.settings || {}), driveClientId: '', blindMode: false, aiPrompts: [] };
-  delete settings.wipedAt;
+  delete settings.wipedAt; delete settings.cycle;   // menstrual cycles stay private: not in a report's data
   return copy({ schema: 1, deviceId: '', settings, entries, customProducts: live(st.customProducts).filter(p => prodIds.has(p.id)), weights, recipes: [], favorites: [],
     goalLog, workouts, plans, exercises: live(st.exercises).filter(x => exIds.has(x.id)) });
 }
@@ -355,7 +359,52 @@ function dayWeights(weights) {
   for (const w of weights || []) { if (w.deleted || !(w.kg > 0)) continue; const o = by.get(w.date); if (!o || (w.updatedAt || 0) > (o.updatedAt || 0)) by.set(w.date, w); }
   return [...by.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }
-const RECORD_KEYS = ['entries', 'customProducts', 'weights', 'recipes', 'favorites', 'goalLog', 'workouts', 'plans', 'exercises'];
+// Period start days (live records, one per date), sorted.
+function cycleStarts(cycles) { return [...new Set((cycles || []).filter(c => !c.deleted).map(c => c.date))].sort(); }
+// Menstrual cycles from the period starts: each runs from a start to the day before the next one; the last one is open (in
+// progress) up to today. Weight over a whole cycle covers every phase once, so the water retained before a period cancels out.
+// starts: sorted dates; weights: [{ date, kg }] sorted (one per day); -> [{ a, b (exclusive end), len, done, avg, n, early }]
+// with avg = mean of the weigh-ins in the cycle (null without any) and early = { avg, n } of its days 5–10 (the usually
+// lowest, steadiest stretch, comparable between cycles before one ends), null without weigh-ins there.
+const CYC_EARLY = [5, 10];
+function cycleStats(starts, weights, today) {
+  const out = [], mean = ws => ws.length ? ws.reduce((t, w) => t + w.kg, 0) / ws.length : null;
+  starts.forEach((a, i) => {
+    if (a > today) return;
+    const nx = starts[i + 1], done = !!nx && nx <= today, b = done ? nx : addDays(today, 1);
+    const ws = (weights || []).filter(w => w.date >= a && w.date < b);
+    const ew = ws.filter(w => w.date >= addDays(a, CYC_EARLY[0] - 1) && w.date <= addDays(a, CYC_EARLY[1] - 1));
+    out.push({ a, b, len: Math.round((parseKey(b) - parseKey(a)) / 864e5), done, avg: mean(ws), n: ws.length, early: ew.length ? { avg: mean(ew), n: ew.length } : null });
+  });
+  return out;
+}
+// The phase of the cycle in progress, estimated from the length of the recent cycles: the mean of the last 6 finished ones that
+// look real (15–60 days; a longer one most likely misses a start), or the typical 28 days without any. The period is taken as
+// days 1–5 and ovulation as about 14 days before the next period (± 1 day), so the luteal phase is the same 14 days whatever
+// the cycle's length. -> null without a start up to today; { stale, day } when the last start is over 60 days back (a start not
+// logged); else { start, day, len, used (finished cycles the length comes from, 0 = typical), min, max, phases: [{ k, from, to }]
+// (k: m menstruation, f follicular, o ovulation, l luteal; days of the cycle, inclusive), cur (k of today), late (days past the
+// expected length, 0 if not), next (expected next start), inDays (from today, negative when late) }.
+const CYC_TYPICAL = 28, CYC_PERIOD = 5;
+function cyclePhase(starts, today) {
+  const past = (starts || []).filter(d => d <= today);
+  if (!past.length) return null;
+  const start = past[past.length - 1], day = Math.round((parseKey(today) - parseKey(start)) / 864e5) + 1;
+  if (day > 60) return { stale: true, start, day };
+  const lens = [];
+  for (let i = 1; i < past.length; i++) lens.push(Math.round((parseKey(past[i]) - parseKey(past[i - 1])) / 864e5));
+  const ok = lens.filter(n => n >= 15 && n <= 60).slice(-6);
+  const len = ok.length ? Math.round(ok.reduce((t, n) => t + n, 0) / ok.length) : CYC_TYPICAL;
+  const ov = Math.max(CYC_PERIOD + 3, len - 14);
+  const phases = [{ k: 'm', from: 1, to: CYC_PERIOD }, { k: 'f', from: CYC_PERIOD + 1, to: ov - 2 }, { k: 'o', from: ov - 1, to: ov + 1 }, { k: 'l', from: ov + 2, to: len }].filter(p => p.to >= p.from);
+  const late = Math.max(0, day - len), cur = late ? 'l' : (phases.find(p => day >= p.from && day <= p.to) || phases[phases.length - 1]).k;
+  const next = addDays(start, len);
+  return { start, day, len, used: ok.length, min: ok.length ? Math.min(...ok) : null, max: ok.length ? Math.max(...ok) : null, phases, cur, late, next, inDays: len - day + 1 };
+}
+// The cycle length the weight goal and the energy needs use on day k (cyclePhase's estimate from the cycles up to k), or null
+// when cycles are not tracked then: no start up to k, or the last one over 60 days back (no longer logged).
+function cycLenAt(starts, k) { const p = cyclePhase(starts, k); return p && !p.stale ? p.len : null; }
+const RECORD_KEYS = ['entries', 'customProducts', 'weights', 'cycles', 'recipes', 'favorites', 'goalLog', 'workouts', 'plans', 'exercises'];
 // "Wyczyść wszystko" removes every record and keeps only settings.wipedAt: merging (Google Drive, other devices) then drops
 // any record not changed after it, so the old data does not come back from the Drive file.
 function importForWipe(local, incoming, now) {   // an import after a wipe: the file's records are new to this device

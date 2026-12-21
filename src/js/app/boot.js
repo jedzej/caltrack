@@ -20,7 +20,7 @@ async function boot() {
     if (u) { Object.assign(u, { none: true, kcal: 0, p: 0, f: 0, c: 0, updatedAt: Date.now() }); syncCurrentGoal(); }
     const l = await Store.get('local');
     if (l && typeof l === 'object') local = { fileId: l.fileId || null, connected: !!l.connected, lastSync: num(l.lastSync, 0),
-      wHide: Array.isArray(l.wHide) ? l.wHide.filter(s => ['dot', 'roll', 'avg', 'band', 'bmil', 'bmid', 'bmiz'].includes(s)) : [] };   // the weight chart's hidden series
+      wHide: Array.isArray(l.wHide) ? l.wHide.filter(s => ['dot', 'roll', 'avg', 'band', 'cyc', 'bmil', 'bmid', 'bmiz'].includes(s)) : [], wAvg: l.wAvg === 'cycle' ? 'cycle' : 'week' };   // the weight chart's hidden series
   } catch (e) {
     console.error(e);
     if (e.readFailed) {   // don't overwrite data we merely failed to read: keep this session in memory only

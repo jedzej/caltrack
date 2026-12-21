@@ -18,6 +18,7 @@ function render() {
   document.documentElement.dataset.view = ui.view;
   $('add-bar').hidden = ui.view !== 'diary';
   $('set-blind').textContent = blind() ? 'Wyłącz' : 'Włącz';
+  $('set-cycle').textContent = state.settings.cycle ? 'Wyłącz' : 'Włącz'; $('set-cycle').setAttribute('aria-pressed', String(!!state.settings.cycle));
   const fit = ui.mode === 'fit';
   document.documentElement.dataset.mode = ui.mode;
   $('mode-eat').setAttribute('aria-pressed', String(!fit)); $('mode-fit').setAttribute('aria-pressed', String(fit));
@@ -90,7 +91,7 @@ function renderDayInfo() {
   if (tdee) {
     const word = v => v < 0 ? 'deficyt' : v > 0 ? 'nadwyżka' : 'na zero';
     const gd = hasGoal ? g.kcal - tdee : null, bal = eaten.kcal - tdee, est = hasGoal ? goalStatus(eaten.kcal, g.kcal) : cls(bal);   // as the day bar
-    h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z 14 dni minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' po zmianie diety' : '') + '.');
+    h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z ' + (r.cl ? r.cl + ' dni (długość cyklu)' : '14 dni') + ' minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' po zmianie diety' : '') + '.');
     const soFar = ongoing ? ' (na razie, dzień jeszcze trwa)' : '';
     h += group('Bilans dnia', [
       ...(hasGoal ? [['Według celu', sg(gd) + '<small>kcal</small>', word(gd), '', 'Ustalony plan: cel kalorii minus zapotrzebowanie.']] : []),

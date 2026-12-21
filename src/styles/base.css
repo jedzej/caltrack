@@ -24,6 +24,8 @@
   --nav-h: 64px;
   --needs: #8a4fd6;
   --nogoal: #d1a514;   /* days without a goal (charts, calendars) */
+  --cyc: #b8326f;      /* menstrual cycle starts on the weight chart */
+  --ph-f: #2f78c4; --ph-o: #b38600; --ph-l: #7b52c2;   /* cycle phases: follicular, ovulation, luteal */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -31,7 +33,7 @@
     --paper: #0e1112; --sep: #0b0d0e; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
     --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
     --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
-    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341; --cyc: #f07aaa; --ph-f: #6aa6f5; --ph-o: #e6c341; --ph-l: #b98cff;
     --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
     color-scheme: dark;
   }
@@ -40,7 +42,7 @@
   --paper: #0e1112; --sep: #0b0d0e; --card: #171b1c; --ink: #e8ece8; --muted: #9aa39d; --hair: #2b3132; --soft: #222829;
   --field: #101415; --accent: #3fc893; --accent-ink: #04150e; --accent-soft: #163a2d; --ok: #55c983;
   --warn: #e3a845; --over: #f07064; --under: #6aa6f5; --focus: #7ab3ff; --m-p: #7aaef0; --m-f: #e8b450; --m-c: #3fc893;
-    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341;
+    --meal-sniadanie: #338ced; --meal-drugie: #e76624; --meal-obiad: #00a888; --meal-podwieczorek: #d28e05; --meal-kolacja: #e24d8b; --needs: #b98cff; --nogoal: #e6c341; --cyc: #f07aaa; --ph-f: #6aa6f5; --ph-o: #e6c341; --ph-l: #b98cff;
   --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   color-scheme: dark;
 }

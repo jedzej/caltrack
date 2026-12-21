@@ -10,15 +10,32 @@ function intakeByDay() {
 }
 // null without an estimate, { uncertain } in the first 14 days of tracking even without one.
 function needsAt(k, im, ws) {
-  const days = [];
-  for (let d = addDays(k, -63); d <= k; d = addDays(d, 1)) { const x = im.get(d); days.push({ k: d, kcal: x ? x.kcal : 0, n: x && dayDone(d) ? x.n : 0, e: x ? x.n : 0 }); }
-  const r = needsSmart(days, ws.filter(w => w.date <= k), k);
+  const days = [], cl = cycLenNow(k);
+  for (let d = addDays(k, cl ? -77 : -63); d <= k; d = addDays(d, 1)) { const x = im.get(d); days.push({ k: d, kcal: x ? x.kcal : 0, n: x && dayDone(d) ? x.n : 0, e: x ? x.n : 0 }); }
+  const r = needsSmart(days, ws.filter(w => w.date <= k), k, cl);
   return r.err ? (r.uncertain ? { uncertain: r.uncertain } : null) : r;
 }
 const liveWeights = () => dayWeights(state.weights);
+// Menstrual cycles (Ustawienia → Cele → Cykl miesiączkowy): off, nothing about them shows (the records stay)
+const cycOn = () => !!state.settings.cycle;
+const liveCycles = list => cycOn() ? cycleStats(cycleStarts(state.cycles), list, todayKey()) : [];
+// the cycle length the weight goal and the energy needs use on day k (null without cycles tracked then)
+const cycLenNow = k => cycOn() ? cycLenAt(cycleStarts(state.cycles), k) : null;
+// The weight the weight goal goes by on day k: the average of the last 7 days, or with cycles of the last cycle -> { v, n, cl } | null
+function goalKgAt(list, k) {
+  const cl = cycLenNow(k), ws = list.filter(w => w.date > addDays(k, -(cl || 7)) && w.date <= k);
+  return ws.length ? { v: ws.reduce((t, w) => t + w.kg, 0) / ws.length, n: ws.length, cl } : null;
+}
 const fmtKg = x => fmt(x, 1);
 const fmtDiff = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + fmt(Math.abs(d), 1);
 function renderMeasure() {
+  // tabs Waga / Cykl, only with the cycles on (remembered on this device)
+  const tab = cycOn() && (ui.measTab || prefGet('measTab')) === 'cykl' ? 'cykl' : 'waga';
+  $('meas-tabs').hidden = !cycOn();
+  $('h-measure').textContent = !cycOn() ? 'Pomiar · waga ciała' : 'Pomiar';
+  for (const t of ['waga', 'cykl']) { const b = $('mt-' + t); b.setAttribute('aria-selected', String(t === tab)); b.setAttribute('aria-pressed', String(t === tab)); }
+  $('meas-w').hidden = tab !== 'waga'; $('meas-c').hidden = tab !== 'cykl';
+  if (tab === 'cykl') { renderCycle(); return; }
   if (!$('w-date').value) $('w-date').value = todayKey();
   $('w-date').max = todayKey();
   const list = liveWeights();
@@ -42,10 +59,10 @@ function renderMeasure() {
     '<div><span>Poprz. 7 dni</span><b>' + (wPrev ? fmtKg(wPrev.v) + '<i>kg</i>' : '–') + '</b><small>' + dm(prevFrom) + '–' + dm(addDays(curFrom, -1)) + '</small></div></div>';
   const wg = state.settings.wgoal;
   if (wg && wg.on && wg.min > 0) {   // weight goal status
-    const last = wCur ? wCur.v : list[list.length - 1].kg;   // as the goal: the 7-day average
+    const gk = goalKgAt(list, todayKey()), last = gk ? gk.v : list[list.length - 1].kg;   // as the goal: the 7-day average (with cycles: of the last cycle)
     // One box: the range, how far to it (from the 7-day average) and, at the planned rate (cut or gain), roughly when it is reached
     const dist = last > wg.max ? last - wg.max : last < wg.min ? wg.min - last : 0, rate = last > wg.max ? wg.rate : wg.gain;
-    h += '<div class="wg-eta' + (dist >= 0.05 ? '' : ' in') + '" role="status"><div>Cel wagowy: <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b></div>';
+    h += '<div class="wg-eta' + (dist >= 0.05 ? '' : ' in') + '" role="status"><div>Cel wagowy: <b>' + fmtKg(wg.min) + '–' + fmtKg(wg.max) + ' kg</b>' + (gk && gk.cl ? ' <span class="muted small">(liczę od śr. wagi z cyklu: ' + fmtKg(gk.v) + ' kg z ' + gk.cl + ' dni)</span>' : '') + '</div>';
     if (dist >= 0.05) {
       const days = Math.max(1, Math.round(dist / rate * 7)), weeks = Math.max(1, Math.round(days / 7)), d = weeks % 10, hh = weeks % 100;
       h += '<div>Do osiągnięcia celu: <b>' + (last > wg.max ? '−' : '+') + fmtKg(dist) + ' kg</b></div><div>Szacunkowo osiągniesz cel za <b>' + (days < 7 ? 'niecały tydzień' : weeks + ' ' + (weeks === 1 ? 'tydzień' : d >= 2 && d <= 4 && !(hh >= 12 && hh <= 14) ? 'tygodnie' : 'tygodni')) + '</b> (' + dmy(addDays(todayKey(), days)) + ')</div>';
@@ -68,6 +85,101 @@ function renderMeasure() {
   if (more > 0) h += '<button type="button" class="btn ghost wmore" data-action="w-more" aria-expanded="' + !!ui.wMore + '">' + (ui.wMore ? 'Zwiń starsze pomiary' : 'Pokaż starsze pomiary (' + more + ')') + '</button>';
   h += '</div>' + bmiHTML(list, mr.from, mr.to, $('measure-content').clientWidth, wCur);
   $('measure-content').innerHTML = h;
+}
+// Pomiar → Cykl (with the cycles on): the day and phase of the cycle in progress, the next period expected, the start form
+// and the cycles so far with their length. Phases are estimated from the recent cycles (cyclePhase), as a guide only.
+const PHASES = { m: ['Miesiączka', 'Waga zwykle spada w ciągu kilku dni od początku miesiączki, gdy organizm pozbywa się wody zatrzymanej przed nią.', 'Miesiączka'],
+  f: ['Faza folikularna', 'Zwykle najniższa i najstabilniejsza waga w cyklu: najlepszy czas, żeby porównywać się z poprzednimi cyklami.', 'Folikularna'],
+  o: ['Owulacja (szacunkowo)', 'Możliwy krótki wzrost wagi o kilkaset gramów, zwykle znika po 1–2 dniach.', 'Owulacja'],
+  l: ['Faza lutealna', 'Organizm zatrzymuje więcej wody, a apetyt często rośnie. Wzrost wagi o 0,5–2 kg przed miesiączką to woda, nie tłuszcz: patrz na średnią z cyklu.', 'Lutealna'] };
+PHASES.x = ['Po spodziewanym terminie', 'Jeśli miesiączka już się zaczęła, wpisz jej pierwszy dzień powyżej.', 'Spóźnienie'];
+// What to expect in each phase (typical, it differs between women): [label, text]
+const PHASE_EXPECT = {
+  m: [['Waga', 'spada w ciągu kilku dni, gdy schodzi woda zatrzymana przed miesiączką.'], ['Apetyt', 'wraca do zwykłego.'], ['Energia', 'możliwe zmęczenie i skurcze w pierwszych dniach; lżejszy trening jest w porządku.']],
+  f: [['Waga', 'najniższa i najstabilniejsza w cyklu: najlepszy moment, żeby porównywać się z poprzednimi cyklami.'], ['Apetyt', 'zwykle mniejszy, łatwiej trzymać deficyt.'], ['Energia', 'zwykle rośnie: dobry czas na cięższe treningi.']],
+  o: [['Waga', 'możliwy krótki wzrost o kilkaset gramów, zwykle znika po 1–2 dniach.'], ['Apetyt', 'bez większych zmian.'], ['Energia', 'zwykle wysoka.']],
+  l: [['Waga', 'rośnie o 0,5–2 kg przez zatrzymaną wodę, najbardziej tuż przed miesiączką. To nie tłuszcz: patrz na średnią z cyklu.'], ['Apetyt', 'często większy, zwłaszcza na słodkie. Spalanie też nieco rośnie, ale zwykle mniej, niż podpowiada apetyt.'], ['Energia', 'pod koniec fazy może spadać, sen bywa gorszy.']],
+  x: [['Waga', 'może być jeszcze podwyższona przez wodę, aż miesiączka się zacznie.'], ['Długość', 'cykl o kilka dni dłuższy niż średnio to częsta rzecz.']]
+};
+const plDays = n => n === 1 ? 'dzień' : 'dni';
+// The tip under the phase bar: the chosen phase, its days in the cycle in progress (past, now or to come) and what to expect.
+// mid: where its arrow points, in % of the bar.
+function cycTipHTML(ph, p, mid) {
+  const a = addDays(ph.start, p.from - 1), z = addDays(ph.start, p.to - 1), t = todayKey(), dd = k => { const x = parseKey(k); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
+  const span = a === z ? dd(a) : dd(a) + '–' + dd(z), toEnd = Math.round((parseKey(z) - parseKey(t)) / 864e5), toStart = Math.round((parseKey(a) - parseKey(t)) / 864e5);
+  const when = p.k === 'x' ? 'od ' + dd(a) + ' · ' + ph.late + ' ' + plDays(ph.late) + ' po terminie'
+    : z < t ? 'była ' + span : a > t ? (toStart === 1 ? 'od jutra' : 'za ' + toStart + ' dni') + ' · ' + span
+    : 'teraz · ' + span + (toEnd === 0 ? ', ostatni dzień' : ', jeszcze ' + toEnd + ' ' + plDays(toEnd));
+  return '<div class="cyc-tip ph-' + p.k + '" style="--at:' + mid + '%" aria-live="polite"><div class="cyc-tip-h"><b>' + PHASES[p.k][0] + '</b><span class="muted small">' + (p.k === 'x' ? '' : 'dni ' + p.from + '–' + p.to + ' · ') + when + '</span></div>' +
+    (p.k === 'x' ? '<div>' + PHASES.x[1] + '</div>' : '') +
+    '<dl>' + PHASE_EXPECT[p.k].map(([l, x]) => '<dt>' + l + '</dt><dd>' + x + '</dd>').join('') + '</dl></div>';
+}
+function renderCycle() {
+  if (!$('c-date').value) $('c-date').value = todayKey();
+  $('c-date').max = todayKey();
+  const list = liveWeights(), starts = cycleStarts(state.cycles), ph = cyclePhase(starts, todayKey()), dm = k => { const x = parseKey(k); return x.getDate() + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
+  let h = '', st = '';
+  if (!ph) h = '<div class="empty">Wpisz powyżej pierwszy dzień ostatniej miesiączki: pokażę dzień i fazę cyklu, a na wykresie wagi średnią z całego cyklu.</div>';
+  else if (ph.stale) h = '<div class="wg-eta" role="status"><div>Ostatni zapisany początek miesiączki: <b>' + dmy(ph.start) + '</b> (' + ph.day + ' dni temu).</div><div>Wpisz pierwszy dzień ostatniej miesiączki, żeby zobaczyć bieżącą fazę.</div></div>';
+  else {
+    const P = PHASES[ph.cur], total = Math.max(ph.len, ph.day);
+    st = '<div class="wstats">' +
+      '<div><span>Dzień cyklu</span><b>' + ph.day + '</b><small>od ' + dm(ph.start) + '</small></div>' +
+      '<div><span>Śr. długość</span><b>' + ph.len + '<i>dni</i></b><small>' + (ph.used ? (ph.min !== ph.max ? ph.min + '–' + ph.max + ' dni · ' : '') + ph.used + ' ' + (ph.used === 1 ? 'cykl' : ph.used < 5 ? 'cykle' : 'cykli') : 'typowa') + '</small></div>' +
+      '<div><span>Następna</span><b>' + (ph.late ? '+' + ph.late + '<i>' + plDays(ph.late) + '</i>' : dm(ph.next)) + '</b><small>' + (ph.late ? 'spóźnienie wobec średniej' : ph.inDays === 1 ? 'jutro' : 'za ' + ph.inDays + ' dni') + '</small></div></div>';
+    // the phases across the cycle's expected length (longer when late), today marked; each phase (and the days past the
+    // expected start) can be tapped, on the bar or in the legend, for its days in this cycle and what to expect in it
+    const segs = ph.phases.map(p => ({ ...p })).concat(ph.late ? [{ k: 'x', from: ph.len + 1, to: ph.day }] : []);
+    const curK = ph.late ? 'x' : ph.cur, sel = segs.find(p => p.k === ui.cycSel) || segs.find(p => p.k === curK);
+    const bar = segs.map(p => '<button type="button" class="ph-' + p.k + (p.k === curK ? ' on' : '') + '" data-action="cyc-ph" data-k="' + p.k + '" aria-pressed="' + (p === sel) + '" style="flex-grow:' + (p.to - p.from + 1) + '" aria-label="' + PHASES[p.k][0] + ', dni ' + p.from + '–' + p.to + '"></button>').join('');
+    const mid = ((sel.from - 1 + sel.to) / 2 / total * 100).toFixed(1);
+    h += '<div class="cyc-now ph-' + ph.cur + '"><div class="cyc-ph"><b>' + P[0] + '</b><span class="muted small">' + (ph.late ? 'dzień ' + ph.day + ', miesiączka spóźnia się o ' + ph.late + ' ' + plDays(ph.late) + ' wobec średniej' : 'dni ' + ph.phases.find(p => p.k === ph.cur).from + '–' + ph.phases.find(p => p.k === ph.cur).to + ' cyklu') + '</span></div>' +
+      '<div class="cyc-bar">' + bar + '<i style="left:' + ((ph.day - 0.5) / total * 100).toFixed(1) + '%" aria-hidden="true"></i></div>' +
+      '<div class="cyc-lg">' + segs.map(p => '<button type="button" class="ph-' + p.k + '" data-action="cyc-ph" data-k="' + p.k + '" aria-pressed="' + (p === sel) + '">' + PHASES[p.k][2] + '</button>').join('') + '</div>' +
+      cycTipHTML(ph, sel, mid) +
+      '<div class="muted small">Szacunek ' + (ph.used ? 'z długości Twoich ostatnich cykli' : 'z typowych 28 dni: z kolejnymi wpisanymi cyklami będzie dokładniejszy') + '. Miesiączka to tu 5 pierwszych dni, owulacja ok. 14 dni przed następną. Orientacyjnie, nie do antykoncepcji.</div></div>';
+  }
+  $('cyc-stats').innerHTML = st; $('cyc-stats').hidden = !st;
+  $('cyc-now').innerHTML = h; $('cyc-now').hidden = !h;
+  $('cyc-list').innerHTML = cycleListHTML(list);
+}
+// Every cycle, newest first (the latest 6, the rest folded): its days, length (or the day of the one in progress), the mean weight
+// of the whole cycle with its change from the cycle before (finished cycles only: one in progress has not covered every phase),
+// and the mean of days 5–10 with its change, comparable before a cycle ends.
+function cycleListHTML(list) {
+  const all = liveCycles(list), rows = all.map((c, i) => ({ c, prev: all[i - 1] })).reverse();
+  if (!all.length) return '';
+  const lens = all.filter(c => c.done).map(c => c.len), maxLen = Math.max(35, ...lens, all[all.length - 1].len);
+  let h = '<div class="cycles"><h3 class="eyebrow meas-h">Cykle</h3>';
+  if (list.length) h += '<div class="muted small">Średnia waga pełnego cyklu obejmuje wszystkie fazy, więc woda zatrzymana przed miesiączką się znosi. Dni 5–10 to zwykle najniższa i najstabilniejsza waga, porównywalna, zanim cykl się skończy.</div>';
+  const SHOWN = 6;
+  rows.forEach(({ c, prev }, i) => {
+    if (i >= SHOWN && !ui.cMore) return;
+    const e = c.early, pe = prev && prev.early, d = Math.round((c.avg - (prev && prev.avg)) * 10) / 10;
+    const wt = [c.avg != null ? 'śr. ' + fmtKg(c.avg) + ' kg' + (c.done && prev && prev.done && prev.avg != null ? ' (' + fmtDiff(d) + ')' : c.done ? '' : ', na razie') : '',
+      e ? 'dni 5–10: ' + fmtKg(e.avg) + ' kg' + (pe ? ' (' + fmtDiff(Math.round((e.avg - pe.avg) * 10) / 10) + ')' : '') : ''].filter(Boolean).join(' · ');
+    const warn = c.len > 45 ? (c.done ? 'długi cykl: może brakuje wpisu' : 'nowy początek nie wpisany?') : '';
+    h += '<div class="crow' + (c.done ? '' : ' cur') + '"><span class="cd">' + esc(cycDm(c.a) + ' – ' + (c.done ? dmy(addDays(c.b, -1)) : 'trwa')) + (wt || warn ? '<small class="muted">' + esc([wt, warn].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' +
+      '<b>' + (c.done ? c.len + ' dni' : 'dzień ' + c.len) + '</b>' +
+      '<button type="button" class="btn ghost" data-action="cycle-del" data-arm-label="Na pewno?" data-date="' + esc(c.a) + '" aria-label="Usuń początek cyklu z ' + esc(longDate(c.a)) + '">Usuń</button>' +
+      '<span class="clen" aria-hidden="true"><span style="width:' + (Math.min(c.len, maxLen) / maxLen * 100).toFixed(1) + '%"></span></span></div>';
+  });
+  if (rows.length > SHOWN) h += '<button type="button" class="btn ghost wmore" data-action="c-more" aria-expanded="' + !!ui.cMore + '">' + (ui.cMore ? 'Zwiń starsze cykle' : 'Pokaż starsze cykle (' + (rows.length - SHOWN) + ')') + '</button>';
+  return h + '</div>';
+}
+const cycDm = k => { const x = parseKey(k); return String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0'); };
+function saveCycle(ev) {
+  ev.preventDefault();
+  const date = $('c-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayKey()) { $('c-msg').textContent = 'Wybierz dzień, najpóźniej dziś.'; return; }
+  if (!state.cycles) state.cycles = [];
+  if (cycleStarts(state.cycles).includes(date)) { $('c-msg').textContent = 'Ten dzień jest już zapisany.'; return; }
+  $('c-msg').textContent = '';
+  const id = 'c:' + date, now = Date.now(), cur = state.cycles.find(c => c.id === id);
+  if (cur) Object.assign(cur, { deleted: false, updatedAt: now });
+  else state.cycles.push({ id, date, createdAt: now, updatedAt: now, deleted: false });
+  if (state.settings.wgoal && state.settings.wgoal.on) runAutoGoal(true);   // the cycle's length (and window) may change
+  $('c-date').value = ''; commit(); flash('Zapisano początek cyklu: ' + dmy(date) + '.');
 }
 // BMI: the height field (synced setting), today's BMI from the 7-day average (as the weight goal) with its category and the
 // weight range of a normal BMI for that height, and a chart of BMI (7-day average at each weigh-in) over the range with the
@@ -171,8 +283,16 @@ function weightChartHTML(list, from, to, width) {
     // rolling 7-day average at each weigh-in: the weigh-ins of the 7 days up to it (earlier ones outside the range count too),
     // so the line ends at the latest weigh-in with the same figure as the "Śr. 7 dni" tile and the weight goal
     const roll = new Map(pts.map(w => { const ws = list.filter(x => x.date > addDays(w.date, -7) && x.date <= w.date); return [w.date, ws.reduce((a, x) => a + x.kg, 0) / ws.length]; }));
-    const tips = pts.map(w => { const wk = wkOf(w.date); return [+xc(w.date).toFixed(1), tipDay(w.date), fmtKg(w.kg) + ' kg · śr. 7 dni ' + fmtKg(roll.get(w.date)) + ' kg' + (wk && wk.avg != null ? ' · śr. tyg. ' + fmtKg(wk.avg) + ' kg' : ''), '', w.date]; });
-    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Waga ciała: pomiary, średnia z 7 dni i średnie tygodniowe" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
+    // menstrual cycles (when tracked): a marker at each period start, and on choice the mean of each whole cycle in place of
+    // the weekly means (Mon–Sun weeks are a quarter of a cycle, so their means still swing with it)
+    const cyc = liveCycles(list), byCyc = cyc.length > 0 && local.wAvg === 'cycle', cycOf = k => cyc.find(c => k >= c.a && k < c.b);
+    const tips = pts.map(w => {
+      const wk = wkOf(w.date), c = cycOf(w.date), day = c ? Math.round((parseKey(w.date) - parseKey(c.a)) / DAY) + 1 : 0;
+      return [+xc(w.date).toFixed(1), tipDay(w.date), fmtKg(w.kg) + ' kg · śr. 7 dni ' + fmtKg(roll.get(w.date)) + ' kg' +
+        (byCyc ? (c && c.avg != null ? ' · śr. cyklu ' + fmtKg(c.avg) + ' kg' + (c.done ? '' : ' (trwa)') : '') : wk && wk.avg != null ? ' · śr. tyg. ' + fmtKg(wk.avg) + ' kg' : '') +
+        (c ? ' · ' + day + '. dzień cyklu' : ''), '', w.date];
+    });
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Waga ciała: pomiary, średnia z 7 dni i średnie ' + (byCyc ? 'z cykli' : 'tygodniowe') + '" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
     for (let v = lo; v <= hi + 1e-9; v += step) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
     for (const wk of weeks) svg += '<line class="wsep" x1="' + xd(wk.m).toFixed(1) + '" x2="' + xd(wk.m).toFixed(1) + '" y1="' + padT + '" y2="' + (H - padB) + '"/>';
     svg += '</g><g class="axis">';
@@ -192,7 +312,19 @@ function weightChartHTML(list, from, to, width) {
     if (pts.length > 1) svg += '<polyline class="wline" points="' + pts.map(w => xc(w.date).toFixed(1) + ',' + y(w.kg).toFixed(1)).join(' ') + '"/>';
     if (pts.length > 1) svg += '<polyline class="wroll" points="' + pts.map(w => xc(w.date).toFixed(1) + ',' + y(roll.get(w.date)).toFixed(1)).join(' ') + '"><title>Średnia z 7 dni (krocząca)</title></polyline>';
     svg += pts.map(w => '<circle class="wdot" r="2.8" cx="' + xc(w.date).toFixed(1) + '" cy="' + y(w.kg).toFixed(1) + '"><title>' + w.date + ': ' + fmtKg(w.kg) + ' kg</title></circle>').join('');
-    for (const wk of weeks) {
+    for (const c of cyc) {   // period starts in view
+      if (c.a < start || c.a >= end) continue;
+      const xx = xd(c.a).toFixed(1);
+      svg += '<g class="wcyc"><line x1="' + xx + '" x2="' + xx + '" y1="' + padT + '" y2="' + (H - padB) + '"/><circle r="3" cx="' + xx + '" cy="' + (padT - 7) + '"/><title>Początek miesiączki: ' + dmy(c.a) + '</title></g>';
+    }
+    if (byCyc) for (const c of cyc) {   // the mean of each cycle across its days (the one in progress lighter: not every phase yet)
+      if (c.avg == null || c.b <= start || c.a >= end) continue;
+      const x1 = xd(c.a < start ? start : c.a) + 2, x2 = xd(c.b > end ? end : c.b) - 2, yy = y(c.avg);
+      if (x2 - x1 < 2) continue;
+      svg += '<line class="wavg' + (c.done ? '' : ' wip') + '" x1="' + x1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"><title>Cykl od ' + dmy(c.a) + (c.done ? ' (' + c.len + ' dni)' : ' (trwa, dzień ' + c.len + ')') + ': średnio ' + fmtKg(c.avg) + ' kg (' + c.n + ' pom.)</title></line>';
+      if (x2 - x1 >= 30) svg += '<text class="wavg-l' + (c.done ? '' : ' wip') + '" x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (yy - 6).toFixed(1) + '" text-anchor="middle">' + fmtKg(c.avg) + '</text>';
+    }
+    if (!byCyc) for (const wk of weeks) {
       if (wk.avg == null) continue;
       const x1 = xd(wk.m) + 2, x2 = xd(addDays(wk.m, 7)) - 2, yy = y(wk.avg);
       svg += '<line class="wavg" x1="' + x1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"><title>Tydzień od ' + wk.m + ': średnio ' + fmtKg(wk.avg) + ' kg (' + wk.n + ' pom.)</title></line>';
@@ -201,7 +333,11 @@ function weightChartHTML(list, from, to, width) {
     const fitW = linFit(pts.map(w => ({ x: parseKey(w.date).getTime() / 864e5, y: w.kg })));
     // the legend shows / hides each series (remembered on this device)
     const hide = local.wHide || [], lg = (s, label) => '<button type="button" class="lg-' + s + '" data-action="wseries" data-s="' + s + '" aria-pressed="' + !hide.includes(s) + '" title="Pokaż / ukryj">' + label + '</button>';
-    h += '<div class="chart-wrap wchart' + hide.filter(s => !s.startsWith('bmi')).map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + lg('avg', 'śr. (pn–nd)') + (bands.length ? lg('band', 'cel') : '') + '</div></div>' +
+    // with cycles the legend offers both means, one at a time (together they would overlap): tapping the other one switches to
+    // it, tapping the one shown hides it, as any other series
+    const avgLg = !cyc.length ? lg('avg', 'śr. (pn–nd)') : [['week', 'avg', 'śr. (pn–nd)'], ['cycle', 'cavg', 'śr. z cyklu']].map(([m, cls, l]) =>
+      '<button type="button" class="lg-' + cls + '" data-action="wavg-mode" data-m="' + m + '" aria-pressed="' + ((m === 'cycle') === byCyc && !hide.includes('avg')) + '" title="Pokaż tę średnią / ukryj">' + l + '</button>').join('');
+    h += '<div class="chart-wrap wchart' + hide.filter(s => !s.startsWith('bmi')).map(s => ' hide-' + s).join('') + '">' + svg + '<div class="wlegend">' + lg('dot', 'pomiary') + lg('roll', 'śr. z 7d') + avgLg + (bands.length ? lg('band', 'cel') : '') + (cyc.some(c => c.a >= start && c.a < end) ? lg('cyc', 'miesiączka') : '') + '</div></div>' +
       (fitW && fitW.n >= 3 ? '<div class="trend">Trend tygodniowy: <b class="' + trendCls(fitW.slope * 7) + '">' + fmtDiff(Math.round(fitW.slope * 70) / 10) + ' kg/tydz.</b> · wariancja wokół trendu: <b>' + fmt(fitW.variance, 2) + ' kg²</b> <span class="muted">(odch. std. ' + fmt(fitW.sd, 2) + ' kg, ' + fitW.n + ' pom.)</span></div>'
         : '<div class="trend muted">Trend i wariancja pojawią się przy co najmniej 3 pomiarach w wybranym okresie.</div>');
   }
@@ -213,8 +349,7 @@ function trendCls(perWeek) {
   const v = Math.round(perWeek * 10) / 10, wg = state.settings.wgoal;
   if (!v) return '';
   if (!(wg && wg.on && wg.min > 0 && wg.max >= wg.min)) return v < 0 ? 'good' : 'bad';
-  const last7 = liveWeights().filter(w => w.date > addDays(todayKey(), -7) && w.date <= todayKey()), mid = (wg.min + wg.max) / 2;
-  const kg = last7.length ? last7.reduce((t, w) => t + w.kg, 0) / last7.length : mid;
+  const gk = goalKgAt(liveWeights(), todayKey()), mid = (wg.min + wg.max) / 2, kg = gk ? gk.v : mid;
   return (kg > mid ? v < 0 : v > 0) ? 'good' : 'bad';
 }
 function saveWeight(ev) {

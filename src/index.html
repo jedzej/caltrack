@@ -155,17 +155,34 @@
 
     <section id="view-measure" class="view" aria-labelledby="h-measure" hidden>
       <h2 id="h-measure" class="section">Pomiar · waga ciała</h2>
-      <div id="meas-stats"></div>
-      <h3 class="eyebrow meas-h">Wpisz wagę</h3>
-      <form id="weight-form" class="wform" novalidate>
-        <label class="f">Data<input type="date" id="w-date" required></label>
-        <label class="f">Waga (kg)<input type="text" id="w-kg" inputmode="decimal" autocomplete="off" placeholder="np. 78,4"></label>
-        <button type="submit" class="btn primary">Zapisz</button>
-      </form>
-      <div id="w-msg" class="msg err" aria-live="polite"></div>
-      <h3 class="eyebrow meas-h">Historia pomiarów</h3>
-      <div class="range" id="meas-range"></div>
-      <div id="measure-content" class="view"></div>
+      <div class="stabs meas-tabs" role="tablist" aria-label="Rodzaj pomiaru" id="meas-tabs" hidden>
+        <button type="button" role="tab" data-action="meas-tab" data-tab="waga" id="mt-waga" aria-controls="meas-w"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 9a5 5 0 0 1 8 0"/><path d="M12 9l1.5-2"/></svg><span>Waga</span></button>
+        <button type="button" role="tab" data-action="meas-tab" data-tab="cykl" id="mt-cykl" aria-controls="meas-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7.2 5.5 10.2a5.5 5.5 0 0 1-11 0c0-3 2.5-6.2 5.5-10.2z"/></svg><span>Cykl</span></button>
+      </div>
+      <div id="meas-w" class="view" role="tabpanel" aria-labelledby="mt-waga">
+        <div id="meas-stats"></div>
+        <h3 class="eyebrow meas-h">Wpisz wagę</h3>
+        <form id="weight-form" class="wform" novalidate>
+          <label class="f">Data<input type="date" id="w-date" required></label>
+          <label class="f">Waga (kg)<input type="text" id="w-kg" inputmode="decimal" autocomplete="off" placeholder="np. 78,4"></label>
+          <button type="submit" class="btn primary">Zapisz</button>
+        </form>
+        <div id="w-msg" class="msg err" aria-live="polite"></div>
+        <h3 class="eyebrow meas-h">Historia pomiarów</h3>
+        <div class="range" id="meas-range"></div>
+        <div id="measure-content" class="view"></div>
+      </div>
+      <div id="meas-c" class="view" role="tabpanel" aria-labelledby="mt-cykl" hidden>
+        <div id="cyc-stats"></div>
+        <h3 class="eyebrow meas-h">Wpisz początek miesiączki</h3>
+        <form id="cycle-form" class="wform cform" novalidate>
+          <label class="f">Pierwszy dzień miesiączki<input type="date" id="c-date" required></label>
+          <button type="submit" class="btn primary">Zapisz</button>
+        </form>
+        <div id="c-msg" class="msg err" aria-live="polite"></div>
+        <div id="cyc-now" class="view"></div>
+        <div id="cyc-list"></div>
+      </div>
     </section>
 
     <section id="view-workout" class="view" aria-labelledby="h-workout" hidden>
@@ -269,6 +286,11 @@
         <div class="muted small">Widoczne posiłki i ich pory. Przy dodawaniu domyślnie wybiera się posiłek, którego pora jest najbliżej aktualnej godziny.</div>
         <div id="meal-rows" class="meal-rows"></div>
         <div id="meal-msg" class="msg" aria-live="polite"></div>
+      </div>
+
+      <div class="set-group" data-stab="cele">
+        <h3 class="eyebrow" style="margin:0">Cykl miesiączkowy</h3>
+        <div class="row"><span class="grow muted small">W Pomiarze zapisujesz pierwszy dzień każdej miesiączki. Wykres wagi zaznacza wtedy początki cykli i może pokazywać średnią z całego cyklu zamiast tygodniowej: przed miesiączką organizm zatrzymuje wodę (zwykle 0,5–2 kg), a średnia z pełnego cyklu te wahania znosi. Daty cykli nie trafiają do raportu PDF ani do pliku dla czatu z AI.</span><button type="button" class="btn" id="set-cycle" data-action="toggle-cycle">Włącz</button></div>
       </div>
 
       <div class="set-group" data-stab="cele">
@@ -782,7 +804,7 @@
     <h2 id="wgh-title">Jak osiągam cel wagowy</h2>
     <div class="wg-help">
       <p><b>Kiedy:</b> po zapisaniu ważenia, które jest najnowsze (wpisanie zaległego, wcześniejszego ważenia niczego nie przelicza), przy otwarciu aplikacji i o północy, jeśli najnowsze ważenie nie zostało jeszcze użyte, oraz po „Zapisz cel wagowy” i „Przelicz teraz”. Nowy cel obowiązuje od dziś. Po ważeniu zmienia się tylko, gdy różni się od obecnego celu „auto” o co najmniej 50 kcal (zapis i „Przelicz teraz” zmieniają go zawsze).</p>
-      <p><b>Na jakiej podstawie:</b> zapotrzebowanie = średnio zjedzone kcal z 14 poprzednich dni z wpisami minus energia zmiany wagi (7700 kcal na kg): średnia waga z ostatnich 14 dni wobec 14 dni wcześniej, a bez wcześniejszych ważeń trend z 4 tygodni (z poprawką na wodę i glikogen na początku śledzenia i po wyraźnej zmianie diety). O redukcji decyduje średnia ważeń z ostatnich 7 dni: powyżej przedziału cel = zapotrzebowanie minus deficyt dla tempa redukcji (tempo × 7700 / 7 kcal dziennie), poniżej przedziału plus nadwyżka dla tempa zwiększania, w przedziale = zapotrzebowanie. Zaokrąglony do 10 kcal, nie mniej niż 1200. Białko i jedno z makro bez „auto” są stałe, makro z „auto” dostaje resztę kalorii (4 kcal na g białka i węglowodanów, 9 kcal na g tłuszczu).</p>
+      <p><b>Na jakiej podstawie:</b> zapotrzebowanie = średnio zjedzone kcal z 14 poprzednich dni z wpisami minus energia zmiany wagi (7700 kcal na kg): średnia waga z ostatnich 14 dni wobec 14 dni wcześniej, a bez wcześniejszych ważeń trend z 4 tygodni (z poprawką na wodę i glikogen na początku śledzenia i po wyraźnej zmianie diety). O redukcji decyduje średnia ważeń z ostatnich 7 dni: powyżej przedziału cel = zapotrzebowanie minus deficyt dla tempa redukcji (tempo × 7700 / 7 kcal dziennie), poniżej przedziału plus nadwyżka dla tempa zwiększania, w przedziale = zapotrzebowanie. Zaokrąglony do 10 kcal, nie mniej niż 1200. <b>Przy śledzeniu cyklu miesiączkowego</b> (Ustawienia → Cele) wszystkie te okna mają długość Twojego cyklu (zwykle ok. 28 dni) zamiast 7 i 14 dni: o redukcji decyduje średnia waga z ostatniego cyklu, a zapotrzebowanie porównuje dwa pełne cykle. Woda zatrzymywana przed miesiączką (0,5–2 kg) nie zmienia wtedy celu. Białko i jedno z makro bez „auto” są stałe, makro z „auto” dostaje resztę kalorii (4 kcal na g białka i węglowodanów, 9 kcal na g tłuszczu).</p>
       <p><b>Kiedy nie liczy:</b> bez ważenia z ostatnich 7 dni, w pierwszych 14 dniach śledzenia i bez posiłków albo ważeń z ostatnich 14 dni. Wtedy zostaje poprzedni cel „auto”, a gdy go nie było, jest tylko zliczanie. Przy małej liczbie danych cel jest orientacyjny. Każdy nowy cel trafia do historii celów jako „auto”.</p>
     </div>
     <div class="dlg-actions"><div class="rightside"><button type="button" class="btn primary" data-action="dlg-close">Zamknij</button></div></div>

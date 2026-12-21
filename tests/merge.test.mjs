@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
+const lib = new Function(m[1] + '\nreturn { cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { trimExport } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
@@ -15,6 +15,7 @@ const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntr
 const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN } = lib;
 const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 const { aiReport, normAiPrompts, AI_DIRS, implausibleAmount } = lib;
+const { cycLenAt, cyclePhase, cycleStarts, cycleStats, parseKey } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -713,6 +714,16 @@ test('demoState: 12 weeks ending today, deterministic, valid exercises, weight m
     const avg = ws => ws.reduce((t, w) => t + w.kg, 0) / ws.length, d = avg(s.weights.slice(-7)) - avg(s.weights.slice(0, 7));
     if (v === 'cut') assert.ok(d < -2.5, 'cut: ' + d.toFixed(1) + ' kg');
     if (v === 'bulk') assert.ok(d > 2, 'bulk: ' + d.toFixed(1) + ' kg');
+    if (v !== 'keep') assert.equal(s.cycles.length, 0, v + ': no cycles');
+    if (v === 'keep') {   // a woman tracking her cycle: starts every 27–31 days up to today, weight higher before a period
+      assert.equal(s.settings.cycle, true);
+      const st = cycleStarts(s.cycles), lens = st.slice(1).map((k, i) => Math.round((parseKey(k) - parseKey(st[i])) / 864e5));
+      assert.ok(st.length >= 3 && st[0] < addDays(today, -83) && st.at(-1) <= today, st.join(' '));
+      assert.ok(lens.every(n => n >= 27 && n <= 31), lens.join(' '));
+      const done = cycleStats(st, s.weights, today).filter(c => c.done && c.early), wOf = k => (s.weights.find(w => w.date === k) || {}).kg;
+      const pre = st.slice(1).flatMap(k => [-3, -2, -1].map(n => wOf(addDays(k, n)))).filter(Boolean), early = done.map(c => c.early.avg);
+      assert.ok(avg(pre.map(kg => ({ kg }))) - early.reduce((t, x) => t + x, 0) / early.length > 0.5, 'keep: heavier before a period');
+    }
     if (v === 'keep') { assert.ok(Math.abs(d) < 1.5, 'keep: ' + d.toFixed(1) + ' kg'); const last = avg(s.weights.slice(-7)); assert.ok(last >= s.settings.wgoal.min - 0.5 && last <= s.settings.wgoal.max + 0.5); }
   }
 });
@@ -743,4 +754,70 @@ test('trimExport: a report period with the lead-in needed for its numbers, nothi
   assert.equal(back.entries.length, 2); assert.equal(goalAt(back, '2026-11-01').kcal, 2000);
   assert.equal(s.entries.length, 5);   // the source is untouched
 });
+test('cycles: normalized, merged per record, wiped with the rest, left out of a report', () => {
+  const c = (date, updatedAt, extra = {}) => ({ id: 'c:' + date, date, createdAt: 1, updatedAt, deleted: false, ...extra });
+  const a = normalizeState({ ...st([]), settings: { ...st([]).settings, cycle: true }, cycles: [c('2026-11-01', 1), c('2026-11-29', 1), { id: 'x', date: 'zła' }] });
+  assert.equal(a.cycles.length, 2); assert.equal(a.settings.cycle, true);
+  assert.equal(normalizeState(st([])).cycles.length, 0); assert.equal('cycle' in normalizeState(st([])).settings, false);
+  const b = normalizeState({ ...st([]), cycles: [c('2026-11-29', 5, { deleted: true }), c('2026-12-27', 2)] });
+  const m = mergeStates(a, b);
+  assert.deepEqual(cycleStarts(m.cycles), ['2026-11-01', '2026-12-27']);
+  const w = mergeStates(m, { ...defaultState('B'), settings: { ...defaultState('B').settings, wipedAt: 10, updatedAt: 10 } });
+  assert.equal(w.cycles.length, 0);
+  const t = trimExport(a, '2026-11-01', '2026-11-30');
+  assert.equal(t.cycles, undefined); assert.equal(t.settings.cycle, undefined);
+});
+
+test('cycleStats: whole-cycle means, the open cycle up to today, days 5–10', () => {
+  const ws = [];
+  for (let d = '2026-10-01'; d <= '2026-12-10'; d = addDays(d, 1)) ws.push({ date: d, kg: 70 + (d.endsWith('05') || d.endsWith('06') ? -1 : 0) });
+  const r = cycleStats(['2026-10-03', '2026-10-31', '2026-11-30', '2027-01-01'], ws, '2026-12-10');
+  assert.equal(r.length, 3);   // a start after today is left out
+  assert.deepEqual(r.map(c => [c.a, c.b, c.len, c.done]), [['2026-10-03', '2026-10-31', 28, true], ['2026-10-31', '2026-11-30', 30, true], ['2026-11-30', '2026-12-11', 11, false]]);
+  assert.equal(r[0].n, 28); assert.ok(Math.abs(r[0].avg - (70 * 28 - 2) / 28) < 1e-9);
+  assert.deepEqual([r[0].early.n, r[0].early.avg], [6, 70]);   // 7–12 Oct: none of the -1 days
+  assert.ok(Math.abs(r[1].early.avg - (70 * 6 - 2) / 6) < 1e-9);   // 4–9 Nov: 5 and 6 Nov
+  assert.equal(cycleStats(['2026-12-01'], [], '2026-12-02')[0].avg, null);
+  assert.equal(cycleStats(['2026-12-01'], [], '2026-12-02')[0].early, null);
+});
+test('cyclePhase: day, phase and next period from the recent cycles', () => {
+  assert.equal(cyclePhase([], '2026-12-10'), null);
+  assert.equal(cyclePhase(['2026-12-20'], '2026-12-10'), null);
+  // one start only: the typical 28 days; ovulation on day 14 (13–15), luteal 16–28
+  let p = cyclePhase(['2026-12-01'], '2026-12-10');
+  assert.deepEqual([p.day, p.len, p.used, p.cur, p.next, p.inDays, p.late], [10, 28, 0, 'f', '2026-12-29', 19, 0]);
+  assert.deepEqual(p.phases, [{ k: 'm', from: 1, to: 5 }, { k: 'f', from: 6, to: 12 }, { k: 'o', from: 13, to: 15 }, { k: 'l', from: 16, to: 28 }]);
+  assert.equal(cyclePhase(['2026-12-01'], '2026-12-03').cur, 'm');
+  assert.equal(cyclePhase(['2026-12-01'], '2026-12-14').cur, 'o');
+  // 30- and 32-day cycles (and a 70-day gap left out): 31 days, ovulation on day 17
+  p = cyclePhase(['2026-07-01', '2026-09-09', '2026-10-09', '2026-11-10'], '2026-11-30');
+  assert.deepEqual([p.len, p.used, p.min, p.max, p.day, p.cur], [31, 2, 30, 32, 21, 'l']);
+  assert.deepEqual(p.phases.find(x => x.k === 'o'), { k: 'o', from: 16, to: 18 });
+  // past the expected length: late, still luteal; long ago: stale
+  p = cyclePhase(['2026-11-01'], '2026-12-02');
+  assert.deepEqual([p.day, p.late, p.cur, p.inDays], [32, 4, 'l', -3]);
+  assert.deepEqual(cyclePhase(['2026-09-01'], '2026-12-02'), { stale: true, start: '2026-09-01', day: 93 });
+});
+
+test('cycles: the weight goal and the needs go by whole cycles, so period water does not swing them', () => {
+  // steady 2200 kcal at true needs 2200 (no change of tissue), 28-day cycles, up to +1.2 kg of water before each period
+  const today = '2026-12-20', starts = [], days = [], weights = [];
+  for (let k = '2026-08-01'; k <= today; k = addDays(k, 28)) starts.push(k);
+  const water = k => { const a = starts.filter(x => x <= k).pop(), d = Math.round((parseKey(k) - parseKey(a)) / 864e5) + 1; return d <= 3 ? [1, 0.6, 0.2][d - 1] : d > 16 ? 1.2 * (d - 16) / 12 : 0; };
+  for (let k = addDays(today, -90); k <= today; k = addDays(k, 1)) { days.push({ k, kcal: 2200, n: 1 }); weights.push({ date: k, kg: 68 + water(k) }); }
+  assert.equal(cycLenAt(starts, today), 28); assert.equal(cycLenAt([], today), null); assert.equal(cycLenAt(['2026-09-01'], today), null);   // stale
+  const ks = []; for (let k = addDays(today, -27); k <= today; k = addDays(k, 1)) ks.push(k);
+  const spread = cl => { const v = ks.map(k => needsSmart(days.filter(d => d.k <= k), weights.filter(w => w.date <= k), k, cl).tdee); return Math.max(...v) - Math.min(...v); };
+  assert.ok(spread(null) > 300, 'half-cycle windows: ' + Math.round(spread(null)));
+  assert.ok(spread(28) < 60, 'cycle windows: ' + Math.round(spread(28)));
+  const r = needsFor(days, weights, today, null, 28);
+  assert.equal(r.method, 'avgCycle'); assert.equal(r.cl, 28); assert.ok(Math.abs(r.tdee - 2200) < 60);
+  // the premenstrual days push the 7-day average over the top of 66–69: cut without cycles, keep with them
+  const wg = normWGoal({ on: true, min: 66, max: 68.5, rate: 0.5, gain: 0.2, mode: 'c', p: 120, f: 65 });
+  const pre = addDays(starts.filter(x => x <= today).pop(), -1), win = days.filter(d => d.k <= pre), ww = weights.filter(w => w.date <= pre);
+  assert.equal(autoGoal(wg, win, ww, pre).meta.why, 'cut');
+  const g = autoGoal(wg, win, ww, pre, 28);
+  assert.equal(g.meta.why, 'keep'); assert.equal(g.meta.cl, 28); assert.equal(g.meta.kgN, 28);
+});
+
 console.log(`\n${passed} tests passed`);

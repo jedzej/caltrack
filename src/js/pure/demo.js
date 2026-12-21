@@ -1,8 +1,9 @@
 /* ---------- Demo data: 12 weeks of a made-up person, generated on the fly (nothing is stored) ---------- */
 // demoState(variant, today, nowMin) -> a full CalTrack state ending today. Deterministic for a given variant and day.
 // The weight follows the intake (7700 kcal/kg, plus a little water and daily scatter); the calorie goal comes from the app's
-// own autoGoal, recalculated after each weigh-in like in the app. variant: 'cut' | 'bulk' | 'keep'.
-const DEMO_VARIANTS = [['cut', 'Redukcja', 'chudnie ok. 0,5 kg na tydzień'], ['bulk', 'Masa', 'tyje ok. 0,25 kg na tydzień'], ['keep', 'Utrzymanie', 'trzyma wagę w przedziale']];
+// own autoGoal, recalculated after each weigh-in like in the app. variant: 'cut' | 'bulk' | 'keep'. 'keep' is a woman who tracks
+// her menstrual cycle: cycles of 27–31 days, the water she retains before a period in her weigh-ins, a bigger appetite then.
+const DEMO_VARIANTS = [['cut', 'Redukcja', 'chudnie ok. 0,5 kg na tydzień'], ['bulk', 'Masa', 'tyje ok. 0,25 kg na tydzień'], ['keep', 'Utrzymanie', 'trzyma wagę w przedziale, śledzi cykl']];
 // [name, brand, kcal, p, f, c] per 100 g
 const DEMO_FOODS = {
   sniadanie: [['Owsianka na mleku z owocami', '', 115, 4.5, 3, 18], ['Jajecznica z 3 jaj na maśle', '', 190, 13, 15, 1], ['Kanapki z szynką i serem', '', 235, 12, 9, 26],
@@ -35,7 +36,7 @@ const DEMO_PLANS = {
 const DEMO_PERSON = {   // tissue: start weight, burn: daily needs = burn + 22 × kg, gain: kg/week of the plan
   cut: { kg: 93, height: 182, burn: 650, wg: { min: 84, max: 87, rate: 0.5, gain: 0.25, p: 170, f: 70 }, prog: 0.002 },
   bulk: { kg: 72, height: 178, burn: 800, wg: { min: 77, max: 80, rate: 0.5, gain: 0.25, p: 150, f: 80 }, prog: 0.012 },
-  keep: { kg: 67.5, height: 168, burn: 620, wg: { min: 66, max: 69, rate: 0.5, gain: 0.2, p: 120, f: 65 }, prog: 0.006 }
+  keep: { kg: 67.5, height: 168, burn: 620, wg: { min: 66, max: 69, rate: 0.5, gain: 0.2, p: 120, f: 65 }, prog: 0.006, cycle: true }
 };
 const DEMO_DAYS = 84;
 function demoState(variant, today, nowMin) {
@@ -51,6 +52,23 @@ function demoState(variant, today, nowMin) {
   const MEAL_H = { sniadanie: 7.5, drugie: 11, obiad: 14.5, podwieczorek: 17, kolacja: 19.5 }, SHARE = { sniadanie: 0.25, drugie: 0.1, obiad: 0.35, podwieczorek: 0.1, kolacja: 0.2 };
   let tissue = P.kg, water = 0, goal = null;
   const days = [], weights = [], entries = [], goalLog = [];
+  // menstrual cycle (P.cycle): period starts from before the 12 weeks up to today, with their own random numbers (the rest of the
+  // data stays as without it); cycWater(k): the water held on day k: rising through the luteal phase to a peak at the period,
+  // gone by its 4th day, a small bump at ovulation; luteal(k): the days of a slightly bigger appetite (+4 %)
+  const starts = [], amps = [];
+  if (P.cycle) {
+    let cs = 9001; const crnd = () => { cs = (cs * 1103515245 + 12345) % 2147483648; return cs / 2147483648; };
+    for (let k = addDays(start, -(12 + Math.floor(crnd() * 6))); k <= today; k = addDays(k, 27 + Math.floor(crnd() * 5))) { starts.push(k); amps.push(0.6 + crnd() * 0.6); }
+  }
+  const cycAt = k => { let i = starts.length - 1; while (i >= 0 && starts[i] > k) i--; return i < 0 ? null : { i, day: Math.round((parseKey(k) - parseKey(starts[i])) / 864e5) + 1, len: i + 1 < starts.length ? Math.round((parseKey(starts[i + 1]) - parseKey(starts[i])) / 864e5) : 29 }; };
+  const cycWater = k => {
+    const c = cycAt(k); if (!c) return 0;
+    const a = amps[c.i], ov = c.len - 14, prevA = c.i > 0 ? amps[c.i - 1] : a;
+    if (c.day <= 3) return prevA * [0.9, 0.55, 0.2][c.day - 1];   // the previous cycle's water leaving
+    if (Math.abs(c.day - ov) <= 1) return 0.25;
+    return c.day > ov + 1 ? a * (c.day - ov - 1) / (c.len - ov - 1) : 0;
+  };
+  const luteal = k => { const c = cycAt(k); return !!c && c.day > c.len - 12; };
   for (let i = 63; i > 0; i--) days.push({ k: addDays(start, -i), kcal: 0, n: 0 });   // nothing logged before: tracking starts on day 1
   const eat = (k, m, kcal, treatOk) => {   // a meal of 1–2 products, grams to match its kcal; returns the kcal eaten (treats: more)
     const opts = DEMO_FOODS[m].filter(p => treatOk || !DEMO_TREATS.includes(p[0]));
@@ -67,11 +85,11 @@ function demoState(variant, today, nowMin) {
   for (let i = 0; i < DEMO_DAYS; i++) {
     const k = addDays(start, i), d = dow(k), weekend = d === 0 || d === 6;
     if (i === 0 || rnd() > (weekend ? 0.3 : 0.08) || k === today) {   // weigh-ins: most mornings, fewer at weekends
-      const kg = Math.round((tissue + water + gauss() * 0.3) * 10) / 10, t = at(k, 7 + rnd());
+      const kg = Math.round((tissue + water + cycWater(k) + gauss() * 0.3) * 10) / 10, t = at(k, 7 + rnd());
       weights.push({ id: 'demo-w-' + k, date: k, kg, createdAt: t, updatedAt: t, deleted: false });
     }
     // the calorie goal: recalculated after each weigh-in, as the app does (none for the first 14 days: needs unknown)
-    const r = autoGoal(wg, days.filter(x => x.k >= addDays(k, -63)).concat([{ k, kcal: 0, n: 0 }]), weights, k);
+    const r = autoGoal(wg, days.filter(x => x.k >= addDays(k, -77)).concat([{ k, kcal: 0, n: 0 }]), weights, k, P.cycle ? cycLenAt(starts, k) : null);
     if (!r.err && (!goal || Math.abs(r.kcal - goal.kcal) >= 50)) {
       goal = { kcal: r.kcal, p: r.p, f: r.f, c: r.c };
       goalLog.push({ id: 'g:' + k, date: k, none: false, ...goal, source: 'auto', meta: r.meta, createdAt: at(k, 7.5), updatedAt: at(k, 7.5), deleted: false });
@@ -84,7 +102,7 @@ function demoState(variant, today, nowMin) {
     }
     // intake: around the goal (around the needs before there is one), more at weekends, now and then a heavier day
     const base = goal ? goal.kcal : need + (variant === 'bulk' ? -100 : 50);
-    const plan = Math.round(base * (weekend ? 1.05 : 1) + gauss() * 80), treat = rnd() < (weekend ? 0.35 : 0.1);
+    const plan = Math.round(base * (weekend ? 1.05 : 1) * (luteal(k) ? 1.04 : 1) + gauss() * 80), treat = rnd() < (weekend ? 0.35 : 0.1);
     if (rnd() < (d === 0 ? 0.15 : 0.03)) { days.push({ k, kcal: 0, n: 0 }); tissue += (plan - need) / 7700; continue; }   // ate, but did not log it
     let eaten = 0, left = plan;
     MEALS.forEach((m, mi) => {
@@ -128,5 +146,6 @@ function demoState(variant, today, nowMin) {
   });
   const last = goalLog.filter(g => !g.none).pop();
   return normalizeState({ schema: 1, deviceId: 'demo', settings: { goals: last ? { kcal: last.kcal, p: last.p, f: last.f, c: last.c } : { ...DEFAULT_GOALS }, blindMode: false, driveClientId: '',
-    wgoal: wg, height: P.height, updatedAt: at(start, 8) }, entries, goalLog, customProducts: [], weights, recipes: [], favorites: favs, workouts, plans: planRecs, exercises: [] });
+    wgoal: wg, height: P.height, ...(P.cycle ? { cycle: true } : {}), updatedAt: at(start, 8) }, entries, goalLog, customProducts: [], weights,
+    cycles: starts.map(k => ({ id: 'c:' + k, date: k, createdAt: at(k, 8), updatedAt: at(k, 8), deleted: false })), recipes: [], favorites: favs, workouts, plans: planRecs, exercises: [] });
 }

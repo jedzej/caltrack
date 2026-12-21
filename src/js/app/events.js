@@ -19,6 +19,24 @@ document.addEventListener('click', (ev) => {
       render(); scrollTop(); break;
     }
     case 'add-open': openMulti(ui.date, nowMeal()); break;
+    case 'toggle-cycle':   // the weight goal then goes by whole cycles (or back to 7 / 14 days): worked out again now
+      state.settings.cycle = !state.settings.cycle; if (!state.settings.cycle) delete state.settings.cycle; touchSettings();
+      if (state.settings.wgoal && state.settings.wgoal.on) runAutoGoal(true);
+      commit(); break;
+    case 'wavg-mode': {   // the weight chart's legend with cycles: the mean shown (weekly or of each cycle), or none
+      const m = t.dataset.m === 'cycle' ? 'cycle' : 'week', hs = new Set(local.wHide || []);
+      if ((local.wAvg === 'cycle' ? 'cycle' : 'week') === m && !hs.has('avg')) hs.add('avg'); else { hs.delete('avg'); local.wAvg = m; }
+      local.wHide = [...hs]; saveLocal(); if (ui.view === 'analytics') renderAnalytics(); else renderMeasure(); break;
+    }
+    case 'meas-tab': ui.cycSel = null; ui.measTab = t.dataset.tab; prefSet('measTab', ui.measTab); renderMeasure(); break;
+    case 'cyc-ph': ui.cycSel = t.dataset.k; renderMeasure(); break;   // Pomiar → Cykl: a phase's tip
+    case 'c-more': ui.cMore = !ui.cMore; renderMeasure(); break;   // the older cycles of the list
+    case 'cycle-del': if (armed(t)) {   // every record of that day (another device may hold its own)
+      const now = Date.now();
+      for (const c of state.cycles || []) if (c.date === t.dataset.date && !c.deleted) { c.deleted = true; c.updatedAt = now; }
+      if (state.settings.wgoal && state.settings.wgoal.on) runAutoGoal(true);
+      commit(); flash('Usunięto początek cyklu z ' + dmy(t.dataset.date) + '.');
+    } break;
     case 'toggle-blind': state.settings.blindMode = !state.settings.blindMode; ui.historyReveal = false; touchSettings(); commit(); break;
     case 'goto-sync': ui.view = 'settings'; ui.stab = 'dane'; render(); $('sync-section').scrollIntoView({ block: 'start' }); break;
     case 'date-prev': ui.date = addDays(ui.date, -1); render(); break;
@@ -304,6 +322,7 @@ $('entry-unit').addEventListener('change', () => {
   updatePreview();
 });
 $('weight-form').addEventListener('submit', saveWeight);
+$('cycle-form').addEventListener('submit', saveCycle);
 document.addEventListener('submit', ev => {   // Ustawienia → Trening → Twoje gumy: "+ Własna guma" (name + colour, synced in settings)
   if (ev.target.id !== 'band-new') return;
   ev.preventDefault();
