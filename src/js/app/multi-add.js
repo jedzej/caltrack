@@ -4,7 +4,23 @@ const FOOD_STOP = new Set(['z', 'ze', 'w', 'na', 'do', 'od', 'dla', 'troche', 'j
 // A name without what follows "bez": "Herbata (napar, bez cukru)" is not a match for "cukru".
 const withoutBez = n => n.replace(/(^| )bez( .*|$)/, '').trim();
 const prodKey = p => p.recipeId ? 'r:' + p.recipeId : p.code ? 'c:' + p.code : p.customId ? 'u:' + p.customId : 'n:' + fold(p.name) + '|' + fold(p.brand || '');
-// -> { p, basic, tier: 'all' | 'first' | 'db', cands } ; basic = best generic product (lends piece weights), cands = alternatives to pick from
+// Words that name a maker: more products have them in the brand than only in the name ("krakus", "mlekovita", but not "kabanos"
+// or "deser", which some brands contain too), and no basic product has them in its name or aliases. Counted once, on first use.
+let brandWords = null;
+function isBrandWord(w) {
+  if (!DB.rows || !DB.rows.length) return false;
+  if (!brandWords) {
+    brandWords = new Map();
+    DB.rows.forEach((r, i) => {
+      const bw = new Set(fold(r[DB.I.brand]).split(' '));
+      for (const x of bw) brandWords.set(x, (brandWords.get(x) || 0) + 1);
+      for (const x of new Set(DB.normName[i].split(' '))) if (!bw.has(x)) brandWords.set(x, (brandWords.get(x) || 0) - 1);
+    });
+    for (const b of BASIC) for (const x of b.norm.split(' ')) brandWords.delete(x);
+  }
+  return w.length > 3 && brandWords.get(w) > 0;
+}
+// -> { p, basic, tier: 'all' | 'brand' | 'first' | 'db', cands } ; basic = best generic product (lends piece weights), cands = alternatives to pick from
 function matchFood(name, history) {
   const words = name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w) && !/^\d/.test(w));
   if (!words.length) return null;
@@ -62,6 +78,19 @@ function matchFood(name, history) {
   };
   const db = stems => searchProducts(stems.join(' '), 40).items.filter(p => { const n = withoutBez(fold(p.name));
     return !p.basic && !p.restaurant && starts(n, stems[0], words[0]) && stems.every((st, i) => starts(n + ' ' + fold(p.brand || ''), st, words[i])); });
+  // Products found by their maker ("boltimpek", "mlekovita masło"): every word fits the name or the brand, at least one the brand;
+  // the ones eaten before come first. exact: that word is typed just as in the brand and names a maker (isBrandWord).
+  const byBrand = (stems, exact) => {
+    const ok = p => {
+      const b = fold(p.brand || ''), bw = b.split(' '), hay = withoutBez(fold(p.name)) + ' ' + b;
+      return b && !p.restaurant && stems.some((st, i) => exact ? bw.includes(words[i]) && isBrandWord(words[i]) : starts(b, st, words[i])) &&
+        stems.every((st, i) => starts(hay, st, words[i]));
+    };
+    const seen = new Set();
+    return [...history.filter(ok), ...searchProducts(stems.join(' '), 200).items.filter(ok)]
+      .filter(p => { const k = prodKey(p); return !seen.has(k) && seen.add(k); }).slice(0, 12);
+  };
+  const brandRes = list => list.length ? { p: list[0], basic: null, tier: 'brand', cands: list } : null;
   const pack = (list, tier, stems) => {
     const seen = new Set(), cands = [];
     for (const p of [...list, ...db(stems)]) { const k = prodKey(p); if (!seen.has(k)) { seen.add(k); cands.push(p); } if (cands.length >= 12) break; }
@@ -70,6 +99,7 @@ function matchFood(name, history) {
   const tries = [...all.map(s => [s, 'all']), ...first.map(s => [s, 'first'])];
   let chainOnly = null;   // only restaurant items fit and no chain was named: a product from the database goes first, if there is one
   for (const [stems, tier] of tries) {
+    if (stems === all[1]) { const b = brandRes(byBrand(all[0], true)); if (b) return b; }   // before the looser stems ("mlekovita" is not "mleko")
     const l = local(stems, words);
     if (!l.length) continue;
     const basic = l.find(x => !x.isHist && x.p.basic), res = { p: l[0].p, basic: basic && basic.p, tier, cands: pack(l.map(x => x.p), tier, stems) };
@@ -77,7 +107,7 @@ function matchFood(name, history) {
     return res;
   }
   for (const [stems] of tries) { const d = db(stems); if (d.length) return { p: d[0], basic: null, tier: 'db', cands: pack(chainOnly && chainOnly.stems === stems ? [d[0], ...chainOnly.res.cands] : [], 'db', stems) }; }
-  return chainOnly ? chainOnly.res : null;
+  return chainOnly ? chainOnly.res : brandRes(byBrand(all[0], false));
 }
 // The amount as typed ("3 łyżki", "2 jabłka", "pół szklanki") as a portion, or null when it was given in g/ml or for a recipe.
 function portionFor(item, p, basic, grams) {
@@ -264,7 +294,7 @@ function parseMulti() {
     let m = matchFood(it.name, history);
     // "por cebula marchewka", "kromka chleba pszennego z masłem": nothing matches the whole phrase -> split it greedily into the
     // longest runs of words that each match one known product ("chleba pszennego" stays together), merging repeats of the same product.
-    if (words.length > 1 && (!m || m.tier !== 'all')) {
+    if (words.length > 1 && (!m || (m.tier !== 'all' && m.tier !== 'brand'))) {
       const parts = [];
       for (let i = 0; i < words.length;) {
         let found = null, len = 0;
