@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
+const lib = new Function(m[1] + '\nreturn { cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, balanceVerdict, exLastDone, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { trimExport } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
@@ -20,6 +20,30 @@ let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
 const st = (entries, settingsAt = 0, goals = { kcal: 2000, p: 120, f: 65, c: 230 }, dev = 'A') => ({ ...defaultState(dev), entries, settings: { goals, blindMode: false, driveClientId: '', updatedAt: settingsAt } });
+
+test('balanceVerdict: the balance against the planned one, in words', () => {
+  const v = lib.balanceVerdict;
+  assert.equal(v(-900, -500, 'under'), 'Za duży deficyt');
+  assert.equal(v(-200, -500, 'over'), 'Za mały deficyt');
+  assert.equal(v(-480, -500, 'ok'), 'Deficyt zgodny z celem');
+  assert.equal(v(600, 300, 'over'), 'Za duża nadwyżka');
+  assert.equal(v(50, 300, 'under'), 'Za mała nadwyżka');
+  assert.equal(v(310, 300, 'ok'), 'Nadwyżka zgodna z celem');
+  assert.equal(v(200, -500, 'over'), 'Nadwyżka zamiast deficytu');
+  assert.equal(v(-200, 300, 'under'), 'Deficyt zamiast nadwyżki');
+  assert.equal(v(-300, 0, 'under'), 'Za duży deficyt');
+  assert.equal(v(300, 0, 'over'), 'Za duża nadwyżka');
+  assert.equal(v(20, -30, 'ok'), 'Bilans zgodny z celem');
+  assert.equal(v(150, -30, 'over'), 'Za duża nadwyżka');   // about maintenance
+  assert.equal(v(-90, 20, 'under'), 'Za duży deficyt');
+});
+
+test('exLastDone: exercises by when they were last done', () => {
+  const w = (id, date, items, extra = {}) => ({ id, date, startedAt: 1, items: items.map(([ex, done]) => ({ ex, sets: [{ done }] })), ...extra });
+  const r = lib.exLastDone({ workouts: [w('1', '2026-12-01', [['a', true], ['b', true]]), w('2', '2026-12-10', [['c', true], ['b', false]]), w('3', '2026-12-12', [['d', true]], { deleted: true })] });
+  assert.deepEqual([...r.keys()], ['c', 'a', 'b']);
+  assert.equal(r.get('c'), 0);
+});
 
 test('implausibleAmount: a number in a unit that surely meant grams', () => {
   assert.equal(implausibleAmount(100, 60, 240), true);    // 100 kromek chleba: 6 kg, 14 400 kcal

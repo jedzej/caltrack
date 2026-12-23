@@ -176,6 +176,11 @@
 .dd-sub b small { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
 .dd-sub b.under { color: var(--under); } .dd-sub b.over { color: var(--over); } .dd-sub b.ok { color: var(--ok); }
 .dd-row b.under { color: var(--under); } .dd-row b.over { color: var(--over); } .dd-row b.ok { color: var(--ok); } .dd-row b.unk { color: var(--muted); }
+.dd-top .wg-eq { margin: 0 0 8px; }
+.dd-verdict { --c: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 8px 12px; border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 12%, var(--paper)); }
+.dd-verdict.under { --c: var(--under); } .dd-verdict.ok { --c: var(--ok); } .dd-verdict.over { --c: var(--over); }
+.dd-verdict b { font-size: 15px; color: var(--c); }
+.dd-verdict span { font-size: 12.5px; color: var(--muted); }
 .dd-mac { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
 .dd-mac th, .dd-mac td { padding: 6px 4px; border-bottom: 1px solid var(--soft); text-align: right; }
 .dd-mac th:first-child, .dd-mac td:first-child { text-align: left; }

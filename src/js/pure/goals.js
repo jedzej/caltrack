@@ -190,3 +190,12 @@ function autoGoal(wg, days, weights, today, cl) {
   if (g.c < 0 || g.f < 0) { g.c = Math.max(0, g.c); g.f = Math.max(0, g.f); g.kcal = Math.round(4 * g.p + 9 * g.f + 4 * g.c); }   // fixed macros alone exceed the target
   return { ...g, meta: { tdee: Math.round(n.tdee), kg: Math.round(kg * 10) / 10, kgN: inKg.length, ...(cl ? { cl } : {}), wDate, dKg: Math.round(n.dKg * 100) / 100, intake: Math.round(n.intake), why, method: n.method, min: wg.min, max: wg.max, rate, ...(why === 'keep' && toward ? { toward } : {}), ...(n.low.length ? { low: n.low } : {}) } };
 }
+// The day's balance (eaten − needs) against the planned one (goal − needs), in words. st: goalStatus of the eaten kcal.
+// A balance on the other side of zero than planned is named as such ("Nadwyżka zamiast deficytu"), unless the plan is
+// about maintenance (up to 100 kcal either way).
+function balanceVerdict(bal, plan, st) {
+  if (st === 'ok') return bal < 0 && plan < 0 ? 'Deficyt zgodny z celem' : bal > 0 && plan > 0 ? 'Nadwyżka zgodna z celem' : 'Bilans zgodny z celem';
+  if (st === 'under') return plan <= 0 || (plan <= 100 && bal < 0) ? 'Za duży deficyt' : bal > 0 ? 'Za mała nadwyżka' : bal < 0 ? 'Deficyt zamiast nadwyżki' : 'Brak nadwyżki';
+  if (st === 'over') return plan >= 0 || (plan >= -100 && bal > 0) ? 'Za duża nadwyżka' : bal < 0 ? 'Za mały deficyt' : bal > 0 ? 'Nadwyżka zamiast deficytu' : 'Brak deficytu';
+  return '';
+}

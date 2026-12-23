@@ -64,7 +64,8 @@ function renderBalanceTab(rg) {
 }
 // "Zapotrzebowanie": needs = average intake of the 14 days before − weight change × 7700 / 7. One chart: the intake
 // average and the needs as lines, the gap between them (the weight trend in kcal) shaded blue while the weight falls and orange
-// while it rises, each day's intake as faint bars; under it the latest day as the same sum with labelled figures.
+// while it rises, each day's intake as faint bars; above it the latest estimate as "spożycie − zapotrzebowanie = bilans" with
+// the days its averages come from.
 function needsExplainHTML(days, nr, rg, W) {
   const H = 232, padL = 44, padR = 40, padT = 24, padB = 24, n = days.length, bw = (W - padL - padR) / n, cx = i => padL + bw * (i + 0.5);
   const vals = [];
@@ -76,7 +77,7 @@ function needsExplainHTML(days, nr, rg, W) {
   const y = v => padT + (H - padT - padB) * (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo);
   const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(Math.round(v)));
   const tips = days.map((d, i) => { const r = nr[i], rows = [];
-    if (r) rows.push(['spożycie (śr. 14 dni)', fmt(Math.round(r.intake)) + ' kcal', '--accent'], ['zmiana wagi', fmtDiff(r.dKg) + ' kg/tydz.', '--paper'], ['z trendu wagi', sg(-r.dKg * 7700 / 7) + ' kcal', r.dKg <= 0 ? '--under' : '--warn'], ['zapotrzebowanie', fmt(Math.round(r.tdee)) + ' kcal', '--needs']);
+    if (r) rows.push(['spożycie (śr. 14 dni)', fmt(Math.round(r.intake)) + ' kcal', '--accent'], ['zmiana wagi', fmtDiff(r.dKg) + ' kg/tydz.', '--paper'], ['bilans (z trendu wagi)', sg(r.dKg * 7700 / 7) + ' kcal', r.dKg <= 0 ? '--under' : '--warn'], ['zapotrzebowanie', fmt(Math.round(r.tdee)) + ' kcal', '--needs']);
     if (d.counted) rows.push(['zjedzone tego dnia', fmt(Math.round(d.kcal)) + ' kcal', '--muted']);
     return [+cx(i).toFixed(1), tipDay(d.k), r ? '' : 'zapotrzebowanie nieznane', '', d.k, rows]; });
   // right axis: the weight change per week the needs use (two 14-day averages 14 days apart, halved; or the trend's slope ×7),
@@ -106,15 +107,19 @@ function needsExplainHTML(days, nr, rg, W) {
   svg += '<line class="wbal-zero" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + z + '" y2="' + z + '"/>';
   let wd = ''; nr.forEach((r, i) => { if (!r) return; wd += (i && nr[i - 1] ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + yw(r.dKg).toFixed(1); });
   svg += line('ln-intake', r => r.intake) + line('ln-needs', r => r.tdee) + (wd ? '<path class="an-ln ln-wbal" d="' + wd + '"/>' : '') + '</svg>';
-  // the latest day with an estimate, as a sum
+  // the latest day with an estimate
   let li = n - 1; while (li >= 0 && !nr[li]) li--;
-  const r = nr[li], wk = -r.dKg * 7700 / 7, op = wk >= 0 ? '+' : '−';
-  const cell = (v, l, sub, cls) => '<span class="eq-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span class="eq-l">' + l + '</span>' + (sub ? '<span class="eq-s">' + sub + '</span>' : '') + '</span>';
-  const eq = '<div class="wg-eq" role="group" aria-label="' + esc('Spożycie ' + fmt(Math.round(r.intake)) + ' ' + op + ' ' + fmt(Math.abs(Math.round(wk))) + ' z trendu wagi = zapotrzebowanie ' + fmt(Math.round(r.tdee)) + ' kcal') + '">' +
-    cell(fmt(Math.round(r.intake)), 'spożycie', 'śr. z 14 dni') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
-    cell('<i class="eq-arr" aria-hidden="true">' + (wk >= 0 ? '↓' : '↑') + '</i>' + fmt(Math.abs(Math.round(wk))), wk >= 0 ? 'spadek wagi' : 'przyrost wagi', fmtDiff(r.dKg) + ' kg/tydz.', wk >= 0 ? 'eq-def' : 'eq-sur') + '<span class="eq-op" aria-hidden="true">=</span>' +
-    cell(fmt(Math.round(r.tdee)), 'zapotrze&shy;bowanie', 'kcal na dzień', 'eq-needs') + '</div>';
-  return '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie</b><span class="muted small">' + (li === n - 1 ? 'dziś' : dm2(days[li].k)) + '</span></div>' + eq +
+  // the days the averages come from: the 14 (or a cycle) before it; before the change of diet while the needs are held, or
+  // only from a week after the change / the start of tracking (needsSmart)
+  const r = nr[li], intake = Math.round(r.intake), need = Math.round(r.tdee), bal = intake - need, word = bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero';
+  const ref = r.held || days[li].k, from = [addDays(ref, -(r.cl || 14)), r.shift && !r.held ? addDays(r.shift, 7) : ''].sort().pop();
+  const op = o => '<span class="eq-op" aria-hidden="true">' + o + '</span>';
+  const eq = '<div class="wg-eq" role="group" aria-label="' + esc('Spożycie ' + fmt(intake) + ' − zapotrzebowanie ' + fmt(need) + ' = ' + word + ' ' + fmt(Math.abs(bal)) + ' kcal') + '">' +
+    eqCell(fmt(intake), 'spożycie', 'śr. na dzień') + op('−') +
+    eqCell(fmt(need), 'zapotrze&shy;bowanie', 'śr. na dzień', 'eq-needs') + op('=') +
+    eqCell(signed(bal), word, 'waga ' + fmtDiff(r.dKg) + ' kg/tydz.', bal < 0 ? 'eq-def' : bal > 0 ? 'eq-sur' : '') + '</div>' +
+    (r.held ? '<div class="muted small">Po zmianie diety (' + dm2(r.held) + ') zapotrzebowanie jest na razie wstrzymane, więc to średnie sprzed zmiany.</div>' : '');
+  return '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie</b><span class="muted small">średnie z ' + dm2(from) + '–' + dm2(addDays(ref, -1)) + '</span></div>' + eq +
     '<div class="chart-legend"><span class="lg-intake">spożycie (śr. 14 dni)</span><span class="lg-needs">zapotrzebowanie</span><span class="lg-loss">waga spada</span><span class="lg-gain">waga rośnie</span><span class="lg-day">zjedzone danego dnia</span><span class="lg-wbal">zmiana wagi (prawa oś, kg/tydz.)</span></div>' +
     '<div class="chart-wrap">' + svg + '</div></div>';
 }

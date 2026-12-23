@@ -324,11 +324,14 @@ function filterHTML(f, action) {
     EX_EQUIP.map(([k, l]) => { const n = inGroup.filter(x => x.equip === k).length; return '<button type="button" data-action="' + action + '" data-k="equip" data-v="' + k + '" aria-pressed="' + (f.equip === k) + '"' + (n || f.equip === k ? '' : ' disabled') + '>' + iconSVG(EQUIP_ICON[k], 24) + '<span>' + l + '</span></button>'; }).join('') + '</div>';
   return g + e;
 }
+// Exercises done last come first (within each muscle group when the whole list is shown), never done ones after them by group and name.
 function filterExercises(f) {
+  const rank = exLastDone(state), rk = x => rank.has(x.id) ? rank.get(x.id) : Infinity, grp = x => EX_GROUPS.findIndex(g => g[0] === x.group), grouped = !f.q && !f.group && !f.equip;
   const toks = fold(f.q || '').split(' ').filter(Boolean);
   return exList().filter(x => (!f.group || x.group === f.group) && (!f.equip || x.equip === f.equip) &&
     (!toks.length || (n => toks.every(t => n.includes(t)))(fold(x.name + ' ' + GROUP_L[x.group] + ' ' + EQUIP_L[x.equip]))))
-    .sort((a, b) => EX_GROUPS.findIndex(g => g[0] === a.group) - EX_GROUPS.findIndex(g => g[0] === b.group) || a.name.localeCompare(b.name, 'pl'));
+    .sort((a, b) => { const ra = rk(a), rb = rk(b), byRank = ra === rb ? 0 : ra - rb, byGroup = grp(a) - grp(b);
+      return (grouped ? byGroup || byRank : byRank || byGroup) || a.name.localeCompare(b.name, 'pl'); });
 }
 function lastUse(exId) { const s = exerciseSessions(state, exId, null)[0]; if (!s) return null; const type = exById(exId).type; return { date: s.date, text: setText(bestSet(s.sets, type), type, exId) }; }
 function recentExIds(limit) {
@@ -523,13 +526,13 @@ function renderWorkout() {
     (plan ? '<span>Plan: ' + esc(plan.name) + '</span>' : '') + (active ? '<button type="button" class="wk-share" data-action="wk-share">' + ICONS.share + 'Udostępnij</button>' : '') + '</div>' +
     '<div class="wk-stats"><div><span>Czas</span><b class="num" id="wk-elapsed">' + (active ? clockText(Date.now() - w.startedAt) : fmtDur(st.dur)) + '</b></div>' +
     (st.cardio && !st.sets ? (st.fl && !st.km ? '<div><span>Piętra</span><b class="num">' + fmt(st.fl, st.fl % 1 ? 1 : 0) + '</b></div>' : '<div><span>Dystans</span><b class="num">' + fmt(st.km, st.km % 1 ? 1 : 0) + '<small style="font-size:13px"> km</small></b></div>') : '<div><span>Serie</span><b class="num">' + st.sets + '</b></div>') + (st.cardio && !st.sets ? '<div><span>Czas kardio</span><b class="num">' + durText(st.cardioSec) + '</b></div>' : !st.volume && w.items.some(it => isBand(exById(it.ex).type)) ? '<div><span>Powtórzenia</span><b class="num">' + w.items.reduce((t, it) => t + workSets(it.sets).reduce((a, s) => a + (s.reps || 0), 0), 0) + '</b></div>'   // band workout: no kg to add up
-      : '<div><span>Objętość</span><b class="num">' + fmt(st.volume) + '<small style="font-size:13px"> kg</small></b></div>') + '</div></div>';
+      : '<div><span>Objętość</span><b class="num">' + fmt(st.volume) + '<small style="font-size:13px"> kg</small></b></div>') + '</div>' +
+    (active ? '<div class="row wk-end"><button type="button" class="btn wk-cancel" data-action="wk-discard" data-arm-label="Usunąć ten trening?">Anuluj trening</button>' +   // "Anuluj" left, "Zakończ" right
+      '<button type="button" class="btn primary" data-action="wk-finish"' + (st.sets + st.cardio ? '' : ' data-arm-label="Brak zrobionych serii. Usunąć trening?"') + '>✓ Zakończ trening</button></div>' : '') + '</div>';
   w.items.forEach((it, ix) => { h += itemHTML(w, it, ix); });
-  if (!w.items.length) h += '<div class="empty">' + (active ? 'Dodaj pierwsze ćwiczenie.' : 'Ten trening nie ma ćwiczeń.') + '</div>';
+  if (!w.items.length) h += '<div class="empty">' + (active ? 'Tu będą twoje ćwiczenia.' : 'Ten trening nie ma ćwiczeń.') + '</div>';
   h += '<div class="wk-actions"><button type="button" class="btn big add-big" data-action="wk-add-ex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj ćwiczenie</span></button>';
-  if (active) h += '<div class="row wk-end"><button type="button" class="btn danger" data-action="wk-discard" data-arm-label="Usunąć ten trening?">Anuluj trening</button>' +   // "Anuluj" left, "Zakończ" right
-    '<button type="button" class="btn primary" data-action="wk-finish"' + (st.sets + st.cardio ? '' : ' data-arm-label="Brak zrobionych serii. Usunąć trening?"') + '>✓ Zakończ trening</button></div>';
-  else h += '<div class="row"><button type="button" class="btn" data-action="wk-back">← Wróć</button><button type="button" class="btn" data-action="wk-repeat" data-id="' + w.id + '">Powtórz trening</button>' +
+  if (!active) h += '<div class="row"><button type="button" class="btn" data-action="wk-back">← Wróć</button><button type="button" class="btn" data-action="wk-repeat" data-id="' + w.id + '">Powtórz trening</button>' +
     '<button type="button" class="btn" data-action="wk-to-plan" data-id="' + w.id + '">Zapisz jako plan</button>' +
     '<button type="button" class="btn danger" data-action="wk-delete" data-arm-label="Na pewno usunąć?">Usuń trening</button></div>';
   h += '</div>';

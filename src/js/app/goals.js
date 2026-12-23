@@ -104,11 +104,10 @@ function renderWgCalc() {
 function wgEquationHTML(r, wg) {
   const m = r.meta, need = Math.round(m.tdee / 10) * 10, d = r.kcal - need, dir = m.why === 'keep' ? m.toward : m.why, floor = r.kcal === 1200 && m.tdee - (dir === 'cut' ? 1 : -1) * m.rate * 7700 / 7 < 1200;
   const op = d > 0 ? '+' : d < 0 ? '−' : '±', dL = d < 0 ? 'deficyt' : d > 0 ? 'nadwyżka' : 'bez korekty', pace = m.why === 'keep' && !dir ? 'waga przy środku' : (dir === 'cut' ? '−' : '+') + fmt(m.rate, m.why === 'keep' ? 2 : 1) + ' kg/tydz.' + (m.why === 'keep' ? ', do środka' : '');
-  const cell = (v, l, sub, cls) => '<span class="eq-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span class="eq-l">' + l + '</span>' + (sub ? '<span class="eq-s">' + sub + '</span>' : '') + '</span>';
   return '<div class="wg-eq" role="group" aria-label="Zapotrzebowanie ' + fmt(need) + ' ' + op + ' ' + dL + ' ' + fmt(Math.abs(d)) + ' = cel ' + fmt(r.kcal) + ' kcal">' +
-    cell(fmt(need), 'zapotrze&shy;bowanie', 'ile spalasz') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
-    cell((d < 0 ? '<i class="eq-arr" aria-hidden="true">↓</i>' : d > 0 ? '<i class="eq-arr" aria-hidden="true">↑</i>' : '') + fmt(Math.abs(d)), dL, pace, d < 0 ? 'eq-def' : d > 0 ? 'eq-sur' : '') + '<span class="eq-op" aria-hidden="true">=</span>' +
-    cell(fmt(r.kcal), 'cel', 'kcal na dzień', 'eq-goal') + '</div>' +
+    eqCell(fmt(need), 'zapotrze&shy;bowanie', 'ile spalasz') + '<span class="eq-op" aria-hidden="true">' + op + '</span>' +
+    eqCell((d < 0 ? '<i class="eq-arr" aria-hidden="true">↓</i>' : d > 0 ? '<i class="eq-arr" aria-hidden="true">↑</i>' : '') + fmt(Math.abs(d)), dL, pace, d < 0 ? 'eq-def' : d > 0 ? 'eq-sur' : '') + '<span class="eq-op" aria-hidden="true">=</span>' +
+    eqCell(fmt(r.kcal), 'cel', 'kcal na dzień', 'eq-goal') + '</div>' +
     '<div class="eq-note">' + (m.why === 'keep' ? keepNote(m, wg) : '1 kg ≈ 7700 kcal, więc ' + fmt(m.rate, 1) + ' kg/tydz. ≈ ' + fmt(Math.round(m.rate * 7700 / 7)) + ' kcal/dzień. ') + (floor ? 'Cel nie schodzi poniżej 1200 kcal. ' : '') + (m.low ? 'Mało danych, cel orientacyjny.' : '') + '</div>';
 }
 // Inside the range: where the weight is against the middle and why the goal steers a little (or not at all), with the

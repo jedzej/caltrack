@@ -62,8 +62,28 @@ function balanceRow(k, r, eaten, goalKcal) {
     '<span class="db-h">Bilans</span><span class="db-t"><b>' + signed(bal) + '</b></span>' + (planned != null ? '<span class="db-g" title="Planowany bilans">' + '/' + signed(planned) + '</span>' : '') +
     '<span class="db-s">' + (bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero') + (r.low && r.low.length ? '*' : '') + '</span></div>';
 }
+// One tile of an equation (.wg-eq): the figure, its label and a caption.
+const eqCell = (v, l, sub, cls) => '<span class="eq-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span class="eq-l">' + l + '</span>' + (sub ? '<span class="eq-s">' + sub + '</span>' : '') + '</span>';
+// "zjedzone − zapotrzebowanie = deficyt / nadwyżka" as three tiles and, with a goal, how the balance fits it. While the day
+// goes on the box is blue, and eating less than the goal is not judged yet: what is left to the goal instead.
+function dayBalanceHTML(kcal, tdee, goalKcal, ongoing) {
+  const eaten = Math.round(kcal), bal = eaten - tdee, plan = goalKcal > 0 ? Math.round(goalKcal) - tdee : null, word = bal < 0 ? 'deficyt' : bal > 0 ? 'nadwyżka' : 'na zero';
+  const op = o => '<span class="eq-op" aria-hidden="true">' + o + '</span>';
+  let h = '<div class="wg-eq" role="group" aria-label="Zjedzone ' + fmt(eaten) + ' − zapotrzebowanie ' + fmt(tdee) + ' = ' + word + ' ' + fmt(Math.abs(bal)) + ' kcal">' +
+    eqCell(fmt(eaten), 'zjedzone', ongoing ? 'na razie' : 'tego dnia') + op('−') +
+    eqCell(fmt(tdee), 'zapotrze&shy;bowanie', 'kcal na dzień', 'eq-needs') + op('=') +
+    eqCell(signed(bal), word, plan != null ? 'cel: ' + signed(plan) : 'kcal', bal < 0 ? 'eq-def' : bal > 0 ? 'eq-sur' : '') + '</div>';
+  if (plan == null) return h + (ongoing ? dayLiveHTML() : '');
+  const st = goalStatus(kcal, goalKcal), diff = bal - plan, verdict = balanceVerdict(bal, plan, st), by = diff ? fmt(Math.abs(diff)) + ' kcal ' + (diff > 0 ? 'powyżej' : 'poniżej') + ' celu' : 'dokładnie tyle, ile w celu';
+  if (ongoing) return h + (diff < 0 ? dayLiveHTML('Do celu zostało ' + fmt(-diff) + ' kcal') : dayLiveHTML(verdict, by));
+  return h + '<div class="dd-verdict ' + st + '"><b>' + verdict + '</b><span>' + by + '</span></div>';
+}
+// The blue box of a day that still goes on: what is known so far (title) and that it will change.
+function dayLiveHTML(title, note) {
+  return '<div class="dd-live" role="status"><i aria-hidden="true"></i><span><b>' + (title || 'Dzień jeszcze trwa') + '</b>' + (note ? note + '. ' : '') + (title ? 'Dzień jeszcze trwa: bilans' : 'Liczby pokazują stan na teraz; bilans') + ' i tempo zmienią się z kolejnymi posiłkami.</span></div>';
+}
 // Day summary (tap on the Diary's goal tiles): shown in the Diary in place of the meals and the "Dodaj" button, under the
-// date bar (swipe changes the day). A table of kcal and macros (eaten, planned (only if anything is planned), goal, left),
+// date bar (swipe changes the day). At the top the balance as three tiles with its verdict against the goal, a table of kcal and macros (eaten, planned (only if anything is planned), goal, left),
 // then "Bilans": the energy needs, the day's balance against them (at the goal and so far) and the rate of weight change
 // it implies (eating the goal / eating what was eaten). Rows that cannot be worked out are left out.
 function renderDayInfo() {
@@ -80,7 +100,7 @@ function renderDayInfo() {
   const done = k < today || dayDone(k), ongoing = k === today && !done, withPlan = eaten.kcal + plan.kcal;
   const hasPlan = plan.kcal > 0 || plan.p > 0 || plan.f > 0 || plan.c > 0;
   let h = (!hasGoal && wgPendingAt(k) ? '<div class="dd-tip"><b>Cel wagowy: zbieram dane</b>Jedz jak zwykle, waż się codziennie rano (po toalecie, przed jedzeniem i piciem) i zapisuj wszystko, co jesz. Cel kalorii policzę, gdy będzie znane zapotrzebowanie: potrzebne są posiłki z ostatnich 14 dni i ważenia z kilku tygodni, w tym ważenie z ostatnich 7 dni.</div>' : '') +
-    (ongoing ? '<div class="dd-live" role="status"><i aria-hidden="true"></i><span><b>Dzień jeszcze trwa</b>Liczby pokazują stan na teraz; bieżący bilans i tempo zmienią się z kolejnymi posiłkami.</span></div>' : '') +
+    (tdee && k <= today && eaten.kcal > 0 ? '<div class="dd-top">' + dayBalanceHTML(eaten.kcal, tdee, hasGoal ? g.kcal : 0, ongoing) + '</div>' : ongoing ? dayLiveHTML() : '') +
     '<div class="dd-sec"><h3>Cele kalorii i makroskładników</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th>' + (hasPlan ? '<th>Plan</th>' : '') + '<th>Cel</th><th>Bilans</th></tr></thead><tbody>' +
     [['kcal', 'Kalorie', 'kcal'], ['p', 'Białko', 'g'], ['f', 'Tłuszcz', 'g'], ['c', 'Węglowodany', 'g']].map(([q, l, u]) => { const gq = g && g[q] > 0 ? g[q] : 0, bl = Math.round(eaten[q]) - Math.round(gq);   // eaten minus the goal: − under it, + over it (as the Diary's BILANS)
       const st = gq ? goalStatus(eaten[q], gq) : '';   // under / ok / over, as in the day bar

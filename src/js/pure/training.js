@@ -350,6 +350,12 @@ function workoutStats(w, typeOf) {
 }
 const liveWorkouts = st => (st.workouts || []).filter(w => !w.deleted);
 const workoutOrder = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.startedAt || b.createdAt) - (a.startedAt || a.createdAt);
+// Exercises with a done set -> their place by when they were last done (0 = the latest).
+function exLastDone(st) {
+  const out = new Map();
+  for (const w of liveWorkouts(st).slice().sort(workoutOrder)) for (const it of w.items) if (!out.has(it.ex) && it.sets.some(s => s.done)) out.set(it.ex, out.size);
+  return out;
+}
 // Sessions of one exercise, newest first: [{ w, date, sets }] (only sessions with done sets).
 function exerciseSessions(st, exId, excludeWorkoutId) {
   const out = [];
