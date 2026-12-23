@@ -74,28 +74,14 @@ a { color: var(--accent); }
 }
 .standalone .top { padding-top: env(safe-area-inset-top, 0px); }
 .top .wrap { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding-block: 10px; min-width: 0; }
-/* Sync chip on the left, the JEDZ | ĆWICZ switch in the middle, settings (and a live workout) on the right */
+/* Sync chip on the left, the JEDZ | ĆWICZ switch in the middle, settings on the right */
 .top .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .top .wrap > * { grid-row: 1; }
 .top .wrap > .chip { grid-column: 1; justify-self: start; }
 .top .wrap > .mode-seg { grid-column: 2; }
-.top .wrap > .wk-live { grid-column: 3; justify-self: start; }
 .top .wrap > .gear { grid-column: 3; justify-self: end; }
 .top .wrap > .spacer { display: none; }
-/* A workout in progress: chip | JEDZ ĆWICZ | workout | settings, spread evenly across the bar */
-.top .wrap:has(> .wk-live:not([hidden])) { grid-template-columns: repeat(4, auto); justify-content: space-between; }
-.top .wrap:has(> .wk-live:not([hidden])) > .wk-live { grid-column: 3; }
-.top .wrap:has(> .wk-live:not([hidden])) > .gear { grid-column: 4; }
 .top .spacer { flex: 1; }
-/* Workout in progress: a pulsing button next to the mode switch, back to the workout from anywhere */
-.wk-live { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px 0 4px; border: 2px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); cursor: pointer; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
-.wk-live[hidden] { display: none; }
-.wk-live .wl-ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
-.wk-live .wl-ico::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: wk-ping 1.6s ease-out infinite; }
-.wk-live svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; animation: wk-lift 1.6s ease-in-out infinite; }
-@keyframes wk-ping { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
-@keyframes wk-lift { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
-@media (max-width: 330px) { .wk-live { padding: 0 4px; } .wk-live .wl-t { display: none; } }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
   border: 1px solid var(--hair); background: var(--card); border-radius: 999px;

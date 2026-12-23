@@ -95,6 +95,7 @@
 .ws .vl { -moz-appearance: textfield; appearance: textfield; }
 .ws .vl::-webkit-outer-spin-button, .ws .vl::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .ws .vl::placeholder { color: var(--muted); font-weight: 500; opacity: 1; }
+.ws .vl:focus::placeholder { color: transparent; }   /* a hint in the field being typed into looks like a value that cannot be deleted */
 .ws .vl:focus { border-color: var(--ink); outline: none; }
 @media (hover: hover) { .ws .vl:hover { border-color: var(--ink); outline: none; } }
 .ws .ck { width: 40px; height: 36px; border: 2px solid var(--hair); background: var(--card); border-radius: 4px; cursor: pointer; font-size: 18px; font-weight: 900; color: var(--muted); justify-self: end; }
@@ -129,6 +130,12 @@ button.cx-f { cursor: pointer; }
 @media (hover: hover) { .wx-foot .lnk:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); } }
 .wx-foot label { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12.5px; color: var(--muted); }
 .wx-foot select { width: auto; min-height: 34px; padding: 0 6px; font-size: 16px; }
+/* "Dodaj ćwiczenie": stuck above the bottom nav while the exercises scroll under it (not with the keyboard open) */
+.wk-add { position: sticky; bottom: 0; z-index: 4; background: var(--paper); padding-block: 8px; margin-inline: -4px; padding-inline: 4px; }
+.wk-add .add-big { background: var(--card); }
+@media (pointer: coarse) { html.kb .wk-add { position: static; } }
+html[data-view="workout"] main:has(.wk-add):not(:has(.wk-actions)) { padding-bottom: 0 !important; }
+html[data-view="workout"]:has(.wk-add) .toast { bottom: calc(var(--nav-h) + 82px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
 .wk-actions { display: grid; gap: 8px; }
 .wk-actions .row .btn { flex: 1 1 140px; }
 /* Set dialog: big steppers */
@@ -149,21 +156,30 @@ button.cx-f { cursor: pointer; }
 .stp input { min-height: 52px !important; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 30px !important; font-variant-numeric: tabular-nums; border: 2px solid var(--ink) !important; }
 .stp .quick { grid-column: 1 / -1; }
 .stp .quick button { min-height: 34px; font-size: 13.5px; border-width: 1.5px; border-color: var(--hair); font-weight: 600; }
-/* Rest timer bar (above the nav, in both modes) */
-.rest-bar { flex: none; position: relative; z-index: 24; background: var(--ink); color: var(--paper); padding-block: 6px; }
-.rest-in { display: flex; align-items: center; gap: 6px; }
-.rest-txt { display: grid; line-height: 1; min-width: 74px; }
-.rest-txt .eyebrow { color: inherit; opacity: .75; font-size: 10px; }
-.rest-txt b { font-family: var(--font-display); font-weight: 900; font-stretch: 80%; font-size: 28px; }
-.rest-prog { flex: 1; height: 6px; background: rgba(127, 127, 127, .35); border-radius: 3px; overflow: hidden; min-width: 20px; }
+/* Full-width bar under the header while a workout runs (in both modes, always the same height): the rest timer, between the rests the last exercise */
+.rest-bar { flex: none; position: relative; z-index: 19; overflow: hidden; background: var(--ink); color: var(--paper); }
+.rest-in { display: flex; align-items: center; gap: 6px; height: 58px; }
+.rest-go { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+/* the pulsing dumbbell: a workout is running */
+.rest-go .wl-ico { flex: none; position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.rest-go .wl-ico::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: wk-ping 1.6s ease-out infinite; }
+.rest-go .wl-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; animation: wk-lift 1.6s ease-in-out infinite; }
+@keyframes wk-ping { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes wk-lift { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
+.rest-txt { flex: 1; min-width: 0; display: grid; line-height: 1; gap: 3px; }
+.rest-txt .eyebrow { color: inherit; opacity: .75; font-size: 10px; white-space: nowrap; }
+.rest-txt b { font-family: var(--font-display); font-weight: 900; font-stretch: 80%; font-size: 26px; }
+.rest-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(127, 127, 127, .35); }
 .rest-prog s { display: block; height: 100%; background: var(--accent); text-decoration: none; }
 .rest-bar .btn { background: transparent; color: var(--paper); border-color: var(--paper); min-height: 38px; padding: 0 10px; }
 .rest-bar .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .rest-bar.over { background: var(--accent); color: var(--accent-ink); }
+.rest-bar.over .wl-ico { background: var(--accent-ink); color: var(--accent); }
+.rest-bar.over .wl-ico::after { border-color: var(--accent-ink); }
 .rest-bar.over .btn { color: var(--accent-ink); border-color: var(--accent-ink); }
 .rest-bar.over .btn.primary { background: var(--accent-ink); color: var(--accent); }
-.rest-bar.over .rest-prog { display: none; }
-html.resting .toast { bottom: calc(var(--nav-h) + 62px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 22px))); }
+.rest-bar.idle .rest-txt b { font-size: 15px; font-weight: 800; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* long names: up to two lines, the bar keeps its height */
+.rest-bar.over .rest-prog, .rest-bar.idle .rest-prog, .rest-bar.idle .btn { display: none; }
 /* Exercise analysis */
 .xi-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; border-top: 2px solid var(--ink); padding-top: 10px; }
 .xi-top { border: 1px solid var(--line); background: var(--card); padding: 10px 12px; display: grid; gap: 2px; }

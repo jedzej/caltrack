@@ -53,7 +53,15 @@ function curWorkout() {
   if (ui.wkId) { const w = liveWorkouts(state).find(x => x.id === ui.wkId); if (w) return w; ui.wkId = null; }
   return activeWorkout();
 }
-const touchW = w => { w.updatedAt = Date.now(); };
+// it: the exercise something was just added to (a set, a value, the exercise itself); the bar at the top shows the last one.
+const touchW = (w, it) => { w.updatedAt = Date.now(); if (it && !w.endedAt) { prefSet('last-item', w.id + '|' + it.id); Rest.tick(); } };
+// What that bar shows between the rests: [label, exercise]
+function lastItemText(w) {
+  const [wid, id] = String(prefGet('last-item') || '').split('|');
+  const it = (wid === w.id && w.items.find(x => x.id === id)) || w.items.filter(x => x.sets.some(s => s.done)).pop();
+  if (it) return ['Ostatnie ćwiczenie', exById(it.ex).name];
+  return w.items.length ? ['Zacznij od', exById(w.items[0].ex).name] : ['Trening trwa', 'Brak ćwiczeń'];
+}
 function defaultWorkoutName() { const h = new Date().getHours(); return h < 11 ? 'Trening poranny' : h < 17 ? 'Trening popołudniowy' : 'Trening wieczorny'; }
 let prevMemo = new Map();
 function prevSession(w, exId) {   // the newest earlier session of this exercise (not this workout)
@@ -137,7 +145,7 @@ function tickSet(itemId, si) {
     if (inp) { inp.focus(); selectAll(inp); }
     flash(ex.type === 't' ? 'Wpisz czas.' : 'Wpisz liczbę powtórzeń.'); return;
   }
-  s.done = true; touchW(w); commit();
+  s.done = true; touchW(w, it); commit();
   if (!w.endedAt) Rest.start(restFor(it), ex.name);
 }
 // A set as ticking it would save it: empty fields taken from the hint, bodyweight sets without added kg get 0 kg.
@@ -275,12 +283,17 @@ const Rest = {
   tick() {
     clearTimeout(this.timer);
     const bar = $('rest-bar');
-    if (!this.endAt) { bar.hidden = true; document.documentElement.classList.remove('resting'); return; }
+    if (!this.endAt) {   // no rest: while a workout runs the bar stays, with the last exercise
+      const w = activeWorkout();
+      bar.hidden = !w; bar.classList.add('idle'); bar.classList.remove('over');
+      if (w) { const [l, n] = lastItemText(w); $('rest-label').textContent = l; $('rest-time').textContent = n; }
+      return;
+    }
     const leftMs = this.endAt - Date.now(), left = Math.ceil(leftMs / 1000);
-    if (leftMs <= -60000) { this.stop(); return; }   // hide a minute after the end
+    if (leftMs <= -60000) { this.stop(); return; }   // the count is over a minute after the end
     if (leftMs <= 0 && !this.fired) { this.fired = true; if (leftMs > -4000) this.alert(); }   // don't ring for a timer that ended while the app was away
     if (leftMs > 0 && left <= 3 && this.total > 5 && this.pipAt !== left && left * 1000 - leftMs < 400) { this.pipAt = left; this.pip(); }
-    bar.hidden = false; document.documentElement.classList.add('resting');
+    bar.hidden = false; bar.classList.remove('idle');
     bar.classList.toggle('over', leftMs <= 0);
     $('rest-label').textContent = leftMs > 0 ? 'Przerwa' : 'Koniec przerwy';
     $('rest-time').textContent = leftMs > 0 ? fmtSec(left) : '+' + fmtSec(-leftMs / 1000);
@@ -385,7 +398,7 @@ function confirmPicker() {
     if (!w) w = startWorkout({});
     if (!w) return;
     for (const id of xp.sel) w.items.push(newItem(id, null, null));
-    touchW(w); commit();
+    touchW(w, w.items[w.items.length - 1]); commit();
     requestAnimationFrame(() => { const all = document.querySelectorAll('#workout-content .wx'), el = all[all.length - 1]; if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   }
   ui.xp = null;
@@ -401,7 +414,7 @@ function setFieldInput(el) {
   if (k === 'kg' && v == null && type === 'r' && s.done) v = 0;
   s[k] = v;
   if (s.done && !setComplete(s, type)) { s.done = false; const row = el.closest('.ws.row'); if (row) { row.classList.remove('done'); const ck = row.querySelector('.ck'); if (ck) ck.setAttribute('aria-pressed', 'false'); } }
-  touchW(f.w); quietSave();
+  touchW(f.w, v != null ? f.it : null); quietSave();
 }
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.setF) { ev.preventDefault(); ev.target.blur(); } });
 
@@ -502,7 +515,7 @@ function saveSetDialog(markDone) {
     if (!setComplete(s, ex.type)) { $('ds-msg').textContent = ex.type === 't' ? 'Podaj czas.' : ex.type === 'c' ? (profOf(it.ex).dist === 'fl' ? 'Podaj czas albo piętra.' : 'Podaj czas albo dystans.') : 'Podaj liczbę powtórzeń.'; return; }
     s.done = true;
   }
-  touchW(w); closeDialog($('dlg-set')); ui.setEd = null; commit();
+  touchW(w, it); closeDialog($('dlg-set')); ui.setEd = null; commit();
   if (markDone && !wasDone && !w.endedAt) Rest.start(restFor(it), ex.name);
 }
 
@@ -531,11 +544,10 @@ function renderWorkout() {
       '<button type="button" class="btn primary" data-action="wk-finish"' + (st.sets + st.cardio ? '' : ' data-arm-label="Brak zrobionych serii. Usunąć trening?"') + '>✓ Zakończ trening</button></div>' : '') + '</div>';
   w.items.forEach((it, ix) => { h += itemHTML(w, it, ix); });
   if (!w.items.length) h += '<div class="empty">' + (active ? 'Tu będą twoje ćwiczenia.' : 'Ten trening nie ma ćwiczeń.') + '</div>';
-  h += '<div class="wk-actions"><button type="button" class="btn big add-big" data-action="wk-add-ex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj ćwiczenie</span></button>';
-  if (!active) h += '<div class="row"><button type="button" class="btn" data-action="wk-back">← Wróć</button><button type="button" class="btn" data-action="wk-repeat" data-id="' + w.id + '">Powtórz trening</button>' +
+  h += '<div class="wk-add"><button type="button" class="btn big add-big" data-action="wk-add-ex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj ćwiczenie</span></button></div>';
+  if (!active) h += '<div class="wk-actions"><div class="row"><button type="button" class="btn" data-action="wk-back">← Wróć</button><button type="button" class="btn" data-action="wk-repeat" data-id="' + w.id + '">Powtórz trening</button>' +
     '<button type="button" class="btn" data-action="wk-to-plan" data-id="' + w.id + '">Zapisz jako plan</button>' +
-    '<button type="button" class="btn danger" data-action="wk-delete" data-arm-label="Na pewno usunąć?">Usuń trening</button></div>';
-  h += '</div>';
+    '<button type="button" class="btn danger" data-action="wk-delete" data-arm-label="Na pewno usunąć?">Usuń trening</button></div></div>';
   el.innerHTML = h;
 }
 // Cardio: one activity (time, distance, pace), no sets, no rest timer.

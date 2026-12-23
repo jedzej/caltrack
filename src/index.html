@@ -36,7 +36,6 @@
       <button type="button" id="mode-eat" data-action="mode" data-mode="eat" aria-pressed="true">Jedz</button>
       <button type="button" id="mode-fit" data-action="mode" data-mode="fit" aria-pressed="false">Ćwicz</button>
     </div>
-    <button type="button" class="wk-live" id="wk-live" data-action="wk-live" title="Wróć do trwającego treningu" aria-label="Wróć do trwającego treningu" hidden><span class="wl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><span class="wl-t num" id="wk-live-t"></span></button>
     <div class="spacer"></div>
     <button type="button" class="chip" id="sync-chip" data-action="goto-sync" data-state="off" title="Synchronizacja"><span class="dot"></span><span id="sync-chip-text">Tylko lokalnie</span></button>
     <button type="button" class="chip demo-chip" id="demo-chip" data-action="goto-demo" title="Dane demonstracyjne: wyłącz albo zmień wariant" hidden><span class="dot"></span><span id="demo-chip-k">Demo</span><span id="demo-chip-v"></span></button>
@@ -50,6 +49,16 @@
     <div id="banner-db" class="banner err" hidden><span class="bt"></span><button type="button" class="bx" data-action="banner-close" aria-label="Zamknij komunikat">✕</button></div>
     <div id="banner-update" class="banner" hidden><span class="bt">Jest nowa wersja aplikacji.</span><button type="button" class="btn sm" id="update-reload">Odśwież</button></div>
   </div>
+
+<div class="rest-bar gutter" id="rest-bar" hidden><div class="wrap">
+  <div class="rest-in" role="timer" aria-live="off">
+    <button type="button" class="rest-go" data-action="wk-live" title="Wróć do trwającego treningu"><span class="wl-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><span class="rest-txt"><span class="eyebrow" id="rest-label">Przerwa</span><b id="rest-time" class="num">1:30</b></span></button>
+    <i class="rest-prog" aria-hidden="true"><s id="rest-prog"></s></i>
+    <button type="button" class="btn sm" data-action="rest-add" data-s="-15">−15</button>
+    <button type="button" class="btn sm" data-action="rest-add" data-s="15">+15</button>
+    <button type="button" class="btn sm primary" data-action="rest-skip">Pomiń</button>
+  </div>
+</div></div>
 
 <main class="gutter">
   <div class="wrap">
@@ -446,16 +455,6 @@
   <div class="day-bar" id="day-bar" role="button" tabindex="0" data-action="day-info" aria-label="Podsumowanie dnia: szczegóły"></div>
   <button type="button" class="btn big add-big" id="day-sum-back" data-action="day-sum-close" hidden><span class="add-txt">Wróć do dziennika</span></button>
   <button type="button" class="btn primary big add-big" id="add-open" data-action="add-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span class="add-txt">Dodaj<small id="add-to"></small></span></button>
-</div></div>
-
-<div class="rest-bar gutter" id="rest-bar" hidden><div class="wrap">
-  <div class="rest-in" role="timer" aria-live="off">
-    <div class="rest-txt"><span class="eyebrow" id="rest-label">Przerwa</span><b id="rest-time" class="num">1:30</b></div>
-    <i class="rest-prog" aria-hidden="true"><s id="rest-prog"></s></i>
-    <button type="button" class="btn sm" data-action="rest-add" data-s="-15">−15</button>
-    <button type="button" class="btn sm" data-action="rest-add" data-s="15">+15</button>
-    <button type="button" class="btn sm primary" data-action="rest-skip">Pomiń</button>
-  </div>
 </div></div>
 
 <nav class="nav gutter" aria-label="Nawigacja">

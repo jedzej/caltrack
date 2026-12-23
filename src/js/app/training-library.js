@@ -242,7 +242,8 @@ function fitAction(a, t) {
     }
     case 'wk-empty': startWorkout({}); return true;
     case 'it-col': { const c = ui.wxCol = ui.wxCol || new Set(), id = t.dataset.item; if (c.has(id)) c.delete(id); else c.add(id); render(); return true; }
-    case 'wk-live': for (const d of document.querySelectorAll('dialog[open]')) closeDialog(d);
+    case 'wk-live':   // the bar under the header: back to the workout from anywhere
+      for (const d of document.querySelectorAll('dialog[open]')) closeDialog(d);
       ui.mode = 'fit'; prefSet('mode', 'fit'); ui.view = 'workout'; prefSet('view:fit', 'workout'); ui.wkId = null; ui.wkSummary = null; render(); scrollTop(); return true;
     case 'wk-add-ex': openPicker('workout'); return true;
     case 'plan-start': startPlan(t.dataset.plan); return true;
@@ -260,18 +261,18 @@ function fitAction(a, t) {
     case 'st-type': { const m = ui.stMenu, f = m && findItem(m.itemId), st = f && f.it.sets[m.si]; if (st) { st.type = t.dataset.t; touchW(f.w); } closeDialog($('dlg-stype')); ui.stMenu = null; commit(); return true; }
     case 'st-delete': { const m = ui.stMenu; closeDialog($('dlg-stype')); ui.stMenu = null; if (m) deleteSet(m.itemId, m.si); return true; }
     case 'set-del': deleteSet(t.dataset.item, +t.dataset.si); return true;
-    case 'set-prev': { const f = findItem(t.dataset.item); if (!f) return true; const p = prevSession(f.w, f.it.ex), si = +t.dataset.si, ps = p && p.sets[si]; if (!ps) return true; Object.assign(f.it.sets[si], { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km, fl: ps.fl, band: ps.band || null }); touchW(f.w); commit(); return true; }
+    case 'set-prev': { const f = findItem(t.dataset.item); if (!f) return true; const p = prevSession(f.w, f.it.ex), si = +t.dataset.si, ps = p && p.sets[si]; if (!ps) return true; Object.assign(f.it.sets[si], { kg: ps.kg, reps: ps.reps, sec: ps.sec, km: ps.km, fl: ps.fl, band: ps.band || null }); touchW(f.w, f.it); commit(); return true; }
     case 'set-add': {   // a working set at the end; a warm-up after the last warm-up (else first)
       const f = findItem(t.dataset.item); if (!f) return true; const sets = f.it.sets;
       if (t.dataset.t === 'w') { let at = 0; sets.forEach((x, j) => { if (x.type === 'w') at = j + 1; }); sets.splice(at, 0, normSet({ type: 'w' })); }
       else sets.push(normSet({ type: 'n' }));
-      touchW(f.w); commit(); return true;
+      touchW(f.w, f.it); commit(); return true;
     }
     case 'set-delete': { const ed = ui.setEd, f = ed && findItem(ed.itemId); if (f) { f.it.sets.splice(ed.si, 1); touchW(f.w); } closeDialog($('dlg-set')); ui.setEd = null; commit(); return true; }
     case 'set-save': saveSetDialog(false); return true;
     case 'ds-type': ui.setEd.type = t.dataset.t; renderSetType(); return true;
     case 'set-band': openBandPick(t.dataset.item, +t.dataset.si); return true;
-    case 'bp-pick': { const p = ui.bandPick, f = p && findItem(p.itemId), s = f && f.it.sets[p.si]; closeDialog($('dlg-band')); ui.bandPick = null; if (!s) return true; s.band = t.dataset.b || null; touchW(f.w); commit(); return true; }
+    case 'bp-pick': { const p = ui.bandPick, f = p && findItem(p.itemId), s = f && f.it.sets[p.si]; closeDialog($('dlg-band')); ui.bandPick = null; if (!s) return true; s.band = t.dataset.b || null; touchW(f.w, f.it); commit(); return true; }
     case 'ds-band': { ui.setEd.band = t.dataset.b || null; const f = findItem(ui.setEd.itemId); if (f) renderDsBands(exById(f.it.ex).type); return true; }
     case 'band-up': case 'band-down': case 'band-del': case 'band-add': {   // Ustawienia → Trening → Twoje gumy
       const l = fitPref('bands'), k = t.dataset.b, i = l.indexOf(k);
@@ -362,7 +363,6 @@ $('cex-form').addEventListener('submit', saveCex);
 $('pi-form').addEventListener('submit', savePlanImport);
 $('dlg-expick').addEventListener('close', () => { if (ui.xp && !$('dlg-cex').open) ui.xp = null; });
 setInterval(() => {   // live workout clock
-  renderLive();
   const el = $('wk-elapsed'), w = ui.view === 'workout' && !ui.wkId ? activeWorkout() : null;
   if (!el || !w) return;
   el.textContent = clockText(Date.now() - w.startedAt);

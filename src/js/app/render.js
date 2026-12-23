@@ -37,13 +37,7 @@ function render() {
   if (ui.view === 'settings') renderSettings();
   renderSyncStatus();
   renderDemo();
-  renderLive();
-}
-// The header's "workout in progress" button: shown on every screen while a workout is running.
-function renderLive() {
-  const w = activeWorkout(), b = $('wk-live');
-  b.hidden = !w;
-  if (!b.hidden) $('wk-live-t').textContent = clockText(Date.now() - w.startedAt);
+  Rest.tick();   // the bar under the header: there while a workout runs
 }
 
 // Bottom of the Diary: the day's balance, eaten minus the day's energy needs (needsFor); negative = deficit.
