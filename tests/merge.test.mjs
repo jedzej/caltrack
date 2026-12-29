@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { oddDays, mealSizes, cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, balanceVerdict, exLastDone, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
+const lib = new Function(m[1] + '\nreturn { dietFood, dietStats, evalDiet, dietByName, dietKey, DIETS, DIET_BUILTIN, DIET_NAMES, FOOD_GROUPS, parseComp, oddDays, mealSizes, cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, balanceVerdict, exLastDone, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { trimExport } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
@@ -17,6 +17,7 @@ const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingS
 const { aiReport, normAiPrompts, AI_DIRS, implausibleAmount } = lib;
 const { cycLenAt, cyclePhase, cycleStarts, cycleStats, parseKey } = lib;
 const { oddDays, mealSizes } = lib;
+const { dietFood, dietStats, evalDiet, dietByName, dietKey, DIETS, DIET_BUILTIN, DIET_NAMES, FOOD_GROUPS, parseComp } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -632,6 +633,58 @@ test('mealSizes: kcal or a macro per meal; a meal without the macro counts as 0'
   assert.equal(mealSizes(es, '2026-12-01', '2026-12-31').obiad.mean, 400);
   const p = mealSizes(es, '2026-12-01', '2026-12-31', null, 'p').obiad; assert.deepEqual([p.n, p.mean, p.min, p.max], [2, 15, 0, 30]);
   assert.equal(mealSizes(es, '2026-12-01', '2026-12-31', new Set(['2026-12-02'])).obiad.n, 1);
+});
+const P = (name, kcal, p, f, c, extra = {}) => ({ name, brand: '', code: null, customId: null, per100: { kcal, p, f, c }, ...extra });
+test('diet: every built-in product has groups, the name rules point at existing ones', () => {
+  const ids = new Map(DIET_BUILTIN.trim().split(/[\n|]/).map(l => { const x = l.trim().split(' '); return [x[0], x]; }));
+  for (const f of ['basic_pl', 'restaurants_pl']) { const d = JSON.parse(readFileSync(new URL('../data/' + f + '.json', import.meta.url), 'utf8')), F = k => d.fields.indexOf(k);
+    for (const r of d.rows) { const x = ids.get(r[0]); assert.ok(x, 'no groups: ' + r[0]); if (x.length > 2) { assert.equal(x.length, 6, r[0]); assert.ok(+x[2] <= r[F('f')] + 0.05, 'sat > fat ' + r[0]); assert.ok(+x[3] <= r[F('c')] + 0.5, 'sugar > carbs ' + r[0]); } } }
+  for (const [re, c] of DIET_NAMES) { assert.ok(re instanceof RegExp); if (c[0] === '=') assert.ok(ids.has(c.slice(1)), c); else assert.ok(Object.keys(parseComp(c)).length, c); }
+});
+test('diet: products recognised by name', () => {
+  const m = n => { const r = dietByName(n); if (!r) return null; const c = parseComp(r.g); return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
+  const T = { 'Pierś z kurczaka': 'D', 'Szynka z piersi kurczaka': 'X', 'Kiełbasa śląska': 'X', 'Bułka z dynią': 'G', 'Chleb żytni': 'W', 'Chleb pszenno żytni': 'G', 'Makaron pełnoziarnisty': 'W', 'Oliwa z oliwek': 'Z', 'Oliwki zielone': 'V', 'Masło orzechowe': 'N', 'Masło': 'B', 'Serek wiejski': 'M', 'Ser żółty': 'K',
+    'Sernik': 'S', 'Herbatniki': 'S', 'Herbata zielona': 'I', 'Mutti Drobno Siekane Pomidory w Puszce': 'V', 'Fasolka szparagowa': 'V', 'Fasola czerwona': 'L', 'Czekolada z orzechami': 'S', 'Łosoś wędzony': 'O', 'Filet z dorsza': 'H', 'Piwo bezalkoholowe': 'I', 'Piwo jasne': 'A', 'Sok pomidorowy': 'V', 'Sok jabłkowy': 'J', 'Bigos': 'V', 'Zxqw': null };
+  for (const n in T) assert.equal(m(n), T[n], n);
+});
+test('diet: amounts and sugar as the recommendations count them', () => {
+  const g = (e, row, u) => dietFood(e, row || null, u);
+  assert.ok(Math.abs(g(P('Ryż biały gotowany', 130, 2.7, 0.3, 28)).g.G - 37) < 5);          // cooked → dry
+  assert.equal(g(P('Soczewica czerwona', 340, 24, 1, 57)).g.L, 250);                       // dry → cooked
+  assert.equal(g(P('Jabłko', 52, 0.3, 0.2, 14)).sug, 0); assert.equal(g(P('Cukier', 400, 0, 0, 100)).sug, 70);
+  const yo = g(P('Jogurt truskawkowy', 90, 3, 2.5, 14, { code: '1' }), { g: 'M', sat: 1.6, sug: 13, salt: 0.1, fib: 0 }); assert.equal(yo.sug, 8); assert.equal(yo.src, 'label');
+  assert.equal(g(P('Kiełbasa', 300, 13, 27, 1, { code: '2' }), { g: 'R' }).main, 'X');      // the name corrects the database's category
+  assert.equal(g(P('Żelki o smaku jabłka', 340, 5, 0, 78, { code: '3' }), { g: 'S' }).main, 'S');
+  assert.equal(g(P('Zxqw', 200, 1, 1, 40)).src, null); assert.equal(g(P('Zxqw', 200, 1, 1, 40), null, 'V').main, 'V');
+});
+test('diet: rules judged from the diary, only full days, unknown food is not a failure', () => {
+  const day = (d, list) => list.map(([p, grams], i) => ({ ...p, id: d + i, date: d, meal: 'obiad', grams, deleted: false })), D = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'];
+  const veg = P('Pomidor', 20, 1, 0.2, 4), fish = P('Łosoś', 200, 20, 13, 0), ham = P('Szynka', 110, 20, 3, 1), x = P('Zxqw', 300, 5, 5, 50), food = e => dietFood(e, null);
+  const es = D.flatMap((d, i) => day(d, [[veg, 450], [ham, 100], ...(i === 0 ? [[fish, 210]] : [])])).concat(day('2026-12-08', [[ham, 5000]]));
+  const st = dietStats(es, new Set(D), food), R = id => Object.fromEntries(evalDiet(id, st).map(r => [r.id, r])), t = R('talerz');
+  assert.equal(st.days, 7); assert.equal(Math.round(t.vf.val), 450); assert.equal(t.vf.state, 'ok');
+  assert.equal(Math.round(t.fish.val), 210); assert.equal(t.fish.state, 'ok'); assert.equal(Math.round(t.red.val), 700); assert.equal(t.red.state, 'bad'); assert.equal(t.red.top[0].food.name, 'Szynka'); assert.equal(t.nuts.state, 'bad');
+  assert.equal(Math.round(R('med').oily.val * 10), 21);
+  const u = Object.fromEntries(evalDiet('talerz', dietStats(es.concat(D.flatMap(d => day(d, [[x, 1000]]))), new Set(D), food)).map(r => [r.id, r]));
+  assert.equal(u.nuts.state, null); assert.equal(u.eggs.state, null); assert.equal(u.vf.state, 'ok'); assert.equal(u.red.state, 'bad');   // what is already certain stays
+  assert.equal(dietStats(es, new Set(), food), null);
+  for (const id in DIETS) for (const k of [1500, 2000, 2800]) for (const r of DIETS[id].rules(k)) assert.ok((r.min != null) !== (r.max != null) && r.label, id + r.id);
+});
+test('diet: easily digestible goes by the list of products to avoid', () => {
+  const h = (n, kcal, f, extra) => dietFood(P(n, kcal, 5, f, 4, extra), null).heavy;
+  const T = [['Kapusta kiszona', 20, 0, 'veg'], ['Papryka czerwona', 30, 0, 'veg'], ['Fasola czerwona', 110, 1, 'leg'], ['Orzechy włoskie', 650, 65, 'nuts'], ['Chleb żytni razowy', 230, 1, 'whole'], ['Kiełbasa śląska', 300, 27, 'meat'], ['Łosoś wędzony', 180, 10, 'meat'], ['Frytki', 290, 14, 'fry'], ['Pomarańcza', 47, 0, 'fruit'],
+    ['Ser żółty', 350, 27, 'cheese'], ['Mleko 3,2%', 60, 3.2, 'cheese'], ['Czekolada mleczna', 540, 30, 'sweet'], ['Kawa czarna', 2, 0, 'drink'], ['Piwo jasne', 43, 0, 'drink']];
+  for (const [n, k, f, w] of T) assert.ok(h(n, k, f).includes(w), n + ': ' + h(n, k, f));
+  for (const [n, k, f] of [['Marchew', 35, 0], ['Banan', 97, 0], ['Bułka pszenna', 280, 2], ['Pierś z kurczaka', 110, 2], ['Szynka gotowana', 110, 3], ['Kasza jaglana', 350, 3], ['Tofu naturalne', 120, 7], ['Twaróg chudy', 90, 0.5], ['Ogórek kiszony', 12, 0], ['Oliwa z oliwek', 900, 100], ['Herbata', 1, 0], ['Zupa ogórkowa', 40, 1.5]]) assert.deepEqual(h(n, k, f), [], n);
+  const es = ['01', '02', '03', '04', '05', '06', '07'].flatMap((d, i) => [{ ...P('Banan', 97, 1, 0, 23), id: 'a' + i, date: '2026-12-' + d, meal: 'obiad', grams: 100 }].concat(i < 3 ? [{ ...P('Piwo jasne', 43, 0, 0, 4), id: 'b' + i, date: '2026-12-' + d, meal: 'kolacja', grams: 500 }] : []));
+  const st = dietStats(es, new Set(es.map(e => e.date)), e => dietFood(e, null)), L = Object.fromEntries(evalDiet('lekko', st).map(r => [r.id, r])), C = Object.fromEntries(evalDiet('lipid', st).map(r => [r.id, r]));
+  assert.equal(L.drink.val, 3); assert.equal(L.drink.state, 'bad'); assert.equal(L.leg.state, 'ok'); assert.equal(L.meals.state, 'bad'); assert.equal(C.alc.state, 'bad'); assert.ok(isFinite(C.alc.gap));
+});
+test('foodGroups: corrections normalized, merged, only those used go to a report', () => {
+  const g = (k, group, updatedAt, deleted = false) => ({ id: 'g:' + k, group, updatedAt, deleted }), e = entry('1', 1, { name: 'Bigos domowy', date: '2026-11-28' });
+  const a = normalizeState({ ...st([e]), foodGroups: [g(dietKey(e), 'V', 1), g('n:inne', 'S', 1), g('n:zle', 'XX', 1), { id: 'zle' }] }), b = normalizeState({ ...st([]), foodGroups: [g(dietKey(e), 'X', 2)] });
+  assert.equal(a.foodGroups.length, 2); assert.equal(mergeStates(a, b).foodGroups.find(x => x.id === 'g:n:bigos domowy').group, 'X');
+  assert.deepEqual(trimExport(a, '2026-11-01', '2026-11-30').foodGroups.map(x => x.id), ['g:n:bigos domowy']);
 });
 test('wipe: records removed, old data does not come back from a merge, an import after it does', () => {
   const S = (entries, extra = {}) => normalizeState({ ...st(entries), ...extra });

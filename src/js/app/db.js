@@ -10,7 +10,7 @@ async function loadDB() {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     const json = JSON.parse(await new Response(stream).text());
     const F = json.fields, ix = n => F.indexOf(n);
-    const I = { code: ix('code'), name: ix('name'), brand: ix('brand'), qty: ix('qty'), kcal: ix('kcal'), p: ix('p'), f: ix('f'), c: ix('c'), serv: ix('serv') };
+    const I = { code: ix('code'), name: ix('name'), brand: ix('brand'), qty: ix('qty'), kcal: ix('kcal'), p: ix('p'), f: ix('f'), c: ix('c'), serv: ix('serv'), g: ix('g'), sat: ix('sat'), sug: ix('sug'), salt: ix('salt'), fib: ix('fib') };
     const rows = json.rows;
     const normName = new Array(rows.length), normFull = new Array(rows.length);
     for (let i = 0; i < rows.length; i++) {

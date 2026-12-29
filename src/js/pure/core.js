@@ -261,7 +261,7 @@ function macroGramsFromPct(kcal, pp, fp, cp) {
   return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
 }
 function defaultState(deviceId) {
-  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...NO_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], cycles: [], dayMarks: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...NO_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], cycles: [], dayMarks: [], foodGroups: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
 }
 function normalizeState(s) {
   if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
@@ -295,6 +295,10 @@ function normalizeState(s) {
   // Days marked by the user ('d:DATE'): part = not everything eaten was recorded, else confirmed as a whole day
   base.dayMarks = (Array.isArray(s.dayMarks) ? s.dayMarks : []).filter(d => d && typeof d.id === 'string' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)).map(d => ({
     id: d.id, date: d.date, part: !!d.part, createdAt: num(d.createdAt, 0), updatedAt: num(d.updatedAt, 0), deleted: !!d.deleted
+  }));
+  // Food groups corrected by the user for the diets (Analizy → Dieta): 'g:' + dietKey of the product -> a letter of FOOD_GROUPS
+  base.foodGroups = (Array.isArray(s.foodGroups) ? s.foodGroups : []).filter(g => g && typeof g.id === 'string' && g.id.startsWith('g:') && /^[A-Z]$/.test(g.group)).map(g => ({
+    id: g.id, group: g.group, updatedAt: num(g.updatedAt, 0), deleted: !!g.deleted
   }));
   base.recipes = (Array.isArray(s.recipes) ? s.recipes : []).filter(r => r && typeof r.id === 'string').map(r => ({
     id: r.id, name: String(r.name || ''),
@@ -353,8 +357,9 @@ function trimExport(st, from, to) {
   const prodIds = new Set(entries.map(e => e.customId).filter(Boolean));
   const settings = { ...copy(st.settings || {}), driveClientId: '', blindMode: false, aiPrompts: [] };
   delete settings.wipedAt; delete settings.cycle;   // menstrual cycles stay private: not in a report's data
+  const foodKeys = new Set(entries.map(e => 'g:' + dietKey(e)));
   const dayMarks = live(st.dayMarks).filter(d => d.date >= lead && d.date <= to);
-  return copy({ schema: 1, deviceId: '', settings, entries, dayMarks, customProducts: live(st.customProducts).filter(p => prodIds.has(p.id)), weights, recipes: [], favorites: [],
+  return copy({ schema: 1, deviceId: '', settings, entries, dayMarks, foodGroups: live(st.foodGroups).filter(g => foodKeys.has(g.id)), customProducts: live(st.customProducts).filter(p => prodIds.has(p.id)), weights, recipes: [], favorites: [],
     goalLog, workouts, plans, exercises: live(st.exercises).filter(x => exIds.has(x.id)) });
 }
 // One weight per day: the app saves a day's weigh-in as 'w:DATE', the Fitatu import as 'fitatu-w-DATE' (and other devices
@@ -420,7 +425,7 @@ function cyclePhase(starts, today) {
 // The cycle length the weight goal and the energy needs use on day k (cyclePhase's estimate from the cycles up to k), or null
 // when cycles are not tracked then: no start up to k, or the last one over 60 days back (no longer logged).
 function cycLenAt(starts, k) { const p = cyclePhase(starts, k); return p && !p.stale ? p.len : null; }
-const RECORD_KEYS = ['entries', 'customProducts', 'weights', 'cycles', 'dayMarks', 'recipes', 'favorites', 'goalLog', 'workouts', 'plans', 'exercises'];
+const RECORD_KEYS = ['entries', 'customProducts', 'weights', 'cycles', 'dayMarks', 'foodGroups', 'recipes', 'favorites', 'goalLog', 'workouts', 'plans', 'exercises'];
 // "Wyczyść wszystko" removes every record and keeps only settings.wipedAt: merging (Google Drive, other devices) then drops
 // any record not changed after it, so the old data does not come back from the Drive file.
 function importForWipe(local, incoming, now) {   // an import after a wipe: the file's records are new to this device

@@ -61,7 +61,41 @@ def http_json(url, tries=8):
 CSV_URL = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz"
 CSV_PATH = os.path.join(RAW, "off_products.csv.gz")
 NUTR = ["energy-kcal_100g", "energy-kj_100g", "proteins_100g", "fat_100g",
-        "carbohydrates_100g", "fiber_100g", "alcohol_100g"]
+        "carbohydrates_100g", "fiber_100g", "alcohol_100g", "saturated-fat_100g", "sugars_100g", "salt_100g"]
+OUT_FIELDS = ["code", "name", "brand", "qty", "kcal", "p", "f", "c", "serv", "g", "sat", "sug", "salt", "fib"]
+# The food group letter (src/js/pure/diet-data.js FOOD_GROUPS) of Open Food Facts' most detailed food group. Left out: groups that
+# say too little (dishes, sauces, sandwiches, appetizers); the app then goes by the name.
+GROUPS = {"sweets": "S", "biscuits-and-cakes": "S", "pastries": "S", "chocolate-products": "S", "ice-cream": "S", "cereals": "G", "breakfast-cereals": "G", "bread": "G",
+          "milk-and-yogurt": "M", "dairy-desserts": "M", "cheese": "K", "vegetables": "V", "potatoes": "P", "legumes": "L", "nuts": "N", "fruits": "F", "dried-fruits": "F",
+          "fruit-juices": "J", "fruit-nectars": "C", "sweetened-beverages": "C", "artificially-sweetened-beverages": "I", "unsweetened-beverages": "I", "waters-and-flavored-waters": "I",
+          "teas-and-herbal-teas-and-coffees": "I", "plant-based-milk-substitutes": "I", "alcoholic-beverages": "A", "fatty-fish": "O", "lean-fish": "H", "fish-and-seafood": "H",
+          "processed-meat": "X", "meat-other-than-poultry": "R", "offals": "R", "poultry": "D", "eggs": "E", "salty-and-fatty-products": "Y", "vegetable-margarines": "T"}
+WHOLE = re.compile(r"wholemeal|whole-?grain|wholewheat|whole-wheat|oat-?(flakes|meal)|rolled-oats|buckwheat|brown-rice|rye-bread|bran|pumpernickel")
+WHOLE_NAME = re.compile(r"razow|pełnoziarn|pelnoziarn|owsian|graham|gryczan|jaglan|pęczak|brązow|pumpern|otręb|orkisz", re.I)
+
+
+def food_group(p, name):
+    tags = [t.split(":", 1)[-1] for t in (p.get("food_groups_tags") or "").split(",") if t]
+    cats = p.get("categories_tags") or ""
+    g = GROUPS.get(tags[-1], "") if tags else ""
+    if g == "G" and (WHOLE.search(cats) or WHOLE_NAME.search(name)):
+        return "W"
+    if g == "K" and re.search(r"cottage|quark|fromage-blanc|twarog|fresh-cheeses", cats) and not re.search(r"mozzarella|feta|cream-cheeses|mascarpone", cats):
+        return "M"
+    if g == "M" and "dairy-desserts" in tags and "yogurt" not in cats and "skyr" not in cats:
+        return "S"
+    if g == "S" and "cereal-bars" not in cats and re.search(r"rice-cakes|puffed", cats):
+        return "G"
+    return g
+
+
+def nut(v, top=100):
+    x = num(v)
+    if x is None or not 0 <= x <= top:
+        return None
+    x = round(x, 1 if x >= 1 else 2)
+    return int(x) if x == int(x) else x
+
 
 
 def download_csv(refresh=False):
@@ -103,8 +137,9 @@ def read_csv():
         hdr = next(rd)
         ix = {h: i for i, h in enumerate(hdr)}
         ict = ix["countries_tags"]
-        want = ["code", "product_name", "brands", "quantity", "serving_quantity"]
-        for row in rd:
+        want = ["code", "product_name", "brands", "quantity", "serving_quantity", "categories_tags", "food_groups_tags"]
+        # only the lines that name the country are worth parsing (the export has millions of others)
+        for row in csv.reader((line for line in f if "en:poland" in line), delimiter="\t", quoting=csv.QUOTE_NONE):
             total += 1
             if len(row) <= ict or "en:poland" not in row[ict]:
                 continue
@@ -114,7 +149,7 @@ def read_csv():
             p["countries_tags"] = [t.strip() for t in row[ict].split(",")]
             p["nutriments"] = {k: row[ix[k]] for k in NUTR if row[ix[k]] != ""}
             products.append(p)
-    log("CSV rows scanned: %d, with en:poland: %d" % (total, len(products)))
+    log("CSV rows naming the country: %d, with en:poland: %d" % (total, len(products)))
     return products, len(products)
 
 
@@ -221,7 +256,10 @@ def process(products):
         if key in seen_keys:
             st["reject_duplicate_content"] += 1; continue
         seen_codes.add(code); seen_keys.add(key)
-        rows.append([code, name, brand, qty, kcal_r, pr_r, fa_r, ca_r, serv])
+        rows.append([code, name, brand, qty, kcal_r, pr_r, fa_r, ca_r, serv,
+                     food_group(p, name), nut(n.get("saturated-fat_100g")), nut(n.get("sugars_100g")), nut(n.get("salt_100g")), nut(fib)])
+        while rows[-1][-1] in (None, "") and len(rows[-1]) > 9:   # short rows: nothing known at the end
+            rows[-1].pop()
     st["kept"] = len(rows)
     rows.sort(key=lambda r: (r[1].lower(), r[2].lower()))
     return rows, st
@@ -241,7 +279,7 @@ def main():
     out = {
         "generated": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "source": "Open Food Facts (https://world.openfoodfacts.org), ODbL",
-        "fields": ["code", "name", "brand", "qty", "kcal", "p", "f", "c", "serv"],
+        "fields": OUT_FIELDS,
         "rows": rows,
     }
     with open(OUT, "w", encoding="utf-8") as f:

@@ -327,7 +327,8 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .xg-d.on { color: var(--ink); } .xg-d.today { color: var(--accent); } .xg-d.sel button { box-shadow: inset 0 -2px 0 var(--ink); }
 .rec-row { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .rec-up { color: var(--ok); font-weight: 700; font-size: 12px; }
-.stabs.an-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.stabs.an-tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (max-width: 430px) { .stabs.an-tabs button { font-size: 10.5px; letter-spacing: -.01em; } .stabs.an-tabs button svg { width: 22px; height: 22px; } }
 .an-ai .set-group { margin-top: 10px; }
 .stabs button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 6px 0 7px; margin-bottom: -1.5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .stabs button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -591,3 +592,34 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 .ms-k.md { width: 2px; height: 11px; background: var(--muted); }
 .ms-k.wh { width: 16px; height: 1.5px; background: var(--muted); }
 .ms-tbl .pd-hd, .ms-tbl .pd-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); }
+/* Analizy → Dieta */
+.diet-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.diet-pick button { flex: 1 0 auto; min-height: 42px; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; background: none; font-size: 14px; cursor: pointer; }
+.diet-pick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+#an-dieta a { color: var(--accent); }
+.diet-warn { padding: 8px 12px; border-left: 4px solid var(--under); background: var(--card); }
+.diet-sum { display: grid; gap: 8px; }
+.ds-n { display: flex; align-items: baseline; gap: 8px; font-size: 16px; }
+.ds-n b { font-family: var(--font-display); font-size: 44px; line-height: 1; font-weight: 800; }
+.ds-dots { display: flex; gap: 4px; }
+.ds-dots i { flex: 1; height: 8px; border-radius: 2px; background: var(--soft); }
+.ds-dots .ok { background: var(--ok); } .ds-dots .near { background: var(--warn); } .ds-dots .bad { background: var(--over); }
+.diet-hints { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.diet-hints li { display: grid; gap: 2px; padding: 8px 12px; border-left: 4px solid var(--over); background: var(--card); border-radius: 0 6px 6px 0; font-size: 14px; }
+.diet-hints li.near { border-left-color: var(--warn); }
+.diet-hints li > b { font-size: 15px; } .diet-hints span b { font-weight: 600; }
+.diet-good { padding: 12px; border-left: 4px solid var(--ok); background: var(--card); }
+.diet-r { border-bottom: 1px solid var(--hair); }
+.diet-r > button { display: grid; gap: 4px; width: 100%; padding: 10px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.dr-h, .dr-v { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.dr-h b { font-weight: 600; } .dr-s { flex: none; font-size: 13px; font-weight: 700; color: var(--muted); }
+.dr-v { font-size: 13px; } .dr-v b { font-size: 17px; }
+.diet-r.ok .dr-s { color: var(--ok); } .diet-r.near .dr-s { color: var(--warn); } .diet-r.bad .dr-s { color: var(--over); }
+.dr-bar { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--soft); }
+.dr-bar s { display: block; height: 100%; border-radius: 3px; background: var(--muted); }
+.ok .dr-bar s { background: var(--ok); } .near .dr-bar s { background: var(--warn); } .bad .dr-bar s { background: var(--over); }
+.dr-bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.dr-more { display: grid; gap: 6px; padding: 0 0 12px; }
+.dr-f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--hair); font-size: 14px; }
+.dr-f small { display: block; }
+.diet-sel { width: 100%; min-height: 40px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); font-size: 13px; }

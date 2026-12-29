@@ -209,6 +209,8 @@ document.addEventListener('click', (ev) => {
       if (v === 'part') flash(dayTitle(k) + ': niepełny zapis, dzień nie liczy się do średnich.', () => { setDayMark(k, null); commit(); });
       break;
     }
+    case 'diet-pick': prefSet('diet', t.dataset.k); ui.dietOpen = null; renderAnalytics(); break;
+    case 'diet-rule': ui.dietOpen = ui.dietOpen === t.dataset.id ? null : t.dataset.id; renderAnalytics(); break;
     case 'habit-key': prefSet('habitKey', t.dataset.k); renderAnalytics(); break;
     case 'an-tab': ui.anTab = t.dataset.tab; prefSet('an:' + ui.mode, ui.anTab); renderAnalytics(); break;
     case 'custom-new': openCustomForm(null, ''); break;

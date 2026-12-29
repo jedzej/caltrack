@@ -1,5 +1,5 @@
 /* ---------- Analizy: one view with tabs, in both modes ---------- */
-const AN_TABS = ['zywienie', 'bilans', 'nawyki', 'treningi', 'raport', 'ai'];
+const AN_TABS = ['zywienie', 'bilans', 'nawyki', 'dieta', 'treningi', 'raport', 'ai'];
 // The tab: chosen in this session, else the last one chosen in this mode, else Żywienie (Jedz) / Treningi (Ćwicz).
 function anTab() {
   const t = ui.anTab || prefGet('an:' + ui.mode);
@@ -15,6 +15,7 @@ function renderAnalytics() {
   if (tab === 'zywienie') renderHistory(rg);
   else if (tab === 'bilans') renderBalanceTab(rg);
   else if (tab === 'nawyki') renderHabitsTab(rg);
+  else if (tab === 'dieta') renderDietTab(rg);
   else if (tab === 'treningi') renderTrainingTab(rg);
   else if (tab === 'raport') renderReportTab(rg);
 }

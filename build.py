@@ -41,7 +41,7 @@ def load_db():
         if key not in db:
             sys.exit(f"Błąd: {src} nie zawiera pola '{key}'")
     expected = ["code", "name", "brand", "qty", "kcal", "p", "f", "c", "serv"]
-    if db["fields"] != expected:
+    if db["fields"][:9] != expected:   # then g, sat, sug, salt, fib for the diets (Analizy → Dieta)
         sys.exit(f"Błąd: fields = {db['fields']}, oczekiwano {expected}")
     compact = json.dumps(db, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return src, db, compact

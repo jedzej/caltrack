@@ -1,0 +1,175 @@
+/* ---------- Diet: how well the diary fits a dietary pattern ---------- */
+const DIET_BI = new Map(DIET_BUILTIN.trim().split(/[\n|]/).map(l => { const p = l.trim().split(' '); return [p[0], { g: p[1], v: p.length > 2 ? p.slice(2).map(Number) : null }]; }));
+const parseComp = s => { const o = {}; for (const m of String(s || '').matchAll(/([A-Z])(\d*)/g)) if (FOOD_GROUPS[m[1]]) o[m[1]] = (o[m[1]] || 0) + (m[2] ? +m[2] : 100); return o; };
+const dietGroupKeyOk = g => typeof g === 'string' && Object.prototype.hasOwnProperty.call(FOOD_GROUPS, g);
+// The key a product is remembered by when the user corrects its group: its code, own-product id, else the name (without the brand)
+const dietKey = e => e.code ? 'c:' + e.code : e.customId ? 'u:' + e.customId : 'n:' + fold(e.name);
+// The groups of a product by its name -> { g, id } (id = the built-in product it is like) or null
+function dietByName(name, brand) {
+  const n = fold(name);
+  for (const [re, c] of DIET_NAMES) if (re.test(n)) return c[0] === '=' ? { g: DIET_BI.get(c.slice(1)).g, id: c.slice(1) } : { g: c };
+  return null;
+}
+// One group per 100 g of the product, in the units the recommendations use: grain as bread or dry, legumes cooked, dried fruit as fresh.
+function dietAmount(k, kcal) {
+  if ((k === 'G' || k === 'W') && kcal < 200) return Math.round(kcal / 3.5);   // cooked pasta, rice, groats
+  if (k === 'L' && kcal > 250) return 250;                                      // dry beans, lentils
+  if (k === 'F' && kcal > 200) return 200;
+  return 100;
+}
+// Where the name and the database's category disagree, the name is right for these pairs (category + name, checked on the database:
+// sausages filed under meat, cottage cheese under cheese, pickles and olives under salty snacks); otherwise names of flavours mislead.
+const DIET_NAME_WINS = new Set('KM SM IM CM RX MB YV YN HO OH PY GY IJ IV IC GN LN WM'.split(' '));
+// The easily digestible diet (NFZ) goes by a list of products to avoid, not by amounts: which of its groups this product is in.
+// Where the list depends on how the food was made (skin, seeds, hard-boiled eggs), the diary cannot tell and nothing is said.
+function dietHeavy(e, x) {
+  const n = fold(e.name), fat = num(e.per100 && e.per100.f, 0), g = x.g, m = x.main, has = k => g[k] || 0, out = [], food = m && m !== 'I';
+  if (/^r:/.test(e.code || '') || (food && /smazon|smazak|panier|\bfryt|schabow|\bmielony\b|nugget|\bstrips|burger|kebab|gyros|hot ?dog|zapiekan|\bpizz|plack\w* ziemn|plac\w* po weg|de vol|racuch|paczek|paczki\b|faworki/.test(n) && !/ciasto na pizz|bulk\w* .*burger|bez panier/.test(n))) out.push('fry');
+  if ((has('X') >= 15 && !(m === 'X' && fat <= 6 && !/kabanos|parow|kielb|salam|pasztet|konserw|wedzon/.test(n))) || (m === 'R' && fat > 10) || /wedzon|\bkaczk|\bges\b|\bw oleju|konserwa/.test(n) && 'XRDOHK'.includes(m || '-')) out.push('meat');
+  if ((m === 'W' && !/jaglan|blyskaw|komos|quinoa|amarant/.test(n) && !(/owsian/.test(n) && !/gorsk|pelnozi|otreb/.test(n))) || /\b(musli|granol|crunchy|otreb)/.test(n)) out.push('whole');
+  if (has('L') >= 20 && !/tofu|napoj|mleko/.test(n)) out.push('leg');
+  if (has('N') >= 20 || (food && !'TZ'.includes(m) && /orzech|orzesz|migdal|pestkami|slonecznikiem/.test(n))) out.push('nuts');
+  if (has('V') >= 20 && (/cebul|\bpor\b|\bpora\b|czosn|kapust|kapusn|bigos|golabk|kalafior|bruksel|rzodk|pieczark|grzyb|kurki|konserwow|korniszon|w occie|kimchi/.test(n) || (/papryk/.test(n) && !/pieczon/.test(n)) || (/\bogor/.test(n) && !/kiszon|ogorkow/.test(n)))) out.push('veg');
+  if (m === 'F' && /cytryn|pomaran|mandaryn|klement|grejp|limon|sliw|wisni|czeres|winogr|porzecz|malin|jezyn|trusk|\bfig[iay]|rodzyn|daktyl|suszon|syropie/.test(n)) out.push('fruit');
+  if ((has('K') >= 15 && !/mo[zc]+arel/.test(n)) || (m === 'M' && has('M') >= 80 && ((fat >= 3 && !/poltlust/.test(n)) || x.sug > 3)) || (m === 'B' && /smietan|smietank/.test(n))) out.push('cheese');
+  if ((m === 'S' && !/biszkopt|kisiel|budyn|galaret|\bmiod|gorzk|szarlot|jablecz/.test(n)) || (m === 'Y' && !/kukurydz|suchar/.test(n))) out.push('sweet');
+  if ((m === 'A' || m === 'C' || m === 'J' || /\b(kawa|espresso|americano|latte|cappuccino|cola|energy)\b|\bwoda gazow/.test(n)) && !/kompot|bezkof|zbozow/.test(n)) out.push('drink');
+  return out;
+}
+// Everything the diets look at, per 100 g: { g: { letter: grams }, sat, sug (free), salt, fib, src }
+// src: 'label' (the product database), 'typ' (typical values of a built-in product), 'est' (estimated from the group), null = not known.
+// row: { g: groups from the database's category, sat, sug (total), salt, fib, guess: found by the name only } or null; user: a group chosen by the user.
+function dietFood(e, row, user) { const x = dietFoodVals(e, row, user); x.heavy = dietHeavy(e, x); return x; }
+function dietFoodVals(e, row, user) {
+  const per = e.per100 || {}, kcal = num(per.kcal, 0), fat = num(per.f, 0), carb = num(per.c, 0);
+  const bi = e.code && /^[br]:/.test(e.code) ? DIET_BI.get(e.code.slice(2)) : null, byName = !bi && !user ? dietByName(e.name, e.brand) : null;
+  // a dish known by name is better than the database's one group; else the database's category, then the name
+  if (row && row.guess && byName && row.g && row.g !== byName.g) row = null;   // another food of that name (orange juice called "Pomarańcza")
+  const nameWins = byName && row && (/\d/.test(byName.g) || DIET_NAME_WINS.has(row.g + byName.g[0]));
+  const g = user || (bi ? bi.g : row && row.g && !nameWins ? row.g : byName ? byName.g : '');
+  if (!g) return kcal < 5 ? { g: { I: 100 }, main: 'I', sat: 0, sug: 0, salt: 0, fib: 0, src: 'est' } : { g: {}, main: null, sat: null, sug: null, salt: null, fib: null, src: null };
+  const comp = parseComp(g), ks = Object.keys(comp), single = ks.length === 1, main = ks.slice().sort((a, b) => comp[b] - comp[a])[0];
+  if (single && !/\d/.test(g)) comp[main] = dietAmount(main, kcal);
+  const E = DIET_EST[main], cooked = (main === 'G' || main === 'W') && (kcal < 200 || kcal > 320);   // no salt in dry or cooked grain, unlike bread
+  let v = bi && !user ? bi.v : byName && byName.id && byName.g === g ? DIET_BI.get(byName.id).v : null, src = v ? 'typ' : 'est';
+  if (v) v = [Math.min(v[0], fat), Math.min(v[1], carb), v[2], v[3]];
+  else if (single) v = [fat * E[0], main === 'M' ? Math.max(0, carb - 5) : carb * E[1], cooked ? 0.02 : /wedz|solon|kiszon|konserwow|zalew/.test(fold(e.name)) ? Math.max(E[2], 1.6) : E[2], E[3] * comp[main] / 100];
+  else {
+    const part = f => ks.reduce((t, k) => t + comp[k] / 100 * f(k), 0), sw = part(k => 'SCJ'.includes(k) ? 1 : 0);
+    v = [fat * 0.33, Math.min(carb, 80 * sw), Math.max(0.7, part(k => k === 'G' || k === 'W' ? 0.7 : DIET_EST[k][2])), part(k => DIET_EST[k][3])];
+  }
+  const out = { g: comp, main, sat: v[0], sug: v[1], salt: v[2], fib: v[3], src };
+  if (row) {   // the label's numbers, where it has them
+    let n = 0; const has = x => x != null && x >= 0;
+    if (has(row.sat) && row.sat <= fat + 0.5) { out.sat = row.sat; n++; }
+    if (has(row.salt) && !(row.guess && row.salt > 2 * Math.max(0.3, v[2]))) {   // a product found by name only may be a salted kind of it
+      out.salt = row.salt; n++; }
+    if (has(row.fib)) out.fib = row.fib;
+    if (has(row.sug) && row.sug <= carb + 0.5) {   // labels give all sugars; those of fruit, vegetables and plain milk are not free sugars
+      n++; out.sug = 'VFPLN'.includes(main) && row.sug < 25 + (main === 'F' ? 60 : 0) ? 0 : main === 'M' ? Math.max(0, row.sug - 5) : main === 'K' ? 0 : main === 'G' || main === 'W' ? Math.max(0, row.sug - 3.5) : single ? row.sug : Math.max(0, row.sug - 3);
+    }
+    if (n >= 2) out.src = 'label';
+  }
+  return out;
+}
+// The diary summed up for the diets. days: Set of the days that count; food(e): dietFood of the entry's product.
+// -> null without days, else per day: { days, kcal, f, sat, sug, salt, fib, g: { letter: grams }, known, label (shares of kcal), foods: [...], vegDays, meals }
+function dietStats(entries, days, food) {
+  const n = days.size; if (!n) return null;
+  const T = { kcal: 0, f: 0, sat: 0, sug: 0, salt: 0, fib: 0, nut: 0, known: 0, label: 0 }, g = {}, foods = new Map(), veg = new Map([...days].map(d => [d, 0])), meals = {}, heavy = {};
+  for (const e of entries) {
+    if (e.deleted || e.planned || !days.has(e.date)) continue;
+    const x = food(e), u = num(e.grams, 0) / 100, kc = num(e.per100.kcal, 0) * u, id = dietKey(e);
+    const o = foods.get(id) || { id, name: e.name, brand: e.brand || '', main: x.main, multi: Object.keys(x.g).length > 1, src: x.src, grams: 0, kcal: 0, f: 0, sat: 0, sug: 0, salt: 0, fib: 0, g: {}, heavy: x.heavy || [], days: new Set() };
+    foods.set(id, o); o.grams += u * 100; o.kcal += kc; o.days.add(e.date); T.kcal += kc;
+    const fat = num(e.per100.f, 0) * u; o.f += fat; T.f += fat;
+    if (x.src) { T.known += kc; if (x.src !== 'est') T.label += kc; }
+    for (const k of ['sat', 'sug', 'salt', 'fib']) if (x[k] != null) { o[k] += x[k] * u; T[k] += x[k] * u; }
+    for (const k in x.g) { const v = x.g[k] * u; g[k] = (g[k] || 0) + v; o.g[k] = (o.g[k] || 0) + v; }
+    if (u * 100 >= 5) for (const k of x.heavy || []) (heavy[k] || (heavy[k] = new Set())).add(e.date);
+    const vf = ((x.g.V || 0) + (x.g.F || 0)) * u, mk = e.date + e.meal; veg.set(e.date, veg.get(e.date) + vf); meals[mk] = (meals[mk] || 0) + vf;
+  }
+  for (const k in g) g[k] /= n;
+  const byMeal = {};   // meal -> { n: times eaten, veg: times with 50 g or more of vegetables or fruit }
+  for (const mk in meals) { const m = mk.slice(10), b = byMeal[m] || (byMeal[m] = { n: 0, veg: 0 }); b.n++; if (meals[mk] >= 50) b.veg++; }
+  return { days: n, kcal: T.kcal / n, f: T.f / n, sat: T.sat / n, sug: T.sug / n, salt: T.salt / n, fib: T.fib / n, g, known: T.kcal ? T.known / T.kcal : 0, label: T.kcal ? T.label / T.kcal : 0,
+    foods: [...foods.values()].map(o => ({ ...o, days: o.days.size })), heavy: Object.fromEntries(Object.entries(heavy).map(([k, s]) => [k, s.size])), mealsDay: Object.keys(meals).length / n, vegDays: [...veg.values()].filter(v => v < 100).length, byMeal };
+}
+// Rules: what = 'g' (group grams, w: letter -> weight), 'nut' (sat, sug, salt, fib, f) as grams, 'pct' (a nutrient's share of energy),
+// 'ratio' (w / of), 'days' (days a week with a group of dietHeavy), 'meals' (meals a day). per = 1 a day, 7 a week. min / max = the target; own = the threshold is the app's, the source gives no number.
+const VF = { V: 1, F: 1 }, FISH = { O: 1, H: 1 }, RED = { R: 1, X: 1 };
+const DIET_MIN_DAYS = 5, WHOLE_G = { G: 1, W: 1 };
+const avoid = (id, label, note, ideas) => ({ id, label, what: 'days', max: 1, near: 2, per: 7, own: true, unitName: 'dni', note, ideas });
+const DIETS = {
+  talerz: { name: 'Talerz Zdrowego Żywienia', short: 'Talerz', by: 'NIZP PZH, zalecenia dla Polski z 2020 r.', about: 'Ogólne zalecenia dla zdrowych dorosłych. Zastąpiły piramidę żywienia.', url: 'https://ncez.pzh.gov.pl/abc-zywienia/talerz-zdrowego-zywienia/', rules: () => [
+    { id: 'vf', label: 'Warzywa i owoce', what: 'g', w: VF, min: 400, per: 1 }, { id: 'veg', label: 'Warzywa wśród warzyw i owoców', what: 'ratio', w: { V: 1 }, of: VF, min: 50, note: 'Zalecenie: z przewagą warzyw.' },
+    { id: 'grain', label: 'Produkty zbożowe', what: 'g', w: { G: 1, W: 1 }, min: 90, per: 1 }, { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: { G: 1, W: 1 }, min: 50, own: true, note: 'Zalecenie: najlepiej pełnoziarniste, bez liczby.' },
+    { id: 'fish', label: 'Ryby', what: 'g', w: FISH, min: 200, per: 7, note: '2 porcje po 100–150 g w tygodniu.' }, { id: 'oily', label: 'W tym tłuste ryby morskie', what: 'g', w: { O: 1 }, min: 100, per: 7, note: 'Przynajmniej 1 porcja w tygodniu.' },
+    { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 500, per: 7, note: 'Zalecenie: najwyżej 350–500 g w tygodniu.' }, { id: 'nuts', label: 'Orzechy i pestki', what: 'g', w: { N: 1 }, min: 30, per: 1 },
+    { id: 'eggs', label: 'Jajka', what: 'g', w: { E: 1 }, max: 7, per: 7, unit: 55, unitName: 'szt.', note: 'Liczone po 55 g, razem z jajkami w potrawach.' }] },
+  who: { name: 'Zalecenia WHO', short: 'WHO', by: 'Światowa Organizacja Zdrowia, styczeń 2026', about: 'Zdrowa dieta dla dorosłych: głównie cukier, sól i tłuszcze.', url: 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet', rules: () => [
+    { id: 'vf', label: 'Warzywa i owoce', what: 'g', w: VF, min: 400, per: 1 }, { id: 'fib', label: 'Błonnik', what: 'nut', nut: 'fib', min: 25, per: 1 }, { id: 'fat', label: 'Tłuszcz', what: 'pct', nut: 'f', kcal: 9, max: 30 },
+    { id: 'sat', label: 'Tłuszcze nasycone', what: 'pct', nut: 'sat', kcal: 9, max: 10 }, { id: 'sug', label: 'Cukry wolne', what: 'pct', nut: 'sug', kcal: 4, max: 10, note: 'Cukier dodany oraz z miodu, syropów i soków. Cukier z owoców, warzyw i samego mleka się nie liczy.' },
+    { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true }] },
+  // servings of the NHLBI table for 1600, 2000 and 2600 kcal, whichever is nearest; its household measures in grams are the app's
+  dash: { name: 'DASH', short: 'DASH', by: 'NHLBI (USA); na niej opierają się plany Diety NFZ', about: 'Dieta przy nadciśnieniu i dla serca: dużo warzyw, owoców i nabiału, mało soli.', url: 'https://www.nhlbi.nih.gov/health/dash/following-dash', rules: kcal => {
+    const i = kcal < 1800 ? 0 : kcal < 2300 ? 1 : 2, t = a => a[i], por = 'porcji';
+    return [{ id: 'veg', label: 'Warzywa', what: 'g', w: { V: 1 }, min: t([3, 4, 5]), per: 1, unit: 80, unitName: por, note: 'Porcja: ok. 80 g.' }, { id: 'fruit', label: 'Owoce', what: 'g', w: { F: 1, J: 0.67 }, min: t([4, 4, 5]), per: 1, unit: 80, unitName: por, note: 'Porcja: ok. 80 g albo pół szklanki soku.' },
+      { id: 'grain', label: 'Produkty zbożowe', what: 'g', w: { G: 1, W: 1 }, min: t([6, 6, 10]), per: 1, unit: 30, unitName: por, note: 'Porcja: kromka chleba albo ok. 30 g suchego produktu.' },
+      { id: 'dairy', label: 'Nabiał', what: 'g', w: { M: 1, K: 5.6 }, min: t([2, 2, 3]), per: 1, unit: 240, unitName: por, note: 'Porcja: szklanka mleka lub jogurtu albo ok. 43 g sera. Zalecany chudy.' },
+      { id: 'meat', label: 'Mięso, ryby i jajka', what: 'g', w: { D: 1, R: 1, X: 1, O: 1, H: 1, E: 0.6 }, max: t([4, 6, 6]), per: 1, unit: 35, unitName: por, note: 'Porcja jest mała: ok. 28 g po ugotowaniu (35 g surowego) albo 1 jajko.' },
+      { id: 'nuts', label: 'Orzechy, pestki i strączki', what: 'g', w: { N: 1, L: 0.48 }, min: t([3, 4, 7]), per: 7, unit: 43, unitName: por, note: 'Porcja: ok. 43 g orzechów albo ok. 90 g ugotowanych strączków.' },
+      { id: 'fats', label: 'Dodane tłuszcze', what: 'g', w: { T: 1, Z: 1, B: 0.6 }, max: t([2, 3, 3]), per: 1, unit: 4.5, unitName: por, note: 'Porcja: łyżeczka oleju.' },
+      { id: 'sweet', label: 'Słodycze i cukier', what: 'nut', nut: 'sug', max: t([3, 5, 14]), per: 7, unit: 12.5, unitName: por, note: 'Porcja: ok. 12,5 g cukru dodanego, czyli łyżka.' },
+      { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5.8, per: 1, low: true, note: '2300 mg sodu. Jeszcze lepiej działa 1500 mg, czyli 3,8 g soli.' }];
+  } },
+  med: { name: 'Śródziemnomorska', short: 'Śródziemn.', by: 'NCEZ, zalecenia z 2024 r.', about: 'Warzywa, strączki, ryby, orzechy i oliwa, mało mięsa.', url: 'https://ncez.pzh.gov.pl/wp-content/uploads/2024/08/zalecenia_dietetycy_dieta-srodziemnomorska.pdf', rules: () => [
+    { id: 'vf', label: 'Warzywa i owoce', what: 'g', w: VF, min: 400, per: 1 }, { id: 'veg', label: 'Warzywa wśród warzyw i owoców', what: 'ratio', w: { V: 1 }, of: VF, min: 75, note: 'Zalecenie: ¾ warzywa, ¼ owoce.' },
+    { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: { G: 1, W: 1 }, min: 50, own: true, note: 'Zalecenie: wybieraj pełnoziarniste, bez liczby.' },
+    { id: 'leg', label: 'Strączki', what: 'g', w: { L: 1 }, min: 3, per: 7, unit: 90, unitName: 'porcji', note: 'Porcja: ok. 90 g ugotowanych (przyjęte przez aplikację).' }, { id: 'oily', label: 'Tłuste ryby', what: 'g', w: { O: 1 }, min: 2, per: 7, unit: 100, unitName: 'porcji', note: 'Porcja: 100 g.' },
+    { id: 'lean', label: 'Chude ryby', what: 'g', w: { H: 1 }, min: 1, per: 7, unit: 100, unitName: 'porcji', note: 'Porcja: 100 g.' }, { id: 'nuts', label: 'Orzechy i pestki', what: 'g', w: { N: 1 }, min: 3, per: 7, unit: 30, unitName: 'porcji', note: 'Porcja: 30 g.' },
+    { id: 'dairy', label: 'Mleko, jogurt, twaróg', what: 'g', w: { M: 1, K: 5 }, min: 2, per: 1, unit: 150, unitName: 'porcji', note: 'Porcja: kubek jogurtu (150 g) albo 30 g sera.' },
+    { id: 'olive', label: 'Oliwa wśród dodanych tłuszczów', what: 'ratio', w: { Z: 1 }, of: { Z: 1, T: 1, B: 1 }, min: 50, own: true, note: 'Zalecenie: przede wszystkim oliwa, bez liczby.' },
+    { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: „tak mało, jak to możliwe”. Próg to dolna granica z Talerza.' }, { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true }] },
+  nadc: { name: 'Nadciśnienie tętnicze', short: 'Nadciśnienie', by: 'NCEZ, e-book z 2023 r.', about: 'Polska wersja DASH dla osób z nadciśnieniem albo wysokim prawidłowym ciśnieniem. Porcje są dla 2000 kcal, bo tylko takie podaje źródło.', warn: true, url: 'https://ncez.pzh.gov.pl/wp-content/uploads/2023/12/E-book-Zalecenia-zywieniowe-w-nadcisnieniu-tetniczym.pdf', rules: () => [
+    { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true, note: 'Najważniejsza zasada przy nadciśnieniu.' },
+    { id: 'veg', label: 'Warzywa', what: 'g', w: { V: 1 }, min: 4, per: 1, unit: 80, unitName: 'porcji', note: 'Zalecenie: 4–5 porcji. Porcja: pół szklanki gotowanych, ok. 80 g.' }, { id: 'fruit', label: 'Owoce', what: 'g', w: { F: 1, J: 0.45 }, min: 4, per: 1, unit: 80, unitName: 'porcji', note: 'Zalecenie: 4–5 porcji. Porcja: średni owoc, pół szklanki drobnych (ok. 80 g) albo niepełna szklanka soku.' },
+    { id: 'grain', label: 'Produkty zbożowe', what: 'g', w: WHOLE_G, min: 7, per: 1, unit: 30, unitName: 'porcji', note: 'Zalecenie: 7–8 porcji. Porcja: kromka chleba albo ok. 30 g suchego produktu.' }, { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: WHOLE_G, min: 50, own: true, note: 'Zalecenie: zamieniaj oczyszczone na pełnoziarniste, bez liczby.' },
+    { id: 'dairy', label: 'Mleko, jogurt, twaróg', what: 'g', w: { M: 1 }, min: 2, per: 1, unit: 240, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje, niskotłuszczowe. Porcja: szklanka mleka lub jogurtu.' },
+    { id: 'nuts', label: 'Orzechy, pestki i strączki', what: 'g', w: { N: 1, L: 0.48 }, min: 4, per: 7, unit: 43, unitName: 'porcji', note: 'Zalecenie: 4–5 porcji na tydzień. Porcja: ok. 43 g orzechów albo ok. 90 g ugotowanych strączków.' },
+    { id: 'fish', label: 'Ryby', what: 'g', w: FISH, min: 200, per: 7, note: 'Zalecenie: przynajmniej 2 porcje tygodniowo, najlepiej tłuste morskie (po ok. 100 g).' },
+    { id: 'meat', label: 'Mięso i ryby', what: 'g', w: { D: 1, R: 1, X: 1, O: 1, H: 1 }, max: 2, per: 1, unit: 90, unitName: 'porcji', note: 'Najwyżej 2 porcje po ok. 90 g, chude.' }, { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: ograniczaj, bez liczby. Próg to dolna granica z Talerza.' },
+    { id: 'fats', label: 'Dodane tłuszcze', what: 'g', w: { T: 1, Z: 1, B: 1 }, max: 3, per: 1, unit: 10, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje, roślinne. Porcja: łyżka oleju (10 g).' }] },
+  lipid: { name: 'Zaburzenia lipidowe', short: 'Cholesterol', by: 'NCEZ, e-book z 2023 r.', about: 'Przy podwyższonym cholesterolu lub trójglicerydach: mniej tłuszczów nasyconych i cukru, więcej błonnika i tłustych ryb.', warn: true, url: 'https://ncez.pzh.gov.pl/wp-content/uploads/2023/12/Dieta-w-zaburzeniach-lipidowych.pdf', rules: () => [
+    { id: 'sat', label: 'Tłuszcze nasycone', what: 'pct', nut: 'sat', kcal: 9, max: 10, own: true, note: 'Zalecenie: ograniczaj, bez liczby. Próg jest z zaleceń WHO.' }, { id: 'fib', label: 'Błonnik', what: 'nut', nut: 'fib', min: 25, per: 1, note: 'Zalecenie: 25–40 g dziennie.' },
+    { id: 'sug', label: 'Cukry wolne', what: 'pct', nut: 'sug', kcal: 4, max: 10, note: 'Zalecenie: najwyżej 6–10% energii.' }, { id: 'oily', label: 'Tłuste ryby morskie', what: 'g', w: { O: 1 }, min: 2, per: 7, unit: 100, unitName: 'porcji', note: 'Zalecenie: 2 razy w tygodniu. Porcja: 100 g.' },
+    { id: 'nuts', label: 'Orzechy i pestki', what: 'g', w: { N: 1 }, min: 30, per: 1, note: 'Zalecenie: mała garść dziennie (ok. 30 g), bez soli i cukru.' }, { id: 'fruit', label: 'Owoce', what: 'g', w: { F: 1 }, min: 2, per: 1, unit: 100, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje. Porcja: ok. 100 g (przyjęte przez aplikację). Sok się nie liczy.' },
+    { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: WHOLE_G, min: 50, own: true, note: 'Zalecenie: wybieraj pełnoziarniste, bez liczby.' }, { id: 'leg', label: 'Strączki', what: 'g', w: { L: 1 }, min: 3, per: 7, unit: 90, unitName: 'porcji', own: true, note: 'Zalecenie: jak najczęściej. Próg 3 porcji (po ok. 90 g ugotowanych) jest z diety śródziemnomorskiej.' },
+    { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: ograniczaj, zwłaszcza tłuste i przetworzone. Próg to dolna granica z Talerza.' }, { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true },
+    { id: 'alc', label: 'Alkohol', what: 'g', w: { A: 1 }, max: 0, per: 7, note: 'Zalecenie: w ogóle, szczególnie przy wysokich trójglicerydach.' }] },
+  lekko: { name: 'Lekkostrawna', short: 'Lekkostrawna', by: 'Diety NFZ, 2025', about: 'Głównie przy chorobach żołądka i jelit oraz po operacjach. To nie jest dieta odchudzająca. Aplikacja sprawdza, jak często jesz produkty z listy niezalecanych.', warn: true, url: 'https://diety.nfz.gov.pl/images/ebooki/dieta-lekkostrawna.pdf', rules: () => [
+    avoid('fry', 'Smażone, panierowane, fast food', '', 'dania gotowane, duszone bez obsmażania albo pieczone w folii'), avoid('meat', 'Tłuste i wędzone mięso, wędliny, ryby', 'Bez chudych wędlin.', 'kurczak, indyk, schab albo gotowana szynka'),
+    avoid('whole', 'Pełne ziarno i grube kasze', 'Tu odwrotnie niż w innych dietach: lepsze są jasne produkty.', 'jasne pieczywo, biały ryż, kasza jaglana, manna albo kuskus'), avoid('leg', 'Strączki', 'Tofu i napój sojowy są w porządku.', 'tofu naturalne'), avoid('nuts', 'Orzechy i pestki', '', ''),
+    avoid('veg', 'Ciężkostrawne warzywa', 'Cebula, czosnek, por, kapusta, kalafior, brukselka, rzodkiewka, grzyby, papryka, surowy ogórek, warzywa konserwowe.', 'marchew, cukinia, dynia, burak, szpinak albo pomidor bez skórki'),
+    avoid('fruit', 'Cytrusy, owoce pestkowe i suszone', 'Także winogrona, porzeczki, maliny i truskawki.', 'banan, brzoskwinia, borówki albo pieczone jabłko'), avoid('cheese', 'Sery i tłusty lub słodzony nabiał', '', 'chudy twaróg, jogurt naturalny do 2% albo mozzarella light'),
+    avoid('sweet', 'Słodycze i słone przekąski', 'Biszkopty, kisiel, budyń, miód i gorzka czekolada są w porządku.', 'kisiel, budyń bez cukru albo biszkopty'), avoid('drink', 'Kawa, alkohol, soki, słodkie napoje', '', 'niegazowana woda, słaba herbata, kompot albo kawa zbożowa'),
+    { id: 'meals', label: 'Posiłki', what: 'meals', min: 5, per: 1, unitName: 'posiłków', note: 'Zalecenie: 5–6 mniejszych posiłków.' }, { id: 'fib', label: 'Błonnik', what: 'nut', nut: 'fib', min: 25, per: 1, note: 'Tyle samo co u zdrowych (20 g po 65. roku życia), ale z delikatnych warzyw, dojrzałych owoców i jasnych zbóż.' }] }
+};
+const dietW = (g, w) => Object.keys(w).reduce((t, k) => t + (g[k] || 0) * w[k], 0);
+// How a diet's rules are kept -> [{ ...rule, val, target, state: 'ok' | 'near' | 'bad' | null (cannot tell), gap, top: [{ food, v, share }] }]
+// near: up to r.near, else within 30% below a minimum or 20% above a maximum. With under 70% of the kcal recognised a rule is judged only when the
+// unrecognised part cannot change it: a minimum already reached, a maximum already passed.
+function evalDiet(id, st) {
+  return DIETS[id].rules(st.kcal).map(r => {
+    const per = r.per || 1, unit = r.unit || 1, raw = o => r.what === 'days' ? (o.heavy.includes(r.id) ? o.days : 0) : r.what === 'meals' ? 0 : r.what === 'nut' || r.what === 'pct' ? o[r.nut] : dietW(o.g, r.w);
+    let val = r.what === 'days' ? (st.heavy[r.id] || 0) / st.days * 7 : r.what === 'meals' ? st.mealsDay : r.what === 'ratio' ? (dietW(st.g, r.of) > 0 ? raw(st) / dietW(st.g, r.of) * 100 : null) : r.what === 'pct' ? (st.kcal ? raw(st) * r.kcal / st.kcal * 100 : null) : raw(st) * per / unit;
+    const isMin = r.min != null, target = isMin ? r.min : r.max; let state = null;
+    if (val != null) {
+      state = isMin ? (val >= target * 0.995 ? 'ok' : val >= target * 0.7 ? 'near' : 'bad') : (val <= target * 1.005 ? 'ok' : val <= (r.near || target * 1.2) ? 'near' : 'bad');
+      if (st.known < 0.7 && r.what !== 'meals' && !(r.what === 'pct' && r.nut === 'f') && (r.what === 'ratio' || (isMin ? state !== 'ok' : state === 'ok'))) state = null;
+    }
+    const tot = st.foods.reduce((t, f) => t + raw(f), 0);
+    const top = st.foods.map(f => ({ food: f, v: raw(f) / st.days * per / (r.what === 'pct' ? 1 : unit), share: tot ? raw(f) / tot : 0 })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+    return { ...r, isMin, val, target, state, gap: val == null ? 0 : isMin ? 1 - val / target : target ? val / target - 1 : val / 500, top };
+  });
+}
