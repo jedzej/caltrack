@@ -477,6 +477,7 @@
         <div class="eyebrow" id="de-eyebrow" hidden>Edycja</div>
         <h2 id="de-title"><button type="button" class="de-name" id="de-name" data-action="entry-swap" aria-haspopup="dialog" title="Zmień produkt"><span id="de-name-t">Produkt</span> <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt)</span></button> <button type="button" class="fav-btn" id="de-fav" data-action="fav-toggle" aria-pressed="false" aria-label="Ulubiony"></button></h2>
         <div class="muted small" id="de-brand"></div>
+        <div class="muted small" id="de-edible" hidden></div>
       </div>
     </div>
     <div class="grams-row">
@@ -542,11 +543,22 @@
     </div>
     <div class="de-actions" id="dm-actions">
       <div class="kleft" id="dm-left" aria-live="polite" hidden></div>
+      <button type="button" class="btn sm" id="dm-por" data-action="por-open" aria-haspopup="dialog" disabled>Porcjuj</button>
       <button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button>
       <button type="submit" class="btn primary sm" id="dm-ok" disabled>Dodaj</button>
       <label class="btn primary sm" for="scan-photo" id="dm-photo" hidden>Zrób zdjęcie kodu</label>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-por" class="dlg-top" aria-labelledby="por-title">
+  <div class="dlg de">
+    <div class="de-head"><h2 id="por-title">Porcjuj</h2></div>
+    <div id="por-grid"></div>
+    <div class="por-pie" id="por-pie" aria-hidden="true"></div>
+    <div class="por-sum" id="por-sum" aria-live="polite"></div>
+    <div class="de-actions"><button type="button" class="btn ghost sm" data-action="dlg-close">Anuluj</button><button type="button" class="btn primary sm" data-action="por-ok">Zastosuj</button></div>
+  </div>
 </dialog>
 
 <dialog id="dlg-alt" class="dlg-full" aria-labelledby="da-title">

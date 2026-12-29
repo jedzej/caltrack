@@ -63,6 +63,7 @@ function renderEntryHead(product) {
   $('de-name-t').textContent = product.name;
   renderFavBtn();
   $('de-brand').textContent = [product.brand, product.qty].filter(Boolean).join(' · ');
+  $('de-edible').hidden = !product.edible; $('de-edible').textContent = product.edible ? 'Waga i wartości na 100 g: ' + product.edible : '';   // what is weighed: peeled, without the stone…
 }
 // The quick amounts under the field: recent grams, the serving, and counts of the product's units.
 function renderEntryQuick(product, recent) {
@@ -159,8 +160,7 @@ function kcalLeft(k, excludeId) {
   const L = q => Math.round(g[q]) - Math.round(t[q]);   // rounded like the Diary tiles
   return { goal: g, eaten: t, left: { kcal: L('kcal'), p: L('p'), f: L('f'), c: L('c') } };
 }
-// One line: "Zostało dziś: 650 kcal · B 40 · T 20 · W 80 g" (in the Diary under the goals and under the meal picker of the
-// add / edit dialogs). add: { kcal, p, f, c } being added (the line then shows what will be left after it), or null.
+// One line: "Po dodaniu zostanie dziś: 650 kcal 40 B 20 T 80 W" (next to the buttons of "Kopiuj"). add: { kcal, p, f, c } being added (the line then shows what will be left after it), or null.
 function kcalLeftHTML(k, add, opts) {
   const r = kcalLeft(k, opts && opts.excludeId); if (!r) return '';
   const on = add && (add.kcal > 0 || !!(opts && opts.after)), edit = !!(opts && opts.excludeId);

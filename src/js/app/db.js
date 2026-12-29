@@ -32,7 +32,7 @@ async function loadDB() {
 function builtinProducts(src, prefix, flag) {
   const raw = src && src.rows || [], F = src && src.fields || [], ix = n => F.indexOf(n), col = (r, n) => ix(n) >= 0 ? r[ix(n)] : undefined;
   return raw.map(r => ({ code: prefix + col(r, 'id'), customId: null, name: col(r, 'name'), brand: col(r, 'brand') || '', qty: '', kcal: col(r, 'kcal'), p: col(r, 'p'), f: col(r, 'f'), c: col(r, 'c'), serv: null, [flag]: true,
-    units: (col(r, 'units') || []).map(u => ({ one: u[0], few: u[1], many: u[2], g: u[3] })), forms: col(r, 'forms') || '', norm: fold(col(r, 'name') + ' ' + (col(r, 'aliases') || '') + ' ' + (col(r, 'brand') || '')), nname: fold(col(r, 'name')) }));
+    units: (col(r, 'units') || []).map(u => ({ one: u[0], few: u[1], many: u[2], g: u[3] })), forms: col(r, 'forms') || '', edible: col(r, 'edible') || '', norm: fold(col(r, 'name') + ' ' + (col(r, 'aliases') || '') + ' ' + (col(r, 'brand') || '')), nname: fold(col(r, 'name')) }));
 }
 const BASIC = builtinProducts(BASIC_RAW, 'b:', 'basic');
 const RESTAURANT = builtinProducts(RESTAURANT_RAW, 'r:', 'restaurant');
@@ -84,7 +84,7 @@ function unitsFor(product, portion) {
 const unitOptions = (units, sel) => units.map((o, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(o.one) + (i ? ' (' + fmt(o.g, o.g % 1 ? 1 : 0) + ' g)' : '') + '</option>').join('');
 function entryProduct(e) {
   const b = e.code && BUILTIN_BY_CODE.get(e.code);
-  return { code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, basic: !!(b && b.basic), restaurant: !!(b && b.restaurant), units: b ? b.units : e.portion ? [unitOfPortion(e.portion)] : null,
+  return { code: e.code, customId: e.customId, name: e.name, brand: e.brand, qty: '', ...e.per100, basic: !!(b && b.basic), restaurant: !!(b && b.restaurant), edible: b ? b.edible : '', units: b ? b.units : e.portion ? [unitOfPortion(e.portion)] : null,
     serv: e.code && DB.byCode.has(e.code) ? DB.rows[DB.byCode.get(e.code)][DB.I.serv] || null : null };
 }
 function rowToProduct(i) {

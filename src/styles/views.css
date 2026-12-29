@@ -452,6 +452,17 @@ dialog.dlg-top { margin: 0 auto auto; top: 0; width: min(560px, 100vw); max-widt
 #dm-actions .kleft { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.3; }   /* "Zostało / Po dodaniu zostanie" on the left, "Anuluj" and "Dodaj" side by side on the right */
 #dm-actions .btn { flex: none; padding: 0 10px; } #dm-actions .btn.primary { min-width: 0; }
 #dm-actions [data-action="dlg-close"] { margin-left: auto; }
+#dm-por[hidden] { display: none; }
+#dm-por.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.por-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.por-row button { min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: inherit; font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.por-l { margin: 0 0 5px; } .por-row + .por-l { margin-top: 14px; }
+.por-row [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.por-pie { display: flex; justify-content: center; align-items: center; gap: 8px; height: 112px; }   /* one height for 1–8 pies: the buttons do not move */
+.por-pie svg { flex: 0 1 112px; min-width: 0; max-height: 100%; }
+.por-pie path, .por-pie circle { fill: var(--soft); stroke: var(--card); stroke-width: 2.5; stroke-linejoin: round; }
+.por-pie .on { fill: var(--accent); }
+.por-sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
 #dm-actions .kl-h { display: block; }   /* the label on the first line, the figures on the second */
 #dm-actions .kl-v { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 13.5px; }
 #dm-copy-pane { display: grid; gap: 8px; }

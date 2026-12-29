@@ -123,10 +123,13 @@ document.addEventListener('click', (ev) => {
     case 'multi-del': multiDelete(+t.dataset.i); break;
     case 'multi-alt': openAlt(+t.dataset.i); break;
     case 'multi-edit': editMultiRow(+t.dataset.i); break;
+    case 'por-open': openPortions(); break;
+    case 'por-pick': ui.por[t.dataset.k] = +t.dataset.v; renderPortions(); document.querySelector('#por-grid [data-k="' + t.dataset.k + '"][aria-pressed="true"]').focus(); break;
+    case 'por-ok': applyPortions(); break;
     case 'multi-pick': {
       if (ui.alt.entry) { const c = ui.alt.list[+t.dataset.j]; closeDialog($('dlg-alt')); swapEntryProduct(c); break; }
       const r = ui.multi.rows[ui.alt.i], c = ui.alt.list[+t.dataset.j];
-      if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); (ui.multi.pickP || (ui.multi.pickP = {}))[prodKey(c)] = c; r.grams = Math.max(1, Math.round(gramsFor(r.item, c, c.basic ? c : r.basic))); r.portion = portionFor(r.item, c, c.basic ? c : r.basic, r.grams); }
+      if (r && c) { r.p = c; ui.multi.picks[r.raw] = prodKey(c); (ui.multi.pickP || (ui.multi.pickP = {}))[prodKey(c)] = c; const b = c.basic ? c : r.basic, g = Math.max(1, Math.round(gramsFor(r.item, c, b))); r.full = { grams: g, portion: portionFor(r.item, c, b, g) }; scaleMultiRow(r, multiF(ui.multi)); }
       closeDialog($('dlg-alt')); renderMultiList(); break;
     }
     // "Kopiuj z…" / "Kopiuj do…": the other meal starts on the same day (the one before or after it); day and meal can be changed

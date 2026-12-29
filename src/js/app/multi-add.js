@@ -140,6 +140,54 @@ function gramsFor(item, p, basic) {
   }
   return (units[0] && units[0].g) || p.lastGrams || p.serv || 100;
 }
+/* "Porcjuj": the typed list is the whole dish, por = { n, d } the part of it that is added (n of d portions). Every row keeps its
+   whole amount in "full"; its grams and portion are that times n / d, so another choice never adds up rounding. */
+const multiF = m => m.por ? m.por.n / m.por.d : 1;
+function scaleMultiRow(r, f) {
+  const g = r.full.grams * f;
+  r.grams = f === 1 ? r.full.grams : g < 10 ? Math.max(0.1, Math.round(g * 10) / 10) : Math.round(g);
+  r.portion = scalePortion(r.full.portion, f);
+  if (r.portion && !(r.portion.n > 0)) r.portion = null;
+  return r;
+}
+function openPortions() {
+  const m = ui.multi; if (!m || !m.rows.length) return;
+  ui.por = m.por ? { ...m.por } : { n: 1, d: 1 };
+  renderPortions();
+  openDialog($('dlg-por'));
+  document.querySelector('#por-grid [data-k="n"][aria-pressed="true"]').focus();
+}
+// "1 z 4 porcji", "2 × całość", "5/3 całości" (more than the whole)
+const porText = q => q.d === 1 ? q.n + ' × całość' : q.n > q.d ? q.n + '/' + q.d + ' całości' : q.n + ' z ' + q.d + ' porcji';
+// The whole as a pie cut into d slices, the n added ones filled; more than the whole takes further pies.
+function porPies(n, d) {
+  const pt = i => { const a = 2 * Math.PI * i / d - Math.PI / 2; return (50 + 46 * Math.cos(a)).toFixed(2) + ' ' + (50 + 46 * Math.sin(a)).toFixed(2); };
+  const slice = (i, on) => d === 1 ? '<circle cx="50" cy="50" r="46"' + on + '/>' : '<path d="M50 50L' + pt(i) + 'A46 46 0 0 1 ' + pt(i + 1) + 'Z"' + on + '/>';
+  return Array.from({ length: Math.ceil(n / d) }, (_, k) => '<svg viewBox="0 0 100 100">' +
+    Array.from({ length: d }, (_, i) => slice(i, k * d + i < n ? ' class="on"' : '')).join('') + '</svg>').join('');
+}
+function renderPortions() {   // two rows of 1–8: how many portions are added, how many the whole is
+  const s = ui.por, m = ui.multi, word = (n, one) => n === 1 ? one : n < 5 ? 'porcje' : 'porcji';
+  const row = (k, l, one) => '<div class="por-l" id="por-l-' + k + '">' + l + ' <b>' + s[k] + ' ' + word(s[k], one) + '</b></div><div class="por-row" role="group" aria-labelledby="por-l-' + k + '">' +
+    [1, 2, 3, 4, 5, 6, 7, 8].map(v => '<button type="button" data-action="por-pick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (v === s[k]) + '">' + v + '</button>').join('') + '</div>';
+  $('por-grid').innerHTML = row('n', 'Dodaję', 'porcję') + row('d', 'Całość to', 'porcja');
+  const f = s.n / s.d, tot = m.rows.reduce((a, r) => a + num(r.p.kcal, 0) * r.full.grams / 100, 0);
+  $('por-pie').innerHTML = porPies(s.n, s.d);
+  $('por-sum').innerHTML = '<b>' + (f === 1 ? 'Całość, bez zmian' : porText(s)) + '</b>' +
+    (blind() ? '' : '<span class="num">' + (f === 1 ? '' : fmt(tot) + ' → ') + fmt(tot * f) + ' kcal</span>');
+}
+function applyPortions() {
+  const m = ui.multi, s = ui.por;
+  closeDialog($('dlg-por')); if (!m || !s) return;
+  m.por = s.n === s.d ? null : { n: s.n, d: s.d };
+  for (const r of m.rows) scaleMultiRow(r, multiF(m));
+  renderMultiList();
+}
+function renderPorBtn() {
+  const m = ui.multi, b = $('dm-por');
+  b.hidden = m.mode !== 'multi'; b.disabled = !m.rows.length;
+  b.textContent = m.por ? porText(m.por) : 'Porcjuj'; b.classList.toggle('on', !!m.por);
+}
 let multiTimer = null;
 // cp: the "Kopiuj" source ({ date, meal }), e.g. "Kopiuj do innego dnia" opens the sheet with this meal as the source
 function openMulti(date, meal, mode, target, cp) {
@@ -167,6 +215,7 @@ function setMultiMode(mode) {
   $('dm-file-pane').hidden = mode !== 'file';
   $('dm-ok').hidden = mode !== 'multi' && mode !== 'copy';
   $('dm-photo').hidden = mode !== 'scan';
+  renderPorBtn();
   renderMultiLeft();
   if (mode === 'scan') { if (was !== 'scan') { hideToast(); Scanner.open(); } return; }
   if (was === 'scan') Scanner.stop();
@@ -269,14 +318,12 @@ function updateMultiOk() {
     $('dm-ok').disabled = !n || same; $('dm-ok').textContent = same ? 'To ten sam posiłek' : (m.cp.move ? 'Przenieś' : 'Kopiuj') + (n ? ' (' + n + ')' : '');
   } else { const n = (m.rows || []).length; $('dm-ok').textContent = 'Dodaj' + (n ? ' (' + n + ')' : ''); $('dm-ok').disabled = !n; }
 }
+// "Kopiuj" only: what is left once the ticked items are copied (nothing added when copying a meal onto itself)
 function renderMultiLeft() {
   const m = ui.multi, el = $('dm-left'); if (!m || !el) return;
-  const add = m.mode === 'multi' ? (m.rows || []).reduce((a, r) => { const x = per100Add(r.p, r.grams); for (const q in x) a[q] += x[q]; return a; }, { kcal: 0, p: 0, f: 0, c: 0 }) : null;
-  // "Kopiuj": what is left once the ticked items are copied (nothing added when copying a meal onto itself)
   const cp = m.mode === 'copy' && m.cp, same = cp && cp.date === m.date && cp.meal === m.meal;
-  el.innerHTML = m.target === 'recipe' || m.mode === 'scan' ? '' : cp   // nothing left to count in the scanner
-    ? kcalLeftHTML(m.date, sumEntries(same ? [] : mealItems(cp.date, cp.meal).filter((e, i) => !cp.off.has(i)).map(e => ({ ...e, planned: false }))), { after: true })
-    : kcalLeftHTML(m.date, add);
+  el.innerHTML = !cp || m.target === 'recipe' ? ''
+    : kcalLeftHTML(m.date, sumEntries(same ? [] : mealItems(cp.date, cp.meal).filter((e, i) => !cp.off.has(i)).map(e => ({ ...e, planned: false }))), { after: true });
   el.hidden = !el.innerHTML;
 }
 function parseMulti() {
@@ -287,7 +334,7 @@ function parseMulti() {
     const chosen = picks[it.raw] && (m.cands.find(c => prodKey(c) === picks[it.raw]) || (ui.multi.pickP || {})[picks[it.raw]]);   // pickP: found by search, not among the matches
     const p = chosen || m.p;
     const basic = p.basic ? p : m.basic, ed = edits[it.raw], grams = ed ? ed.grams : Math.max(1, Math.round(gramsFor(it, p, basic)));
-    rows.push({ p, item: it, basic, cands: m.cands, raw: it.raw, grams, portion: ed ? ed.portion : portionFor(it, p, basic, grams) });
+    rows.push(scaleMultiRow({ p, item: it, basic, cands: m.cands, raw: it.raw, full: { grams, portion: ed ? ed.portion : portionFor(it, p, basic, grams) } }, multiF(ui.multi)));
   };
   for (const it of parseFoodList($('multi-text').value)) {
     const words = it.name.split(' ').filter(w => w.length > 1 && !FOOD_STOP.has(w));
@@ -323,7 +370,7 @@ function renderMultiList() {
   const m = ui.multi, rows = m.rows;
   $('dm-list').hidden = !rows.length;
   const tot = rows.reduce((a, r) => a + num(r.p.kcal, 0) * r.grams / 100, 0);
-  $('dm-list').innerHTML = rows.length ? '<div class="im-head"><b>Do dodania</b><span class="muted small num">' + rows.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot) + ' kcal') + '</span></div>' +
+  $('dm-list').innerHTML = rows.length ? '<div class="im-head"><b>Do dodania' + (m.por ? ' · ' + porText(m.por) : '') + '</b><span class="muted small num">' + rows.length + ' poz.' + (blind() ? '' : ' · ' + fmt(tot) + ' kcal') + '</span></div>' +
     rows.map((r, i) => '<div class="dm-row">' + (r.cands.length > 1
         ? '<button type="button" class="nm alt-btn" data-action="multi-alt" data-i="' + i + '" aria-haspopup="dialog">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + ' <span class="caret" aria-hidden="true">▾</span><span class="sr-only"> (zmień produkt, ' + r.cands.length + ' pasujących)</span></button>'
         : '<span class="nm">' + (r.p.recipe ? '<span class="tag rcp-tag">przepis</span>' : '') + esc(r.p.name) + (r.p.brand ? ' <span class="muted small">' + esc(r.p.brand) + '</span>' : '') + '</span>') +
@@ -335,6 +382,7 @@ function renderMultiList() {
   $('dm-skip').hidden = !m.skipped.length;
   $('dm-skip').textContent = m.skipped.length ? 'Pominięto (nie znaleziono): ' + m.skipped.join(', ') : '';
   $('dm-ok').disabled = !rows.length;
+  renderPorBtn();
   $('dm-ok').textContent = 'Dodaj' + (rows.length ? ' (' + rows.length + ')' : '');
   renderMultiLeft();
 }
@@ -367,7 +415,8 @@ function multiFind(text, words, from, to) {   // [start, end) of the words in te
   return mt && mt.index + mt[0].length <= (to == null ? text.length : to) ? [mt.index, mt.index + mt[0].length] : null;
 }
 function multiSetQty(i, grams, portion) {
-  const m = ui.multi, r = m.rows[i], ta = $('multi-text'), text = ta.value;
+  const m = ui.multi, r = m.rows[i], ta = $('multi-text'), text = ta.value, f = multiF(m);
+  if (f !== 1) { grams /= f; portion = scalePortion(portion, 1 / f); }   // set for the part that is added; the text and m.edits hold the whole
   const span = multiFind(text, r.raw), name = span && multiFind(text, r.item.name, span[0], span[1]);
   if (span && name) ta.value = text.slice(0, span[0]) + multiQtyText(grams, portion) + ' ' + text.slice(name[0], name[1]) + text.slice(span[1]);
   const pick = m.picks && m.picks[r.raw], nm = r.item.name;
