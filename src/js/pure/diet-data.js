@@ -35,6 +35,7 @@ kfc-original D75G13T8|kfc-hot-spicy D68G15T12|kfc-hot-wings D68G15T12|kfc-strips
 // Products known only by their name, on the folded name; the first rule that fits wins, so dishes, sweets and flavours come before
 // the plain foods they are named after. "=" + a built-in id takes that product's groups and typical values as a whole.
 const DIET_NAMES = [
+  [/^(?!.*(pancake|tost|mortadel|pieczyw|baton)).*(\bskyr\b|\btwarog\w* sernik)/, 'M'],
   // drinks
   [/\b(cola|pepsi|sprite|fanta|energy|red bull)\b.*\b(zero|light|max|bez cukru)\b|\bwod[ay]\b(?!.*smak)|\b(kawa|espresso|americano|herbat(?:a|y|e|ka|ki)|napar|yerba)\b(?!.*(mlek|latte|cappuc|ciast|bez[ay]))/, 'I'],
   [/\b(latte|cappuccino|flat white|kawa)\b/, '=kawa-z-mlekiem'],

@@ -39,7 +39,10 @@ function dietHeavy(e, x) {
 // Everything the diets look at, per 100 g: { g: { letter: grams }, sat, sug (free), salt, fib, src }
 // src: 'label' (the product database), 'typ' (typical values of a built-in product), 'est' (estimated from the group), null = not known.
 // row: { g: groups from the database's category, sat, sug (total), salt, fib, guess: found by the name only } or null; user: a group chosen by the user.
-function dietFood(e, row, user) { const x = dietFoodVals(e, row, user); x.heavy = dietHeavy(e, x); return x; }
+// Curd and cottage cheese: part of M, but a portion of it is much smaller than one of milk or yoghurt (2 thick slices, about 80 g,
+// against a glass, 240 g), so its grams are also kept as "m", which the dairy rules weigh on top of M.
+const CURD = /twarog|twaroz|\bser bial|serek (wiejsk|ziarn)|cottage|\bruskie|\bleniwe|nalesnik\w* .*\bser/;
+function dietFood(e, row, user) { const x = dietFoodVals(e, row, user); x.heavy = dietHeavy(e, x); x.curd = x.g.M && CURD.test(fold(e.name)) ? x.g.M : 0; return x; }
 function dietFoodVals(e, row, user) {
   const per = e.per100 || {}, kcal = num(per.kcal, 0), fat = num(per.f, 0), carb = num(per.c, 0);
   const bi = e.code && /^[br]:/.test(e.code) ? DIET_BI.get(e.code.slice(2)) : null, byName = !bi && !user ? dietByName(e.name, e.brand) : null;
@@ -86,6 +89,7 @@ function dietStats(entries, days, food) {
     if (x.src) { T.known += kc; if (x.src !== 'est') T.label += kc; }
     for (const k of ['sat', 'sug', 'salt', 'fib']) if (x[k] != null) { o[k] += x[k] * u; T[k] += x[k] * u; }
     for (const k in x.g) { const v = x.g[k] * u; g[k] = (g[k] || 0) + v; o.g[k] = (o.g[k] || 0) + v; }
+    if (x.curd) { g.m = (g.m || 0) + x.curd * u; o.g.m = (o.g.m || 0) + x.curd * u; }
     if (u * 100 >= 5) for (const k of x.heavy || []) (heavy[k] || (heavy[k] = new Set())).add(e.date);
     const vf = ((x.g.V || 0) + (x.g.F || 0)) * u, mk = e.date + e.meal; veg.set(e.date, veg.get(e.date) + vf); meals[mk] = (meals[mk] || 0) + vf;
   }
@@ -116,7 +120,7 @@ const DIETS = {
     const i = kcal < 1800 ? 0 : kcal < 2300 ? 1 : 2, t = a => a[i], por = 'porcji';
     return [{ id: 'veg', label: 'Warzywa', what: 'g', w: { V: 1 }, min: t([3, 4, 5]), per: 1, unit: 80, unitName: por, note: 'Porcja: ok. 80 g.' }, { id: 'fruit', label: 'Owoce', what: 'g', w: { F: 1, J: 0.67 }, min: t([4, 4, 5]), per: 1, unit: 80, unitName: por, note: 'Porcja: ok. 80 g albo pół szklanki soku.' },
       { id: 'grain', label: 'Produkty zbożowe', what: 'g', w: { G: 1, W: 1 }, min: t([6, 6, 10]), per: 1, unit: 30, unitName: por, note: 'Porcja: kromka chleba albo ok. 30 g suchego produktu.' },
-      { id: 'dairy', label: 'Nabiał', what: 'g', w: { M: 1, K: 5.6 }, min: t([2, 2, 3]), per: 1, unit: 240, unitName: por, note: 'Porcja: szklanka mleka lub jogurtu albo ok. 43 g sera. Zalecany chudy.' },
+      { id: 'dairy', label: 'Nabiał', what: 'g', w: { M: 1, m: 2, K: 5.6 }, min: t([2, 2, 3]), per: 1, unit: 240, unitName: por, note: 'Porcja: szklanka mleka lub jogurtu albo ok. 43 g żółtego sera. Zalecany chudy. Twaróg (80 g) według polskiej wersji.' },
       { id: 'meat', label: 'Mięso, ryby i jajka', what: 'g', w: { D: 1, R: 1, X: 1, O: 1, H: 1, E: 0.6 }, max: t([4, 6, 6]), per: 1, unit: 35, unitName: por, note: 'Porcja jest mała: ok. 28 g po ugotowaniu (35 g surowego) albo 1 jajko.' },
       { id: 'nuts', label: 'Orzechy, pestki i strączki', what: 'g', w: { N: 1, L: 0.48 }, min: t([3, 4, 7]), per: 7, unit: 43, unitName: por, note: 'Porcja: ok. 43 g orzechów albo ok. 90 g ugotowanych strączków.' },
       { id: 'fats', label: 'Dodane tłuszcze', what: 'g', w: { T: 1, Z: 1, B: 0.6 }, max: t([2, 3, 3]), per: 1, unit: 4.5, unitName: por, note: 'Porcja: łyżeczka oleju.' },
@@ -128,14 +132,14 @@ const DIETS = {
     { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: { G: 1, W: 1 }, min: 50, own: true, note: 'Zalecenie: wybieraj pełnoziarniste, bez liczby.' },
     { id: 'leg', label: 'Strączki', what: 'g', w: { L: 1 }, min: 3, per: 7, unit: 90, unitName: 'porcji', note: 'Porcja: ok. 90 g ugotowanych (przyjęte przez aplikację).' }, { id: 'oily', label: 'Tłuste ryby', what: 'g', w: { O: 1 }, min: 2, per: 7, unit: 100, unitName: 'porcji', note: 'Porcja: 100 g.' },
     { id: 'lean', label: 'Chude ryby', what: 'g', w: { H: 1 }, min: 1, per: 7, unit: 100, unitName: 'porcji', note: 'Porcja: 100 g.' }, { id: 'nuts', label: 'Orzechy i pestki', what: 'g', w: { N: 1 }, min: 3, per: 7, unit: 30, unitName: 'porcji', note: 'Porcja: 30 g.' },
-    { id: 'dairy', label: 'Mleko, jogurt, twaróg', what: 'g', w: { M: 1, K: 5 }, min: 2, per: 1, unit: 150, unitName: 'porcji', note: 'Porcja: kubek jogurtu (150 g) albo 30 g sera.' },
+    { id: 'dairy', label: 'Mleko, jogurt, twaróg', what: 'g', w: { M: 1, m: 0.9, K: 5 }, min: 2, per: 1, unit: 150, unitName: 'porcji', note: 'Porcja: kubek jogurtu (150 g), ok. 80 g twarogu albo 30 g sera.' },
     { id: 'olive', label: 'Oliwa wśród dodanych tłuszczów', what: 'ratio', w: { Z: 1 }, of: { Z: 1, T: 1, B: 1 }, min: 50, own: true, note: 'Zalecenie: przede wszystkim oliwa, bez liczby.' },
     { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: „tak mało, jak to możliwe”. Próg to dolna granica z Talerza.' }, { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true }] },
   nadc: { name: 'Nadciśnienie tętnicze', short: 'Nadciśnienie', by: 'NCEZ, e-book z 2023 r.', about: 'Polska wersja DASH dla osób z nadciśnieniem albo wysokim prawidłowym ciśnieniem. Porcje są dla 2000 kcal, bo tylko takie podaje źródło.', warn: true, url: 'https://ncez.pzh.gov.pl/wp-content/uploads/2023/12/E-book-Zalecenia-zywieniowe-w-nadcisnieniu-tetniczym.pdf', rules: () => [
     { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true, note: 'Najważniejsza zasada przy nadciśnieniu.' },
     { id: 'veg', label: 'Warzywa', what: 'g', w: { V: 1 }, min: 4, per: 1, unit: 80, unitName: 'porcji', note: 'Zalecenie: 4–5 porcji. Porcja: pół szklanki gotowanych, ok. 80 g.' }, { id: 'fruit', label: 'Owoce', what: 'g', w: { F: 1, J: 0.45 }, min: 4, per: 1, unit: 80, unitName: 'porcji', note: 'Zalecenie: 4–5 porcji. Porcja: średni owoc, pół szklanki drobnych (ok. 80 g) albo niepełna szklanka soku.' },
     { id: 'grain', label: 'Produkty zbożowe', what: 'g', w: WHOLE_G, min: 7, per: 1, unit: 30, unitName: 'porcji', note: 'Zalecenie: 7–8 porcji. Porcja: kromka chleba albo ok. 30 g suchego produktu.' }, { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: WHOLE_G, min: 50, own: true, note: 'Zalecenie: zamieniaj oczyszczone na pełnoziarniste, bez liczby.' },
-    { id: 'dairy', label: 'Mleko, jogurt, twaróg', what: 'g', w: { M: 1 }, min: 2, per: 1, unit: 240, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje, niskotłuszczowe. Porcja: szklanka mleka lub jogurtu.' },
+    { id: 'dairy', label: 'Mleko, jogurt, twaróg', what: 'g', w: { M: 1, m: 2 }, min: 2, per: 1, unit: 240, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje, niskotłuszczowe. Porcja: szklanka mleka, jogurtu lub skyru (240 g) albo 2 grube plastry twarogu (ok. 80 g).' },
     { id: 'nuts', label: 'Orzechy, pestki i strączki', what: 'g', w: { N: 1, L: 0.48 }, min: 4, per: 7, unit: 43, unitName: 'porcji', note: 'Zalecenie: 4–5 porcji na tydzień. Porcja: ok. 43 g orzechów albo ok. 90 g ugotowanych strączków.' },
     { id: 'fish', label: 'Ryby', what: 'g', w: FISH, min: 200, per: 7, note: 'Zalecenie: przynajmniej 2 porcje tygodniowo, najlepiej tłuste morskie (po ok. 100 g).' },
     { id: 'meat', label: 'Mięso i ryby', what: 'g', w: { D: 1, R: 1, X: 1, O: 1, H: 1 }, max: 2, per: 1, unit: 90, unitName: 'porcji', note: 'Najwyżej 2 porcje po ok. 90 g, chude.' }, { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: ograniczaj, bez liczby. Próg to dolna granica z Talerza.' },

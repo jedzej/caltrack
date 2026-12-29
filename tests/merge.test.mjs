@@ -680,6 +680,11 @@ test('diet: easily digestible goes by the list of products to avoid', () => {
   const st = dietStats(es, new Set(es.map(e => e.date)), e => dietFood(e, null)), L = Object.fromEntries(evalDiet('lekko', st).map(r => [r.id, r])), C = Object.fromEntries(evalDiet('lipid', st).map(r => [r.id, r]));
   assert.equal(L.drink.val, 3); assert.equal(L.drink.state, 'bad'); assert.equal(L.leg.state, 'ok'); assert.equal(L.meals.state, 'bad'); assert.equal(C.alc.state, 'bad'); assert.ok(isFinite(C.alc.gap));
 });
+test('diet: a portion of curd cheese is 80 g, of skyr or milk a glass', () => {
+  const v = (n, grams, id = 'nadc') => { const es = ['01', '02', '03', '04', '05'].map(d => ({ ...P(n, 95, 17, 0.5, 4), id: d, date: '2026-12-' + d, meal: 'obiad', grams })); return evalDiet(id, dietStats(es, new Set(es.map(e => e.date)), e => dietFood(e, null))).find(r => r.id === 'dairy').val; };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.06, a + ' ' + b);
+  near(v('Twaróg chudy', 160), 2); near(v('Serek wiejski', 80), 1); near(v('Skyr naturalny', 240), 1); near(v('Skyr tiramisu', 240), 1); near(v('Twaróg chudy', 80, 'dash'), 1); near(v('Twaróg chudy', 80, 'med'), 1);
+});
 test('foodGroups: corrections normalized, merged, only those used go to a report', () => {
   const g = (k, group, updatedAt, deleted = false) => ({ id: 'g:' + k, group, updatedAt, deleted }), e = entry('1', 1, { name: 'Bigos domowy', date: '2026-11-28' });
   const a = normalizeState({ ...st([e]), foodGroups: [g(dietKey(e), 'V', 1), g('n:inne', 'S', 1), g('n:zle', 'XX', 1), { id: 'zle' }] }), b = normalizeState({ ...st([]), foodGroups: [g(dietKey(e), 'X', 2)] });
