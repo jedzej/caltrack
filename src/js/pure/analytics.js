@@ -150,16 +150,17 @@ function mealSizes(entries, from, to, skip) {
   }));
 }
 // Products eaten in [from, to] (planned and deleted entries skipped), one per barcode / own product / name + brand: kcal,
-// protein, entries and days, with each one's share of all kcal and all protein; sorted by `by` (kcal, p or n).
+// macros, entries and days, with each one's share of all kcal and of each macro; sorted by `by` (kcal, p, f, c or n).
 function topFoods(entries, from, to, by) {
-  const m = new Map(); let kcal = 0, p = 0;
+  const m = new Map(), T = { kcal: 0, p: 0, f: 0, c: 0 }, K = Object.keys(T);
   for (const e of entries) {
     if (e.deleted || e.planned || e.date < from || e.date > to) continue;
-    const id = foodKey(e), n = entryNutrition(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', kcal: 0, p: 0, n: 0, days: new Set() };
-    x.kcal += n.kcal; x.p += n.p; x.n++; x.days.add(e.date); m.set(id, x); kcal += n.kcal; p += n.p;
+    const id = foodKey(e), n = entryNutrition(e), x = m.get(id) || { id, name: e.name, brand: e.brand || '', kcal: 0, p: 0, f: 0, c: 0, n: 0, days: new Set() };
+    for (const k of K) { x[k] += n[k]; T[k] += n[k]; }
+    x.n++; x.days.add(e.date); m.set(id, x);
   }
-  const key = by === 'p' ? 'p' : by === 'n' ? 'n' : 'kcal';
-  return [...m.values()].map(x => ({ ...x, days: x.days.size, kcalShare: kcal ? x.kcal / kcal : 0, pShare: p ? x.p / p : 0 }))
+  const key = by === 'n' || K.includes(by) ? by : 'kcal', share = (x, k) => T[k] ? x[k] / T[k] : 0;
+  return [...m.values()].map(x => ({ ...x, days: x.days.size, kcalShare: share(x, 'kcal'), pShare: share(x, 'p'), fShare: share(x, 'f'), cShare: share(x, 'c') }))
     .sort((a, b) => b[key] - a[key] || b.kcal - a.kcal);
 }
 // Days that kept the plan vs the others per weekday (Monday first), status: date -> 'ok' | 'over' | 'under'.

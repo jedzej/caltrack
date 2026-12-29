@@ -189,13 +189,15 @@ function renderHabitsTab(rg) {
     '<div><span>Seria teraz</span><b>' + st.cur + '<i>' + plDni(st.cur) + '</i></b></div><div><span>Najdłuższa</span><b>' + st.best + '<i>' + plDni(st.best) + '</i></b></div></div></div>';
   if (hidden) { $('an-nawyki').innerHTML = h + '<div class="muted small">Kalorie ukryte: produkty i porównania z planem też są niewidoczne.</div>'; return; }
   // products
-  const by = ['kcal', 'p', 'n'].includes(prefGet('habitKey')) ? prefGet('habitKey') : 'kcal';
-  const foods = topFoods(state.entries, rg.from, rg.to, by), top = foods.slice(0, 10), max = top.length ? Math.max(...top.map(f => f[by])) : 1;
-  const KL = { kcal: 'Kalorie', p: 'Białko', n: 'Najczęściej' };
-  h += '<div class="macro-chart"><div class="mc-head"><b>Produkty</b><span class="muted small">' + (by === 'n' ? 'najczęściej dodawane' : by === 'p' ? 'największe źródła białka' : 'największe źródła kalorii') + '</span></div>' +
-    '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Sortowanie produktów">' + Object.entries(KL).map(([k, l]) => '<button type="button" data-action="habit-key" data-k="' + k + '" aria-pressed="' + (k === by) + '">' + l + '</button>').join('') + '</div></div>' +
+  // what the products are ranked by: [button, its short form on a phone, the heading's note]
+  const KL = { kcal: ['Kalorie', 'Kcal', 'największe źródła kalorii'], p: ['Białko', 'Białko', 'największe źródła białka'], f: ['Tłuszcz', 'Tłuszcz', 'największe źródła tłuszczu'],
+    c: ['Węglowodany', 'Węgle', 'największe źródła węglowodanów'], n: ['Najczęściej', 'Często', 'najczęściej dodawane'] };
+  const by = KL[prefGet('habitKey')] ? prefGet('habitKey') : 'kcal';
+  const foods = topFoods(state.entries, rg.from, rg.to, by).filter(f => f[by] > 0), top = foods.slice(0, 10), max = top.length ? Math.max(...top.map(f => f[by])) : 1;
+  h += '<div class="macro-chart"><div class="mc-head"><b>Produkty</b><span class="muted small">' + KL[by][2] + '</span></div>' +
+    '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Sortowanie produktów">' + Object.entries(KL).map(([k, l]) => '<button type="button" data-action="habit-key" data-k="' + k + '" aria-pressed="' + (k === by) + '" aria-label="' + l[0] + '"><span class="lf">' + l[0] + '</span><span class="ls">' + l[1] + '</span></button>').join('') + '</div></div>' +
     (top.length ? '<div class="food-list">' + top.map((f, i) => {
-      const val = by === 'n' ? f.n + '× · ' + f.days + ' ' + plDni(f.days) : by === 'p' ? fmt(f.p) + ' g · ' + fmt(f.pShare * 100) + '%' : fmt(f.kcal) + ' kcal · ' + fmt(f.kcalShare * 100) + '%';
+      const val = by === 'n' ? f.n + '× · ' + f.days + ' ' + plDni(f.days) : fmt(f[by]) + (by === 'kcal' ? ' kcal' : ' g') + ' · ' + fmt(f[by + 'Share'] * 100) + '%';
       return '<div class="food-row"><span class="food-i num">' + (i + 1) + '</span><span class="food-n">' + esc(f.name) + (f.brand ? ' <span class="muted small">' + esc(f.brand) + '</span>' : '') + '<i class="food-bar"><s style="width:' + (f[by] / max * 100).toFixed(1) + '%"></s></i></span><span class="food-v num">' + val + '</span></div>';
     }).join('') + '</div>' + (foods.length > 10 ? '<div class="muted small">' + foods.length + ' produktów w tym okresie; pokazane 10 pierwszych.</div>' : '')
       : '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div>') + '</div>';

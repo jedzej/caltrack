@@ -479,6 +479,9 @@ test('Analizy: top foods with shares, the plan per weekday, regularity and strea
   const t = topFoods(es, '2026-12-01', '2026-12-31', 'kcal');
   assert.deepEqual(t.map(x => [x.name, x.kcal, x.n, x.days]), [['Ryż', 600, 2, 2], ['Chleb', 500, 2, 2], ['Kurczak', 200, 1, 1]]);   // planned and out-of-range skipped; same name or code merged
   assert.ok(Math.abs(t.reduce((s, x) => s + x.kcalShare, 0) - 1) < 1e-9); assert.equal(topFoods(es, '2026-12-01', '2026-12-31', 'p')[0].name, 'Kurczak');
+  const mc = [E('2026-12-01', 'Masło', 740, 1, { per100: { kcal: 740, p: 1, f: 80, c: 1 } }), E('2026-12-01', 'Ryż', 350, 7, { per100: { kcal: 350, p: 7, f: 0, c: 79 } })];
+  const top = by => { const x = topFoods(mc, '2026-12-01', '2026-12-31', by)[0]; return [x.name, x[by], x[by + 'Share']]; };
+  assert.deepEqual(top('f'), ['Masło', 80, 1]); assert.deepEqual(top('c'), ['Ryż', 79, 79 / 80]);
   const w = planWeekdays(new Map([['2026-12-07', 'ok'], ['2026-12-14', 'over'], ['2026-12-12', 'under'], ['2026-12-13', 'ok'], ['2026-12-21', 'ok']]));   // Mondays, Sat, Sun
   assert.deepEqual([w[0].ok, w[0].over, w[5].under, w[6].ok, w[2].ok], [2, 1, 1, 1, 0]);
   const s = streaks(new Set(['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06']), new Set(['2026-12-01']), '2026-12-01', '2026-12-07', '2026-12-07');
@@ -650,6 +653,7 @@ test('Analiza AI: the Markdown file has the context, task and only the data chos
     assert.ok(md.includes(h), h);
   assert.ok(md.includes('- Owsianka, 80 g: 80 kcal, B 0.8'), 'entry line');
   assert.ok(!md.includes('Pb'), 'planned entry left out');
+  assert.ok(md.includes('analitykiem dietetyczno-treningowym') && md.includes('[niepotwierdzone]'));   // the role, and guesses marked as such
   const ean = aiReport(normalizeState({ ...defaultState('A'), entries: [entry('e', 1, { date: '2026-12-01', code: '5900864784724', name: 'Jogurt' })] }), { from: '2026-12-01', to: '2026-12-01', scopes: { meals: true }, task: { text: 'x' } }).md;
   assert.ok(ean.includes('- Jogurt [EAN 5900864784724], 100 g'), 'barcode for Open Food Facts');
   assert.ok(!md.includes('2026-11-01'), 'outside the range');
