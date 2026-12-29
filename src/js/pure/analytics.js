@@ -134,18 +134,19 @@ function planDayProfile(entries, status) {
   }
   return g;
 }
-// Size of each meal in [from, to]: a meal = that meal's kcal on one day (days without it are skipped, not zeros; planned and
+// Size of each meal in [from, to]: a meal = that meal's kcal (or grams of a macro, key p / f / c) on one day (days without it are skipped, not zeros; planned and
 // deleted entries skipped; days in `skip` left out, e.g. today in progress). Per meal: n, mean, min, q1, median, q3, max
 // (quartiles linearly interpolated), or null when it was never eaten.
-function mealSizes(entries, from, to, skip) {
+function mealSizes(entries, from, to, skip, key) {
+  key = key || 'kcal';
   const by = Object.fromEntries(MEALS.map(m => [m, new Map()]));
   for (const e of entries) {
     if (e.deleted || e.planned || e.date < from || e.date > to || !(e.meal in by) || (skip && skip.has(e.date))) continue;
-    const d = by[e.meal]; d.set(e.date, (d.get(e.date) || 0) + entryNutrition(e).kcal);
+    const d = by[e.meal], n = entryNutrition(e), x = d.get(e.date) || { kcal: 0, v: 0 }; x.kcal += n.kcal; x.v += n[key]; d.set(e.date, x);
   }
   const q = (s, p) => { const i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
   return Object.fromEntries(MEALS.map(m => {
-    const s = [...by[m].values()].filter(v => v > 0).sort((a, b) => a - b);
+    const s = [...by[m].values()].filter(x => x.kcal > 0).map(x => x.v).sort((a, b) => a - b);
     return [m, s.length ? { n: s.length, mean: s.reduce((t, v) => t + v, 0) / s.length, min: s[0], q1: q(s, .25), median: q(s, .5), q3: q(s, .75), max: s[s.length - 1] } : null];
   }));
 }

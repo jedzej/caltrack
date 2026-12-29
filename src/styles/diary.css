@@ -348,3 +348,14 @@
 .in-meal .entry:last-child { border-bottom: 0; }
 .in-meal .im-empty { padding: 6px 0; color: var(--muted); font-size: 13.5px; }
 
+/* A day not fully recorded: the question (or the mark) in the Diary and Analizy → Bilans */
+.day-q { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 6px; background: var(--card); font-size: 13px; line-height: 1.4; }
+.day-q > span { flex: 1 1 220px; }
+.day-q b { display: block; font-size: 15px; }
+.day-q.part { border-left-color: var(--muted); }
+.day-q.row { padding: 8px 0; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background: none; }
+.dq-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dq-day { flex: 1 1 160px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dq-marked { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 6px; }
+.dq-marked button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.day-part { justify-self: center; margin: 4px auto 0; color: var(--muted); font-weight: 400; }

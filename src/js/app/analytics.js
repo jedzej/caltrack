@@ -29,7 +29,7 @@ function renderBalanceTab(rg) {
   const needs = nr.map(r => r ? Math.round(r.tdee / 10) * 10 : null);
   const goals = days.map(d => { const g = goalAt(state, d.k, gl); return g && g.kcal > 0 ? g.kcal : null; });
   const bs = balanceSeries(days, needs, goals), withBal = bs.filter(b => b.bal != null);
-  let h = '';
+  let h = dayCheckHTML(rg);
   // how the needs come about: intake (14-day average) and the energy of the weight trend
   if (!(blind() && !ui.historyReveal) && nr.some(Boolean)) h += needsExplainHTML(days, nr, rg, W);
   if (blind() && !ui.historyReveal) h += '<div class="muted small">Kalorie ukryte: bilans też jest niewidoczny.</div>';
@@ -61,6 +61,15 @@ function renderBalanceTab(rg) {
     h += '</div>';
   }
   $('an-bilans').innerHTML = h;
+}
+// Bilans, at the top: days that look only partly recorded, to answer one by one, and the days marked so
+function dayCheckHTML(rg) {
+  const MAX = 5, odd = oddList(rg.from, rg.to), marked = (state.dayMarks || []).filter(d => !d.deleted && d.part && d.date >= rg.from && d.date <= rg.to).map(d => d.date).sort();
+  if (!odd.length && !marked.length) return '';
+  return '<div class="macro-chart"><div class="mc-head"><b>Niepełne dni</b><span class="muted small">nie liczą się do średnich i zapotrzebowania</span></div>' +
+    (odd.length ? '<div class="muted small">Wyglądają na niedokończone zapisy. Czy to całe dni?</div>' + odd.slice(0, MAX).map(d => '<div class="day-q row"><button type="button" class="dq-day" data-action="goto-day" data-date="' + d.k + '"><b>' + esc(tipDay(d.k)) + '</b>' + oddText(d) + '</button>' + markBtns(d.k) + '</div>').join('') +
+      (odd.length > MAX ? '<div class="muted small">…i ' + (odd.length - MAX) + ' wcześniejszych.</div>' : '') : '') +
+    (marked.length ? '<div class="dq-marked small"><span class="muted">Oznaczone:</span>' + marked.map(k => '<button type="button" class="linkish" data-action="goto-day" data-date="' + k + '">' + dm2(k) + '</button>').join('') + '</div>' : '') + '</div>';
 }
 // "Zapotrzebowanie": needs = average intake of the 14 days before − weight change × 7700 / 7. One chart: the intake
 // average and the needs as lines, the gap between them (the weight trend in kcal) shaded blue while the weight falls and orange
@@ -118,7 +127,9 @@ function needsExplainHTML(days, nr, rg, W) {
     eqCell(fmt(intake), 'spożycie', 'śr. na dzień') + op('−') +
     eqCell(fmt(need), 'zapotrze&shy;bowanie', 'śr. na dzień', 'eq-needs') + op('=') +
     eqCell(signed(bal), word, 'waga ' + fmtDiff(r.dKg) + ' kg/tydz.', bal < 0 ? 'eq-def' : bal > 0 ? 'eq-sur' : '') + '</div>' +
-    (r.held ? '<div class="muted small">Po zmianie diety (' + dm2(r.held) + ') zapotrzebowanie jest na razie wstrzymane, więc to średnie sprzed zmiany.</div>' : '');
+    (r.held ? '<div class="muted small">' + (r.gap ? 'Przez przerwę w zapisach (' + dm2(r.gap.a) + '–' + dm2(r.gap.b) + ') nie wiadomo, ile było zjedzone, więc zapotrzebowanie jest na razie sprzed przerwy. Nowe policzę z ważeń i wpisów od ' + dm2(addDays(r.gap.s, 7)) + ', najwcześniej ' + dm2(addDays(r.gap.s, 14)) + '.'
+      : 'Po zmianie diety (' + dm2(r.held) + ') zapotrzebowanie jest na razie wstrzymane, więc to średnie sprzed zmiany.') + '</div>'
+      : r.gap ? '<div class="muted small">Liczone z ważeń i wpisów od ' + dm2(from) + ': przerwa w zapisach ' + dm2(r.gap.a) + '–' + dm2(r.gap.b) + ' i pierwszy tydzień po niej (schodząca woda) są pominięte.</div>' : '');
   return '<div class="macro-chart"><div class="mc-head"><b>Zapotrzebowanie</b><span class="muted small">średnie z ' + dm2(from) + '–' + dm2(addDays(ref, -1)) + '</span></div>' + eq +
     '<div class="chart-legend"><span class="lg-intake">spożycie (śr. 14 dni)</span><span class="lg-needs">zapotrzebowanie</span><span class="lg-loss">waga spada</span><span class="lg-gain">waga rośnie</span><span class="lg-day">zjedzone danego dnia</span><span class="lg-wbal">zmiana wagi (prawa oś, kg/tydz.)</span></div>' +
     '<div class="chart-wrap">' + svg + '</div></div>';
@@ -210,14 +221,17 @@ function renderHabitsTab(rg) {
 // Meal sizes: per meal, the kcal of each time it was eaten in the period, as a horizontal box: the line from min to max, the box
 // where the middle half of the meals fall (Q1–Q3), the median as a thin line in it and the mean as a dot; the numbers in a table below.
 function mealSizesHTML(rg, W) {
-  const t = todayKey(), skip = new Set(t >= rg.from && t <= rg.to && !dayDone(t) ? [t] : []);
-  const r = mealSizes(state.entries, rg.from, rg.to, skip), mc = mealCfg(), meals = MEALS.filter(m => r[m] || mc[m].on);
-  let h = '<div class="macro-chart"><div class="mc-head"><b>Wielkość posiłków</b><span class="muted small">kcal w jednym posiłku</span></div>';
+  const t = todayKey(), going = t >= rg.from && t <= rg.to && !dayDone(t), skip = new Set((state.dayMarks || []).filter(d => d.part && !d.deleted).map(d => d.date).concat(going ? [t] : []));
+  const MK = { kcal: ['Kalorie', 'Kcal', 'kcal'], p: ['Białko', 'Białko', 'białka'], f: ['Tłuszcz', 'Tłuszcz', 'tłuszczu'], c: ['Węglowodany', 'Węgle', 'węglowodanów'] };
+  const key = MK[prefGet('mealSizeKey')] ? prefGet('mealSizeKey') : 'kcal', unit = key === 'kcal' ? 'kcal' : 'g';
+  const r = mealSizes(state.entries, rg.from, rg.to, skip, key), mc = mealCfg(), meals = MEALS.filter(m => r[m] || mc[m].on);
+  let h = '<div class="macro-chart"><div class="mc-head"><b>Wielkość posiłków</b><span class="muted small">' + (key === 'kcal' ? 'kcal' : 'gramy ' + MK[key][2]) + ' w jednym posiłku</span></div>' +
+    '<div class="row hm-ctl"><div class="seg hm-seg" role="group" aria-label="Składnik posiłków">' + Object.entries(MK).map(([k, l]) => '<button type="button" data-action="meal-size-key" data-k="' + k + '" aria-pressed="' + (k === key) + '" aria-label="' + l[0] + '"><span class="lf">' + l[0] + '</span><span class="ls">' + l[1] + '</span></button>').join('') + '</div></div>';
   if (!meals.some(m => r[m])) return h + '<div class="muted small" style="padding:4px 0">Brak wpisów w wybranym okresie.</div></div>';
   const padL = 84, padR = 14, padT = 6, padB = 24, rowH = 30, H = padT + rowH * meals.length + padB;
-  const hi = Math.max(...meals.map(m => r[m] ? r[m].max : 0)), step = niceStep(hi), top = Math.ceil(hi / step) * step || step;
+  const hi = Math.max(1, ...meals.map(m => r[m] ? r[m].max : 0)), step = niceStep(hi), top = Math.ceil(hi / step) * step || step;
   const x = v => padL + (W - padL - padR) * v / top, X = v => x(v).toFixed(1);
-  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Wielkość posiłków: średnia, środkowa połowa, minimum i maksimum kcal w posiłku"><g class="grid">';
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Wielkość posiłków: średnia, środkowa połowa, minimum i maksimum ' + (key === 'kcal' ? 'kcal' : 'gramów ' + MK[key][2]) + ' w posiłku"><g class="grid">';
   for (let v = 0; v <= top + 1e-9; v += step) svg += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + padT + '" y2="' + (H - padB) + '"/>';
   svg += '</g><g class="axis">';
   for (let v = 0; v <= top + 1e-9; v += step) svg += '<text x="' + X(v) + '" y="' + (H - 8) + '" text-anchor="middle">' + fmt(v) + '</text>';
@@ -230,17 +244,17 @@ function mealSizesHTML(rg, W) {
       '<line class="wh" x1="' + X(s.min) + '" x2="' + X(s.min) + '" y1="' + (cy - 5) + '" y2="' + (cy + 5) + '"/><line class="wh" x1="' + X(s.max) + '" x2="' + X(s.max) + '" y1="' + (cy - 5) + '" y2="' + (cy + 5) + '"/>' +
       '<rect x="' + X(s.q1) + '" y="' + (cy - bh / 2) + '" width="' + Math.max(1.5, x(s.q3) - x(s.q1)).toFixed(1) + '" height="' + bh + '" rx="2"/>' +
       '<line class="md" x1="' + X(s.median) + '" x2="' + X(s.median) + '" y1="' + (cy - bh / 2) + '" y2="' + (cy + bh / 2) + '"/>' +
-      '<circle cx="' + X(s.mean) + '" cy="' + cy + '" r="4"/><title>' + MEAL_LABELS[m] + ': średnio ' + fmt(s.mean) + ' kcal, połowa posiłków ' + fmt(s.q1) + '–' + fmt(s.q3) + ', min ' + fmt(s.min) + ', max ' + fmt(s.max) + ' (' + s.n + '×)</title></g>';
+      '<circle cx="' + X(s.mean) + '" cy="' + cy + '" r="4"/><title>' + MEAL_LABELS[m] + ': średnio ' + fmt(s.mean) + ' ' + unit + ', połowa posiłków ' + fmt(s.q1) + '–' + fmt(s.q3) + ', min ' + fmt(s.min) + ', max ' + fmt(s.max) + ' (' + s.n + '×)</title></g>';
   });
   svg += '</svg>';
-  const r10 = v => fmt(Math.round(v / 10) * 10);
+  const r10 = v => key === 'kcal' ? fmt(Math.round(v / 10) * 10) : fmt(v);
   h += '<div class="chart-wrap">' + svg + '</div>' +
     '<div class="ms-legend muted small"><span><i class="ms-k dot"></i>średnio</span><span><i class="ms-k box"></i>połowa posiłków</span><span><i class="ms-k md"></i>mediana</span><span><i class="ms-k wh"></i>min–max</span></div>' +
     '<div class="pd-meals ms-tbl"><div class="pd-hd"><span>Posiłek</span><span>Średnio</span><span>Połowa posiłków</span><span>Min–max</span></div>' +
     meals.map(m => { const s = r[m];
-      return '<div class="pd-row"><span>' + MEAL_LABELS[m] + ' <small>' + (s ? s.n + '×' : '') + '</small></span>' + (s ? '<span class="num"><b>' + r10(s.mean) + '</b></span><span class="num">' + r10(s.q1) + '–' + r10(s.q3) + '</span><span class="num">' + r10(s.min) + '–' + r10(s.max) + '</span>'
+      return '<div class="pd-row"><span>' + MEAL_LABELS[m] + ' <small>' + (s ? s.n + '×' : '') + '</small></span>' + (s ? '<span class="num"><b>' + r10(s.mean) + '</b>' + (key === 'kcal' ? '' : ' g') + '</span><span class="num">' + r10(s.q1) + '–' + r10(s.q3) + '</span><span class="num">' + r10(s.min) + '–' + r10(s.max) + '</span>'
         : '<span class="muted">—</span><span></span><span></span>') + '</div>'; }).join('') + '</div>' +
-    '<div class="muted small">Posiłek to wszystko, co wpisane w nim jednego dnia; dni bez tego posiłku się nie liczą' + (skip.size ? ', dzisiejszy dzień w toku też nie' : '') + '. Połowa posiłków mieści się w zakresie od dolnego do górnego kwartyla, po ćwierć jest poniżej i powyżej.</div></div>';
+    '<div class="muted small">Posiłek to wszystko, co wpisane w nim jednego dnia; dni bez tego posiłku się nie liczą' + (going ? ', dzisiejszy dzień w toku też nie' : '') + '. Połowa posiłków mieści się w zakresie od dolnego do górnego kwartyla, po ćwierć jest poniżej i powyżej.</div></div>';
   return h;
 }
 const plDni = n => n === 1 ? 'dzień' : 'dni';

@@ -94,7 +94,7 @@ function renderDayInfo() {
   const done = k < today || dayDone(k), ongoing = k === today && !done, withPlan = eaten.kcal + plan.kcal;
   const hasPlan = plan.kcal > 0 || plan.p > 0 || plan.f > 0 || plan.c > 0;
   let h = (!hasGoal && wgPendingAt(k) ? '<div class="dd-tip"><b>Cel wagowy: zbieram dane</b>Jedz jak zwykle, waż się codziennie rano (po toalecie, przed jedzeniem i piciem) i zapisuj wszystko, co jesz. Cel kalorii policzę, gdy będzie znane zapotrzebowanie: potrzebne są posiłki z ostatnich 14 dni i ważenia z kilku tygodni, w tym ważenie z ostatnich 7 dni.</div>' : '') +
-    (tdee && k <= today && eaten.kcal > 0 ? '<div class="dd-top">' + dayBalanceHTML(eaten.kcal, tdee, hasGoal ? g.kcal : 0, ongoing) + '</div>' : ongoing ? dayLiveHTML() : '') +
+    (dayPart(k) ? dayMarkHTML(k) : tdee && k <= today && eaten.kcal > 0 ? '<div class="dd-top">' + dayBalanceHTML(eaten.kcal, tdee, hasGoal ? g.kcal : 0, ongoing) + '</div>' : ongoing ? dayLiveHTML() : '') +
     '<div class="dd-sec"><h3>Cele kalorii i makroskładników</h3><table class="dd-mac"><thead><tr><th></th><th>Zjedzone</th>' + (hasPlan ? '<th>Plan</th>' : '') + '<th>Cel</th><th>Bilans</th></tr></thead><tbody>' +
     [['kcal', 'Kalorie', 'kcal'], ['p', 'Białko', 'g'], ['f', 'Tłuszcz', 'g'], ['c', 'Węglowodany', 'g']].map(([q, l, u]) => { const gq = g && g[q] > 0 ? g[q] : 0, bl = Math.round(eaten[q]) - Math.round(gq);   // eaten minus the goal: − under it, + over it (as the Diary's BILANS)
       const st = gq ? goalStatus(eaten[q], gq) : '';   // under / ok / over, as in the day bar
@@ -105,12 +105,12 @@ function renderDayInfo() {
   if (tdee) {
     const word = v => v < 0 ? 'deficyt' : v > 0 ? 'nadwyżka' : 'na zero';
     const gd = hasGoal ? g.kcal - tdee : null, bal = eaten.kcal - tdee, est = hasGoal ? goalStatus(eaten.kcal, g.kcal) : cls(bal);   // as the day bar
-    h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z ' + (r.cl ? r.cl + ' dni (długość cyklu)' : '14 dni') + ' minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' po zmianie diety' : '') + '.');
+    h += row('Zapotrzebowanie', fmt(tdee), 'kcal', 'Szacowane dzienne spalanie: średnio zjedzone kcal z ' + (r.cl ? r.cl + ' dni (długość cyklu)' : '14 dni') + ' minus energia zmiany wagi (7700 kcal/kg)' + (r.low && r.low.length ? '; mało danych, wartość orientacyjna' : '') + (r.held ? '; wstrzymane od ' + dmy(r.held) + ' (' + heldWhy(r) + ')' : '') + '.');
     const soFar = ongoing ? ' (na razie, dzień jeszcze trwa)' : '';
-    h += group('Bilans dnia', [
+    if (!dayPart(k)) h += group('Bilans dnia', [
       ...(hasGoal ? [['Według celu', sg(gd) + '<small>kcal</small>', word(gd), '', 'Ustalony plan: cel kalorii minus zapotrzebowanie.']] : []),
       ['Według spożycia', sg(bal) + '<small>kcal</small>', word(bal), est, 'Tyle zjedzone tego dnia' + soFar + ', minus zapotrzebowanie.' + (plan.kcal > 0 ? ' Z planem: ' + sg(withPlan - tdee) + ' kcal.' : '')]]);
-    h += group('Spodziewane tempo zmiany masy', [
+    if (!dayPart(k)) h += group('Spodziewane tempo zmiany masy', [
       ...(hasGoal ? [['Według celu', rateTxt(gd), '', '', 'Ustalony plan: tak zmieni się masa, jeśli codziennie zjesz zgodnie z celem' + (wg && wg.on ? ' (cel wagowy zakłada ' + fmt(wg.rate, 1) + ' kg/tydz. redukcji, ' + fmt(wg.gain, 1) + ' kg/tydz. zwiększania)' : '') + '.']] : []),
       ['Według spożycia', rateTxt(bal), '', est, 'Taki efekt będzie mieć odnotowane spożycie' + soFar + ', jeśli tak jeść codziennie.']],
       '7700 kcal ≈ 1 kg. Pierwsze dni po zmianie diety waga skacze też przez wodę i glikogen.');
@@ -156,7 +156,7 @@ function renderDiary() {
     };
     const planK = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false }))).kcal;
     const r = k <= todayKey() ? needsAt(k, intakeByDay(), liveWeights()) : null;
-    const bal = balanceRow(k, r, t.kcal, g.kcal);
+    const bal = dayPart(k) ? '' : balanceRow(k, r, t.kcal, g.kcal);
     $('day-bar').classList.toggle('has-bal', !!bal);
     $('day-bar').innerHTML = '<span class="dbl" aria-hidden="true">KCAL</span><span class="dbl" aria-hidden="true">B</span><span class="dbl" aria-hidden="true">T</span><span class="dbl" aria-hidden="true">W</span>' + (wgPendingAt(k) ? '<div class="wg-tip"><b>Cel wagowy: zbieram dane.</b> ' + WG_PENDING_TIP + '</div>' : '') + meter('db-k', planK > 0 ? 'Kalorie · plan +' + fmt(planK) : 'Kalorie', 'kcal', 'kcal') + meter('', 'Białko', 'p', 'g') + meter('', 'Tłuszcz', 'f', 'g') + meter('', 'Węglowodany', 'c', 'g', 'Węglow.') + bal;
   }
@@ -174,7 +174,7 @@ function renderDiary() {
     const sum = sumEntries(items);
     mh += mealTwoLineHTML(m, items, sum, m === nowM, k);
   }
-  $('day-meals').innerHTML = demoAskHTML() + mh;
+  $('day-meals').innerHTML = demoAskHTML() + dayMarkHTML(k) + mh + (list.length && k <= todayKey() && !dayPart(k) ? '<button type="button" class="btn ghost sm day-part" data-action="day-mark" data-date="' + k + '" data-v="part">Nie wszystko zapisane? Oznacz niepełny zapis</button>' : '');
 }
 
 // cal: a key for "pick-cal" -> a calendar button at the end (any date; it then takes the oldest slot)

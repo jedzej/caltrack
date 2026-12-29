@@ -201,6 +201,14 @@ document.addEventListener('click', (ev) => {
     case 'check-details': $('dc-details').hidden = false; t.hidden = true; break;
     case 'history-reveal': ui.historyReveal = true; renderAnalytics(); break;
     case 'an-cal-day': ui.anCalSel = ui.anCalSel === t.dataset.date ? null : t.dataset.date; renderAnalytics(); break;
+    case 'meal-size-key': prefSet('mealSizeKey', t.dataset.k); renderAnalytics(); break;
+    case 'day-mark': {   // the Diary and Analizy → Bilans: not everything recorded / a whole day / the mark removed
+      const k = t.dataset.date, v = t.dataset.v;
+      setDayMark(k, v === 'none' ? null : v === 'part');
+      commit();
+      if (v === 'part') flash(dayTitle(k) + ': niepełny zapis, dzień nie liczy się do średnich.', () => { setDayMark(k, null); commit(); });
+      break;
+    }
     case 'habit-key': prefSet('habitKey', t.dataset.k); renderAnalytics(); break;
     case 'an-tab': ui.anTab = t.dataset.tab; prefSet('an:' + ui.mode, ui.anTab); renderAnalytics(); break;
     case 'custom-new': openCustomForm(null, ''); break;

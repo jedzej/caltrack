@@ -261,7 +261,7 @@ function macroGramsFromPct(kcal, pp, fp, cp) {
   return { p: Math.round(kcal * pp / 100 / 4), f: Math.round(kcal * fp / 100 / 9), c: Math.round(kcal * cp / 100 / 4) };
 }
 function defaultState(deviceId) {
-  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...NO_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], cycles: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
+  return { schema: 1, deviceId: deviceId || '', settings: { goals: { ...NO_GOALS }, blindMode: false, driveClientId: '', meals: defaultMealCfg(), wgoal: normWGoal(null), bands: [], aiPrompts: [], updatedAt: 0 }, entries: [], goalLog: [], customProducts: [], weights: [], cycles: [], dayMarks: [], recipes: [], favorites: [], workouts: [], plans: [], exercises: [] };
 }
 function normalizeState(s) {
   if (!s || typeof s !== 'object') throw new Error('To nie jest obiekt danych CalTrack.');
@@ -291,6 +291,10 @@ function normalizeState(s) {
   // Menstrual cycles: one record per period start ('c:DATE'), only the date
   base.cycles = (Array.isArray(s.cycles) ? s.cycles : []).filter(c => c && typeof c.id === 'string' && typeof c.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.date)).map(c => ({
     id: c.id, date: c.date, createdAt: num(c.createdAt, 0), updatedAt: num(c.updatedAt, 0), deleted: !!c.deleted
+  }));
+  // Days marked by the user ('d:DATE'): part = not everything eaten was recorded, else confirmed as a whole day
+  base.dayMarks = (Array.isArray(s.dayMarks) ? s.dayMarks : []).filter(d => d && typeof d.id === 'string' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)).map(d => ({
+    id: d.id, date: d.date, part: !!d.part, createdAt: num(d.createdAt, 0), updatedAt: num(d.updatedAt, 0), deleted: !!d.deleted
   }));
   base.recipes = (Array.isArray(s.recipes) ? s.recipes : []).filter(r => r && typeof r.id === 'string').map(r => ({
     id: r.id, name: String(r.name || ''),
@@ -349,7 +353,8 @@ function trimExport(st, from, to) {
   const prodIds = new Set(entries.map(e => e.customId).filter(Boolean));
   const settings = { ...copy(st.settings || {}), driveClientId: '', blindMode: false, aiPrompts: [] };
   delete settings.wipedAt; delete settings.cycle;   // menstrual cycles stay private: not in a report's data
-  return copy({ schema: 1, deviceId: '', settings, entries, customProducts: live(st.customProducts).filter(p => prodIds.has(p.id)), weights, recipes: [], favorites: [],
+  const dayMarks = live(st.dayMarks).filter(d => d.date >= lead && d.date <= to);
+  return copy({ schema: 1, deviceId: '', settings, entries, dayMarks, customProducts: live(st.customProducts).filter(p => prodIds.has(p.id)), weights, recipes: [], favorites: [],
     goalLog, workouts, plans, exercises: live(st.exercises).filter(x => exIds.has(x.id)) });
 }
 // One weight per day: the app saves a day's weigh-in as 'w:DATE', the Fitatu import as 'fitatu-w-DATE' (and other devices
@@ -358,6 +363,17 @@ function dayWeights(weights) {
   const by = new Map();
   for (const w of weights || []) { if (w.deleted || !(w.kg > 0)) continue; const o = by.get(w.date); if (!o || (w.updatedAt || 0) > (o.updatedAt || 0)) by.set(w.date, w); }
   return [...by.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+// Finished days that look only partly recorded: under ODD_SHARE of the median kcal of the other days within 14 days (at least 7
+// of them). days: [{ k, kcal, n }], n = 0 for a day not counted (no entries, marked, today going on); known: days already
+// marked either way. -> [{ k, kcal, usual }]
+const ODD_SHARE = 0.5;
+function oddDays(days, known) {
+  const c = days.filter(d => d.n > 0).sort((a, b) => a.k < b.k ? -1 : 1);
+  return c.filter(d => !(known && known.has(d.k))).map(d => {
+    const v = c.filter(x => x.k !== d.k && x.k >= addDays(d.k, -14) && x.k <= addDays(d.k, 14)).map(x => x.kcal).sort((a, b) => a - b), h = v.length >> 1;
+    return { k: d.k, kcal: d.kcal, usual: v.length < 7 ? 0 : v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2 };
+  }).filter(d => d.kcal < d.usual * ODD_SHARE);
 }
 // Period start days (live records, one per date), sorted.
 function cycleStarts(cycles) { return [...new Set((cycles || []).filter(c => !c.deleted).map(c => c.date))].sort(); }
@@ -404,7 +420,7 @@ function cyclePhase(starts, today) {
 // The cycle length the weight goal and the energy needs use on day k (cyclePhase's estimate from the cycles up to k), or null
 // when cycles are not tracked then: no start up to k, or the last one over 60 days back (no longer logged).
 function cycLenAt(starts, k) { const p = cyclePhase(starts, k); return p && !p.stale ? p.len : null; }
-const RECORD_KEYS = ['entries', 'customProducts', 'weights', 'cycles', 'recipes', 'favorites', 'goalLog', 'workouts', 'plans', 'exercises'];
+const RECORD_KEYS = ['entries', 'customProducts', 'weights', 'cycles', 'dayMarks', 'recipes', 'favorites', 'goalLog', 'workouts', 'plans', 'exercises'];
 // "Wyczyść wszystko" removes every record and keeps only settings.wipedAt: merging (Google Drive, other devices) then drops
 // any record not changed after it, so the old data does not come back from the Drive file.
 function importForWipe(local, incoming, now) {   // an import after a wipe: the file's records are new to this device

@@ -126,10 +126,29 @@ function intakeShift(days, k, back) {
   }
   return best;
 }
-// needsFor with two corrections, used everywhere in the app:
+// A break in the records: the latest run of NEEDS_GAP or more days before k with unknown intake (no entries, or marked as not
+// fully recorded: n = 0), within `back` days -> { a: its first day, b: its last day, s: the day after it }, or null. Shorter
+// holes are only left out of the average intake; what was eaten in a longer one (Christmas, a holiday) can move the weight a
+// lot, and nothing in the records explains it.
+const NEEDS_GAP = 3;
+function needsGap(days, k, back) {
+  const d = days.filter(x => x.k < k);
+  for (let i = d.length - 1; i >= 0; i--) {
+    if (d[i].n > 0) continue;
+    let j = i; while (j > 0 && !(d[j - 1].n > 0)) j--;
+    if (addDays(d[i].k, 1) <= addDays(k, -back)) return null;
+    if (i - j + 1 >= NEEDS_GAP) return j > 0 ? { a: d[j].k, b: d[i].k, s: addDays(d[i].k, 1) } : null;   // nothing before it: tracking had not started
+    i = j;
+  }
+  return null;
+}
+// needsFor with three corrections, used everywhere in the app:
 // - after a clear change of intake (start of a cut or a bulk) the weight first moves with water, glycogen and gut content,
 //   which 7700 kcal/kg would read as fat: for 14 days the needs from just before the change are held, then the weight
 //   change is a trend through the weigh-ins from 7 days after the change (until the normal windows are past it);
+// - a break in the records (needsGap) works the same way: the needs from the day before it are held for 14 days after it, then
+//   the weight change is a trend from 7 days after it (the water of the feast is gone), so neither the weight gained while
+//   nothing was recorded nor its water is put down to the recorded kcal;
 // - the same trend from 7 days after the start of tracking (or a restart after a 14-day break), from day 14 to day 35;
 // - in the first 14 days of tracking (or after a 14-day break) the estimate is marked uncertain.
 // With cycles tracked (cl, see needsFor) the windows are a cycle long, so these stretches last until two cycles have passed
@@ -141,13 +160,20 @@ function needsSmart(days, weights, k, cl) {
     if (ts && d >= addDays(ts, 14) && d < addDays(ts, past)) { const n = needsFor(days, weights, d, addDays(ts, 7), cl); if (!n.err) return { ...n, shift: ts }; }
     return needsFor(days, weights, d, null, cl);
   };
-  const s = intakeShift(days, k, past - 1);
-  let r = null;
-  if (s && !(ts && s < addDays(ts, 14))) {
-    if (k >= addDays(s, 14)) { const n = needsFor(days, weights, k, addDays(s, 7), cl); if (!n.err) r = { ...n, shift: s }; }
-    if (!r) { const held = base(s); if (!held.err) r = { ...held, held: s, shift: s }; }
-  }
-  if (!r) r = base(k);
+  const est = (d, noShift) => {   // the latest change of intake or break before day d decides; what is held is worked out the same way
+    const g = needsGap(days, d, past), gap = g && !(ts && g.a < ts) ? g : null;
+    let s = noShift ? null : intakeShift(days, d, past - 1);
+    if (s && ts && s < addDays(ts, 14)) s = null;
+    if (gap && !(s && s > gap.s)) {
+      if (d >= addDays(gap.s, 14)) { const n = needsFor(days, weights, d, addDays(gap.s, 7), cl); if (!n.err) return { ...n, shift: gap.s, gap }; }
+      const held = est(gap.a); if (!held.err) return { ...held, held: held.held || gap.a, shift: gap.s, gap };
+    } else if (s) {
+      if (d >= addDays(s, 14)) { const n = needsFor(days, weights, d, addDays(s, 7), cl); if (!n.err) return { ...n, shift: s }; }
+      const held = est(s, true); if (!held.err) return { ...held, held: held.held || s, shift: s };
+    }
+    return base(d);
+  };
+  const r = est(k);
   return uncertain ? { ...r, uncertain: ts } : r;
 }
 // Weight inside the goal range: no change within ±max(KEEP_DZ_MIN kg, KEEP_DZ of the half-width) of its middle, up to

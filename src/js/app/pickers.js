@@ -83,13 +83,38 @@ function renderRange(el, key, defDays) {
   return r;
 }
 // Today counts towards averages and balances only once its last visible meal has something eaten (a half-eaten day would
-// pull the averages down). Past days always count.
+// pull the averages down). Past days count unless marked as not fully recorded (dayPart).
 const lastMeal = () => { const c = mealCfg(); return MEALS.filter(m => c[m].on).pop() || 'kolacja'; };
-function dayDone(k) { return k !== todayKey() || eatenEntries(state, k).some(e => e.meal === lastMeal()); }
+const dayPart = k => (state.dayMarks || []).some(d => d.date === k && d.part && !d.deleted);
+const partWord = k => dayPart(k) ? 'niepełny zapis' : 'w trakcie';   // a day with entries that is not counted
+// part: true = not everything was recorded, false = a whole day after all, null = the mark removed
+function setDayMark(k, part) {
+  const now = Date.now(), id = 'd:' + k, cur = (state.dayMarks || (state.dayMarks = [])).find(d => d.id === id), v = { part: !!part, updatedAt: now, deleted: part == null };
+  if (cur) Object.assign(cur, v); else state.dayMarks.push({ id, date: k, createdAt: now, ...v });
+  if (state.settings.wgoal && state.settings.wgoal.on) runAutoGoal(true);   // the needs, and so the goal, may change
+}
+// Finished days in [from, to] that look only partly recorded and were not answered yet (oddDays), newest first
+function oddList(from, to) {
+  const im = intakeByDay(), days = [], known = new Set((state.dayMarks || []).filter(d => !d.deleted).map(d => d.date)), last = addDays(todayKey(), -1);
+  for (let k = addDays(from, -14); k <= addDays(to, 14) && k <= last; k = addDays(k, 1)) { const x = im.get(k); if (x) days.push({ k, kcal: x.kcal, n: dayDone(k) ? x.n : 0 }); }
+  return oddDays(days, known).filter(d => d.k >= from && d.k <= to).reverse();
+}
+const markBtns = k => '<div class="dq-btns"><button type="button" class="btn sm" data-action="day-mark" data-date="' + k + '" data-v="part">Niepełny zapis</button><button type="button" class="btn ghost sm" data-action="day-mark" data-date="' + k + '" data-v="full">To cały dzień</button></div>';
+const oddText = d => blind() ? 'wyjątkowo mało wpisów' : fmt(d.kcal) + ' kcal, a zwykle ok. ' + fmt(Math.round(d.usual / 50) * 50);
+// The Diary: a marked day says so; else a question about this day, or on today about the last such day of the week
+function dayMarkHTML(k) {
+  const today = todayKey(); if (k > today) return '';
+  if (dayPart(k)) return '<div class="day-q part"><span><b>Niepełny zapis</b>Ten dzień nie liczy się do średnich, bilansu ani zapotrzebowania.</span><div class="dq-btns"><button type="button" class="btn ghost sm" data-action="day-mark" data-date="' + k + '" data-v="none">Cofnij</button></div></div>';
+  const d = k === today ? oddList(addDays(today, -7), addDays(today, -1))[0] : oddList(k, k)[0];
+  return d ? '<div class="day-q"><span><b>Czy to cały dzień?</b>' + esc(d.k === today || d.k === k ? '' : dayTitle(d.k) + ': ') + oddText(d) + '. Jeśli czegoś brakuje, oznacz niepełny zapis: inaczej zaniży zapotrzebowanie.</span>' + markBtns(d.k) + '</div>' : '';
+}
+// Why the needs are held (needsSmart): a break in the records or a change of diet
+const heldWhy = r => r.gap ? 'przerwa w zapisach ' + dm2(r.gap.a) + '–' + dm2(r.gap.b) : 'zmiana diety';
+function dayDone(k) { return !dayPart(k) && (k !== todayKey() || eatenEntries(state, k).some(e => e.meal === lastMeal())); }
 function needsCaption(days, res) {
   const pts = days.map((d, i) => res[i] && res[i].tdee > 0 ? { k: d.k, v: Math.round(res[i].tdee / 10) * 10, r: res[i] } : null).filter(Boolean);
   if (!pts.length) return '<div class="trend muted">Linia zapotrzebowania pojawi się przy dodanych posiłkach i co najmniej dwóch ważeniach w ostatnich 4 tygodniach (w tym jednym z ostatnich 14 dni).</div>';
-  const last = pts[pts.length - 1], r = last.r, note = r.uncertain ? 'niepewne, początek śledzenia' : r.held ? 'wstrzymane od ' + dayTitle(r.held).toLowerCase() + ' (zmiana diety)' : r.low && r.low.length ? 'mało danych' : '';
+  const last = pts[pts.length - 1], r = last.r, note = r.uncertain ? 'niepewne, początek śledzenia' : r.held ? 'wstrzymane od ' + dayTitle(r.held).toLowerCase() + ' (' + heldWhy(r) + ')' : r.low && r.low.length ? 'mało danych' : '';
   return '<div class="trend" title="Średnio zjedzone kcal z ' + (r.cl ? r.cl + ' dni (długość cyklu)' : '14 dni') + ' minus energia zmiany wagi (7700 kcal/kg). Po zmianie diety i na początku śledzenia pomijany jest pierwszy spadek wagi (woda, glikogen).">Zapotrzebowanie ≈ <b>' + fmt(last.v) + ' kcal/dzień</b>' +
     ' <span class="muted">' + [r.held ? '' : 'jesz ' + fmt(r.intake) + ' kcal, waga ' + fmtDiff(r.dKg) + ' kg/tydz.', note].filter(Boolean).map(x => '· ' + x).join(' ') + '</span></div>';
 }
@@ -102,7 +127,7 @@ function renderHistory(rg) {
     for (const e of list) { const n = entryNutrition(e), x = mm[e.meal] || (mm[e.meal] = { kcal: 0, p: 0, f: 0, c: 0 }); for (const q in x) x[q] += n[q]; m[e.meal] = x.kcal; }
     days.push({ k, t: sumEntries(list), n: list.length, m, mm, goal: goalAt(state, k, gl), partial: list.length > 0 && !dayDone(k) });
   }
-  const counted = d => d.n > 0 && !d.partial, partial = days.find(d => d.partial);
+  const counted = d => d.n > 0 && !d.partial, partial = days.find(d => d.partial && !dayPart(d.k)), parts = days.filter(d => dayPart(d.k)).length;
   const gArr = key => days.map(d => d.goal ? d.goal[key] : 0), g = gArr('kcal');   // goal of each day
   const goalLabel = key => { const vals = [...new Set(days.filter(d => d.n).map(d => d.goal ? d.goal[key] : 0))], last = days.length && days[days.length - 1].goal, u = key === 'kcal' ? ' kcal' : ' g';
     return vals.length > 1 ? 'cel zmienny, teraz ' + (last ? fmt(last[key]) + u : 'brak') : last ? 'cel ' + fmt(last[key]) + u : 'bez celu'; };
@@ -154,7 +179,7 @@ function renderHistory(rg) {
     '<div class="mc-head"><b>Spożycie kalorii</b><span class="muted small">kcal dziennie</span></div>' +
     '<div class="row small muted"><span>Dni z wpisami: <b class="num">' + logged.length + '</b></span><span>Średnio: <b class="num">' + fmt(avg) + ' kcal</b></span><span>W zakresie (' + tolLabel() + '): <b class="num">' + inGoal + '</b></span></div>' +
     '<div class="chart-legend"><span class="ok">w zakresie</span>' + (tolPref() === 'below' ? '' : '<span class="under">poniżej</span>') + '<span class="over">powyżej</span>' + (logged.some(d => !(d.goal && d.goal.kcal > 0)) ? '<span class="nogoal">bez celu</span>' : '') + '<span class="lg-goal">cel</span>' + (needsArr.some(Boolean) ? '<span class="lg-needs">zapotrzebowanie</span>' : '') + '</div>' +
-    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + shareCard + macroCharts + list;
+    '<div class="chart-wrap">' + svg + '</div>' + needsCaption(days, needsRes) + (partial ? '<div class="muted small">Dziś liczy się do średnich po dodaniu posiłku: ' + MEAL_LABELS[lastMeal()] + '.</div>' : '') + (parts ? '<div class="muted small">Dni z niepełnym zapisem (nie liczą się do średnich): ' + parts + '.</div>' : '') + mealChart + heatCard + '<h3 class="eyebrow" style="margin:6px 0 0">Makroskładniki</h3>' + shareCard + macroCharts + list;
   $('history-content').classList.toggle('blurred', hidden);
   $('history-veil').hidden = !hidden;
 }

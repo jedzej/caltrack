@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, balanceVerdict, exLastDone, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
+const lib = new Function(m[1] + '\nreturn { oddDays, mealSizes, cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, balanceVerdict, exLastDone, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { trimExport } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
@@ -16,6 +16,7 @@ const { e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorko
 const { goalAt, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText } = lib;
 const { aiReport, normAiPrompts, AI_DIRS, implausibleAmount } = lib;
 const { cycLenAt, cyclePhase, cycleStarts, cycleStats, parseKey } = lib;
+const { oddDays, mealSizes } = lib;
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 const entry = (id, updatedAt, extra = {}) => ({ id, date: '2026-11-28', meal: 'obiad', code: null, customId: null, name: 'P' + id, brand: '', grams: 100, per100: { kcal: 100, p: 1, f: 1, c: 1 }, createdAt: 1, updatedAt, deleted: false, ...extra });
@@ -584,6 +585,53 @@ test('needsSmart: start of tracking is uncertain, a cut holds the needs from bef
   assert.equal(trackingStart(days, K), null);
   // today is the very first day: uncertain already (its entries count though the day is not finished)
   assert.equal(needsSmart([...empty(addDays(K, -63), addDays(K, -1)), { k: K, kcal: 500, n: 0, e: 1 }], weights, K).uncertain, K);
+});
+test('needsSmart: unrecorded holidays do not lower the needs', () => {
+  const K0 = '2026-11-01', dd = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5), TRUE = 2500;
+  // 2100 kcal a day recorded, true needs 2500; Dec 24-28 nothing (or only breakfast) recorded: +1 kg of fat and +1.5 kg of water, gone in 6 days
+  const make = marked => { const days = [], weights = []; let fat = 85;
+    for (let k = K0; k <= '2027-02-20'; k = addDays(k, 1)) {
+      const hol = k >= '2026-12-24' && k <= '2026-12-28', since = dd('2026-12-28', k);
+      const water = hol ? 0.3 * (dd('2026-12-24', k)) : since > 0 && since <= 6 ? 1.5 * (1 - since / 6) : 0;
+      weights.push({ date: k, kg: fat + water + (dd(K0, k) % 3 - 1) * 0.2 });
+      fat += hol ? 0.2 : (2100 - TRUE) / 7700;
+      days.push(hol ? { k, kcal: marked ? 400 : 0, n: 0, e: marked ? 1 : 0 } : { k, kcal: 2100, n: 4, e: 4 });
+    }
+    return { days, weights }; };
+  const at = (x, k, f) => f(x.days.filter(d => d.k >= addDays(k, -63) && d.k <= k), x.weights.filter(w => w.date <= k), k);
+  for (const marked of [false, true]) {
+    const x = make(marked); let plain = 0;
+    for (let k = '2026-12-20'; k <= '2027-02-20'; k = addDays(k, 1)) {
+      const r = at(x, k, needsSmart); assert.ok(!r.err && Math.abs(r.tdee - TRUE) < 160, k + ': ' + Math.round(r.tdee));
+      plain = Math.max(plain, Math.abs(at(x, k, needsFor).tdee - TRUE));
+    }
+    assert.ok(plain > 500, 'plain ' + plain);   // without the correction the holiday weight reads as far lower needs
+    const h = at(x, '2027-01-02', needsSmart); assert.deepEqual([h.held, h.gap.a, h.gap.b], ['2026-12-24', '2026-12-24', '2026-12-28']);
+    const after = at(x, '2027-01-14', needsSmart); assert.ok(!after.held && after.gap);
+  }
+  // two unrecorded days (a weekend) hold nothing
+  const w = make(false); w.days.forEach(d => { if (d.k >= '2026-12-24' && d.k <= '2026-12-28') Object.assign(d, d.k < '2026-12-26' ? {} : { kcal: 2100, n: 4, e: 4 }); });
+  assert.ok(!at(w, '2027-01-02', needsSmart).gap);
+});
+test('oddDays: a finished day far under the usual is asked about, unless it was marked', () => {
+  const days = []; for (let i = 0; i < 20; i++) days.push({ k: addDays('2026-12-01', i), kcal: 2000 + i * 10, n: 3 });
+  days[5].kcal = 400; days[9].kcal = 1300; days[12] = { ...days[12], kcal: 100, n: 0 };
+  assert.deepEqual(oddDays(days).map(d => [d.k, d.kcal]), [['2026-12-06', 400]]);
+  assert.equal(oddDays(days, new Set(['2026-12-06'])).length, 0);
+  assert.equal(oddDays(days.slice(0, 7)).length, 0);   // too few days to tell what is usual
+});
+test('dayMarks: normalized, merged per record, kept in a report', () => {
+  const d = (date, updatedAt, part, extra = {}) => ({ id: 'd:' + date, date, part, createdAt: 1, updatedAt, deleted: false, ...extra });
+  const a = normalizeState({ ...st([]), dayMarks: [d('2026-11-10', 1, true), { id: 'x', date: 'zła' }] }), b = normalizeState({ ...st([]), dayMarks: [d('2026-11-10', 2, false), d('2026-12-24', 1, true)] });
+  assert.equal(a.dayMarks.length, 1); assert.equal(normalizeState(st([])).dayMarks.length, 0);
+  const m = mergeStates(a, b); assert.deepEqual(m.dayMarks.map(x => [x.date, x.part]), [['2026-11-10', false], ['2026-12-24', true]]);
+  assert.deepEqual(trimExport(m, '2026-12-01', '2026-12-31').dayMarks.map(x => x.date), ['2026-11-10', '2026-12-24']);
+});
+test('mealSizes: kcal or a macro per meal; a meal without the macro counts as 0', () => {
+  const E = (date, p, kcal) => entry(date + p, 1, { date, per100: { kcal, p, f: 0, c: 0 } }), es = [E('2026-12-01', 30, 500), E('2026-12-02', 0, 300)];
+  assert.equal(mealSizes(es, '2026-12-01', '2026-12-31').obiad.mean, 400);
+  const p = mealSizes(es, '2026-12-01', '2026-12-31', null, 'p').obiad; assert.deepEqual([p.n, p.mean, p.min, p.max], [2, 15, 0, 30]);
+  assert.equal(mealSizes(es, '2026-12-01', '2026-12-31', new Set(['2026-12-02'])).obiad.n, 1);
 });
 test('wipe: records removed, old data does not come back from a merge, an import after it does', () => {
   const S = (entries, extra = {}) => normalizeState({ ...st(entries), ...extra });

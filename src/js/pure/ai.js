@@ -101,7 +101,8 @@ function aiContext() {
     '- Opieraj wnioski na danych poniżej, podawaj liczby i daty. Jeśli czegoś nie da się stwierdzić z danych, powiedz to wprost.',
     '- Przypuszczenia i zalecenia wykraczające poza moje dane (np. ile białka, jakie tempo chudnięcia, ile serii) staraj się potwierdzić w źródłach: metaanalizy i przeglądy badań, stanowiska towarzystw naukowych, normy NIZP PZH i EFSA. Jeśli możesz przeszukać internet, zrób to i podaj link. Powołuj się tylko na źródła, które naprawdę sprawdziłeś; nie wymyślaj tytułów, autorów ani linków.',
     '- Podejrzeniami, których nie udało się potwierdzić, też się dziel, bo mogą być trafne, ale każde oznacz [niepotwierdzone] i napisz krótko, na czym je opierasz i jak mogę je sprawdzić. To samo dotyczy wiedzy ogólnej podanej z pamięci, bez sprawdzonego źródła.',
-    '- Dane wpisuję ręcznie. Dzień bez wpisów albo z bardzo małą liczbą kalorii to najczęściej brak zapisu, a nie głodówka: nie licz takich dni do średnich i napisz, które pominąłeś.',
+    '- Dane wpisuję ręcznie. Dzień bez wpisów albo z bardzo małą liczbą kalorii to najczęściej brak zapisu, a nie głodówka: nie licz takich dni do średnich i napisz, które pominąłeś. Dni z dopiskiem „niepełny zapis” sam tak oznaczyłem.',
+    '- Dłuższa przerwa w zapisach (3 dni i więcej, np. święta albo wyjazd): nie wiadomo, ile wtedy zjadłem. Nie tłumacz zmiany masy ciała z przerwy i pierwszego tygodnia po niej zapisanymi kaloriami i nie licz z niej zapotrzebowania; porównuj okresy przed przerwą i po niej osobno.',
     '- Pojedyncze ważenia wahają się o 1–2 kg (woda, sól, glikogen, treść jelit). Patrz na trend (średnie 7-dniowe), nie na różnice z dnia na dzień.',
     '- Nie znasz mojego wieku, płci, wzrostu, aktywności poza treningami ani stanu zdrowia. Jeśli są potrzebne do wniosku, zapytaj.',
     '- Twoja analiza nie zastępuje lekarza ani dietetyka. Przy niepokojących sygnałach (bardzo niskie spożycie, szybki spadek wagi, objawy przetrenowania) zasugeruj konsultację ze specjalistą.',
@@ -165,6 +166,7 @@ function aiReport(st, o) {
 
   // A row per day: whatever was chosen (kcal and macros, the day's goal, weight and its 7-day average, the workout).
   if (sc.meals || sc.weights || sc.workouts) {
+    const partDays = new Set((st.dayMarks || []).filter(d => d.part && !d.deleted).map(d => d.date));
     const byDay = new Map(); for (const e of entries) { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); }
     const wByDay = new Map(weights.map(w => [w.date, w.kg]));
     const wkByDay = new Map(); for (const w of workouts) { if (!wkByDay.has(w.date)) wkByDay.set(w.date, []); wkByDay.get(w.date).push(w.name || 'trening'); }
@@ -178,7 +180,7 @@ function aiReport(st, o) {
     out.push('## Dzień po dniu', '', '| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|');
     for (let k = from; k <= to; k = addDays(k, 1)) {
       const r = [k, AI_DOW[parseKey(k).getDay()]];
-      if (sc.meals) { const l = byDay.get(k) || []; if (l.length) { const s = sumEntries(l); r.push(aiN(s.kcal), aiN(s.p), aiN(s.f), aiN(s.c), l.length); } else r.push('–', '–', '–', '–', 'brak zapisu'); }
+      if (sc.meals) { const l = byDay.get(k) || []; if (l.length) { const s = sumEntries(l); r.push(aiN(s.kcal), aiN(s.p), aiN(s.f), aiN(s.c), l.length + (partDays.has(k) ? ' (niepełny zapis)' : '')); } else r.push('–', '–', '–', '–', 'brak zapisu'); }
       if (sc.meals && sc.goals) { const g = goalAt(st, k, gl); r.push(g ? aiN(g.kcal) : '–'); }
       if (sc.weights) { const a = wByDay.has(k) ? avg7(k) : null; r.push(wByDay.has(k) ? aiN(wByDay.get(k), 1) : '–', a != null ? aiN(a, 1) : '–'); }
       if (sc.workouts) r.push(wkByDay.has(k) ? aiCell(wkByDay.get(k).join(', ')) : '–');

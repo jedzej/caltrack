@@ -305,7 +305,7 @@ function macroShareChart(days, W, H, aria) {
   const padL = 40, padR = 8, padT = 14, padB = 26;
   const y = v => padT + (H - padT - padB) * (1 - v / 100), bw = (W - padL - padR) / days.length;
   const sh = days.map(d => d.n ? macroShares(d.t) : null), gs = days.map(d => d.goal && d.goal.kcal > 0 ? macroShares(d.goal) : null);
-  const tips = days.map((d, i) => [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), !sh[i] ? 'brak wpisów' : fmt(sh[i].e.p + sh[i].e.f + sh[i].e.c) + ' kcal z makro' + (d.partial ? ' · dzień w toku' : ''), '', d.k,
+  const tips = days.map((d, i) => [+(padL + bw * i + bw / 2).toFixed(1), tipDay(d.k), !sh[i] ? 'brak wpisów' : fmt(sh[i].e.p + sh[i].e.f + sh[i].e.c) + ' kcal z makro' + (d.partial ? ' · ' + (dayPart(d.k) ? 'niepełny zapis' : 'dzień w toku') : ''), '', d.k,
     sh[i] ? MACRO_SER.slice().reverse().map(([k, nm]) => [nm, fmt(sh[i][k]) + '% · ' + fmt(d.t[k]) + ' g' + (gs[i] ? ' (cel ' + fmt(gs[i][k]) + '%)' : ''), '--m-' + k]) : []]);
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '" data-sync="hist" data-tip="' + esc(JSON.stringify(tips)) + '" data-pt="' + padT + '" data-pb="' + (H - padB) + '"><g class="grid">';
   for (let v = 0; v <= 100; v += 25) svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
@@ -370,7 +370,7 @@ function heatmapHTML(key, W, sel, offset) {   // offset: weeks back from the cur
     if (wd === 0 && dd.getMonth() !== lastMon && (wi === 0 || dd.getDate() <= 7)) { svg += '<text class="hl" x="' + x + '" y="10">' + MON[dd.getMonth()].slice(0, 3) + '</text>'; lastMon = dd.getMonth(); }
     const v = d.t[key], gk = d.goal ? d.goal[key] : 0;
     if (ok(d)) { sum[wd] += v; cnt[wd]++; }
-    const tip = tipDay(d.k) + ': ' + (d.n ? fmt(v) + ' ' + unit + (gk > 0 ? ' (' + fmt(v / gk * 100) + '% celu)' : '') + (d.partial ? ', w trakcie' : '') : 'brak wpisów');
+    const tip = tipDay(d.k) + ': ' + (d.n ? fmt(v) + ' ' + unit + (gk > 0 ? ' (' + fmt(v / gk * 100) + '% celu)' : '') + (d.partial ? ', ' + partWord(d.k) : '') : 'brak wpisów');
     svg += '<rect class="hc' + (d.n ? '' : ' none') + (d.partial ? ' part' : '') + (d.k === sel ? ' sel' : '') + '" data-action="heat-day" data-date="' + d.k + '" x="' + (x + gap / 2) + '" y="' + (y + gap / 2) + '" width="' + (cs - gap) + '" height="' + (cs - gap) + '" rx="3"' +
       (d.n ? ' style="fill:' + fillOf(v, gk) + '"' : '') + '><title>' + esc(tip) + '</title></rect>';
     if (cs >= 18) svg += '<text class="hd' + (d.n ? '' : ' none') + '" x="' + (x + cs / 2) + '" y="' + (y + cs / 2 + 3.5) + '" text-anchor="middle">' + dd.getDate() + '</text>';
@@ -384,7 +384,7 @@ function heatmapHTML(key, W, sel, offset) {   // offset: weeks back from the cur
     '<span>' + dm(start) + ' – ' + dm(days.length ? days[days.length - 1].k : start) + (pg ? '' : ' (do dziś)') + '</span>' +
     '<button type="button" class="btn sm" data-action="heat-page" data-p="' + Math.max(0, pg - HEAT_STEP) + '"' + (pg <= 0 ? ' disabled' : '') + ' aria-label="3 tygodnie później">›</button></div>';
   const sd = sel && days.find(d => d.k === sel), gk = sd && sd.goal ? sd.goal[key] : 0;
-  const info = sd ? '<div class="heat-sel"><span><b>' + esc(tipDay(sd.k)) + '</b>: ' + (sd.n ? fmt(sd.t[key]) + ' ' + unit + (gk > 0 ? ' · ' + fmt(sd.t[key] / gk * 100) + '% celu' : '') + (sd.partial ? ' · w trakcie' : '') : 'brak wpisów') + '</span>' +
+  const info = sd ? '<div class="heat-sel"><span><b>' + esc(tipDay(sd.k)) + '</b>: ' + (sd.n ? fmt(sd.t[key]) + ' ' + unit + (gk > 0 ? ' · ' + fmt(sd.t[key] / gk * 100) + '% celu' : '') + (sd.partial ? ' · ' + partWord(sd.k) : '') : 'brak wpisów') + '</span>' +
     '<button type="button" class="lnk" data-action="goto-day" data-date="' + sd.k + '">Zobacz dzień</button></div>' : '<div class="muted small">Dotknij dnia, żeby zobaczyć wartość.</div>';
   const sw = c => '<i style="background:' + c + '"></i>';
   const legend = '<div class="heat-leg">' + (tolPref() === 'below' ? '' : '<span>' + sw(mix('under', 45)) + sw(mix('under', 100)) + 'poniżej</span>') + '<span>' + sw(mix('ok', 85)) + 'w zakresie (' + tolLabel() + ')</span>' +
