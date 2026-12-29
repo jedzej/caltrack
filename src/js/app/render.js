@@ -81,6 +81,9 @@ function dayLiveHTML(title, note) {
 // then "Bilans": the energy needs, the day's balance against them (at the goal and so far) and the rate of weight change
 // it implies (eating the goal / eating what was eaten). Rows that cannot be worked out are left out.
 function renderDayInfo() {
+  if (!liveEntries(state, ui.date).length) {   // nothing logged (nor planned): no figures to show
+    $('dd-body').innerHTML = '<div class="empty">' + (ui.date < todayKey() ? 'Ten dzień jest niewpisany.' : ui.date === todayKey() ? 'Dziś nic jeszcze nie jest wpisane.' : 'Na ten dzień nic nie jest zaplanowane.') + '</div>'; return;
+  }
   const k = ui.date, today = todayKey(), list = liveEntries(state, k), eaten = sumEntries(list), plan = sumEntries(list.filter(e => e.planned).map(e => ({ ...e, planned: false })));
   const g = goalAt(state, k), r = k <= today ? needsAt(k, intakeByDay(), liveWeights()) : needsAt(today, intakeByDay(), liveWeights());
   const tdee = r && !r.uncertain && r.tdee > 0 ? Math.round(r.tdee / 10) * 10 : null, wg = state.settings.wgoal, hasGoal = !!(g && g.kcal > 0);
