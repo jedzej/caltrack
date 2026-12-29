@@ -132,13 +132,16 @@ const VF = { V: 1, F: 1 }, FISH = { O: 1, H: 1 }, RED = { R: 1, X: 1, q: -0.3 };
 const RAW = 'Surowe mięso liczy się jako 70% wagi. Za surowe aplikacja uznaje każde, które nie ma w nazwie „pieczone”, „gotowane” itp.';
 const DIET_MIN_DAYS = 5, WHOLE_G = { G: 1, W: 1 };
 const avoid = (id, label, note, ideas) => ({ id, label, what: 'days', max: 1, near: 2, per: 7, own: true, unitName: 'dni', note, ideas });
+// Fat rules: total and saturated, as a share of energy
+const fatR = (max, note, o) => ({ id: 'fat', label: 'Tłuszcz', what: 'pct', nut: 'f', kcal: 9, max, note, ...o }), satR = (max, note, o) => ({ id: 'sat', label: 'Tłuszcze nasycone', what: 'pct', nut: 'sat', kcal: 9, max, note, ...o });
 const DIETS = {
   talerz: { name: 'Talerz Zdrowego Żywienia', short: 'Talerz', by: 'NIZP PZH, zalecenia dla Polski z 2020 r.', about: 'Ogólne zalecenia dla zdrowych dorosłych. Zastąpiły piramidę żywienia.', url: 'https://ncez.pzh.gov.pl/abc-zywienia/talerz-zdrowego-zywienia/', rules: () => [
     { id: 'vf', label: 'Warzywa i owoce', what: 'g', w: VF, min: 400, per: 1 }, { id: 'veg', label: 'Warzywa wśród warzyw i owoców', what: 'ratio', w: { V: 1 }, of: VF, min: 50, note: 'Zalecenie: z przewagą warzyw.' },
     { id: 'grain', label: 'Produkty zbożowe', what: 'g', w: { G: 1, W: 1 }, min: 90, per: 1 }, { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: { G: 1, W: 1 }, min: 50, own: true, note: 'Zalecenie: najlepiej pełnoziarniste, bez liczby.' },
     { id: 'fish', label: 'Ryby', what: 'g', w: FISH, min: 200, per: 7, note: '2 porcje po 100–150 g w tygodniu.' }, { id: 'oily', label: 'W tym tłuste ryby morskie', what: 'g', w: { O: 1 }, min: 100, per: 7, note: 'Przynajmniej 1 porcja w tygodniu.' },
     { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 500, per: 7, note: 'Zalecenie: najwyżej 350–500 g w tygodniu, po obróbce. ' + RAW }, { id: 'nuts', label: 'Orzechy i pestki', what: 'g', w: { N: 1 }, min: 30, per: 1 },
-    { id: 'eggs', label: 'Jajka', what: 'g', w: { E: 1 }, max: 7, per: 7, unit: 55, unitName: 'szt.', note: 'Liczone po 55 g, razem z jajkami w potrawach.' }] },
+    { id: 'eggs', label: 'Jajka', what: 'g', w: { E: 1 }, max: 7, per: 7, unit: 55, unitName: 'szt.', note: 'Liczone po 55 g, razem z jajkami w potrawach.' },
+    fatR(35, 'Talerz zaleca niewielką ilość tłuszczu roślinnego, bez liczby. Próg jest z ogólnych zaleceń dla zdrowych: 20–35% energii (pacjent.gov.pl).', { own: true })] },
   who: { name: 'Zalecenia WHO', short: 'WHO', by: 'Światowa Organizacja Zdrowia, styczeń 2026', about: 'Zdrowa dieta dla dorosłych: głównie cukier, sól i tłuszcze.', url: 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet', rules: () => [
     { id: 'vf', label: 'Warzywa i owoce', what: 'g', w: VF, min: 400, per: 1 }, { id: 'fib', label: 'Błonnik', what: 'nut', nut: 'fib', min: 25, per: 1 }, { id: 'fat', label: 'Tłuszcz', what: 'pct', nut: 'f', kcal: 9, max: 30 },
     { id: 'sat', label: 'Tłuszcze nasycone', what: 'pct', nut: 'sat', kcal: 9, max: 10 }, { id: 'sug', label: 'Cukry wolne', what: 'pct', nut: 'sug', kcal: 4, max: 10, note: 'Cukier dodany oraz z miodu, syropów i soków. Cukier z owoców, warzyw i samego mleka się nie liczy.' },
@@ -152,6 +155,7 @@ const DIETS = {
       { id: 'meat', label: 'Mięso, ryby i jajka', what: 'g', w: { D: 1, R: 1, X: 1, O: 1, H: 1, r: -0.3, E: 0.5 }, max: t([4, 6, 6]), per: 1, unit: 28, unitName: por, note: 'Porcja jest mała: ok. 28 g po obróbce (40 g surowego) albo 1 jajko. ' + RAW },
       { id: 'nuts', label: 'Orzechy, pestki i strączki', what: 'g', w: { N: 1, L: 0.48, s: 1.9, p: 0.34 }, min: t([3, 4, 7]), per: 7, unit: 43, unitName: por, note: 'Porcja: ok. 43 g orzechów, 2 łyżki pestek (ok. 15 g) albo ok. 90 g ugotowanych strączków.' },
       { id: 'fats', label: 'Dodane tłuszcze', what: 'g', w: { T: 1, Z: 1, B: 0.6 }, max: t([2, 3, 3]), per: 1, unit: 4.5, unitName: por, note: 'Porcja: łyżeczka oleju.' },
+      fatR(27, 'Cel z badań nad DASH: 27% energii.'), satR(6, 'Cel z badań nad DASH: 6% energii. To ostry próg.'),
       { id: 'sweet', label: 'Słodycze i cukier', what: 'nut', nut: 'sug', max: t([3, 5, 14]), per: 7, unit: 12.5, unitName: por, note: 'Porcja: ok. 12,5 g cukru dodanego, czyli łyżka.' },
       { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5.8, per: 1, low: true, note: '2300 mg sodu. Jeszcze lepiej działa 1500 mg, czyli 3,8 g soli.' }];
   } },
@@ -162,6 +166,7 @@ const DIETS = {
     { id: 'lean', label: 'Chude ryby', what: 'g', w: { H: 1 }, min: 1, per: 7, unit: 100, unitName: 'porcji', note: 'Porcja: 100 g.' }, { id: 'nuts', label: 'Orzechy i pestki', what: 'g', w: { N: 1 }, min: 3, per: 7, unit: 30, unitName: 'porcji', note: 'Porcja: 30 g.' },
     { id: 'dairy', label: 'Mleko, jogurt, twaróg', what: 'g', w: { M: 1, m: 0.9, K: 5 }, min: 2, per: 1, unit: 150, unitName: 'porcji', note: 'Porcja: kubek jogurtu (150 g), ok. 80 g twarogu albo 30 g sera.' },
     { id: 'olive', label: 'Oliwa wśród dodanych tłuszczów', what: 'ratio', w: { Z: 1 }, of: { Z: 1, T: 1, B: 1 }, min: 50, own: true, note: 'Zalecenie: przede wszystkim oliwa, bez liczby.' },
+    satR(10, 'Zalecenie: ograniczaj tłuste mięso, pełnotłusty nabiał i masło, bez liczby. Próg jest z zaleceń WHO. Tłuszczu ogółem źródło nie ogranicza, bo większość to oliwa, orzechy i ryby.', { own: true }),
     { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: „tak mało, jak to możliwe”. Próg to dolna granica z Talerza. ' + RAW }, { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true }] },
   nadc: { name: 'Nadciśnienie tętnicze', short: 'Nadciśnienie', by: 'NCEZ, e-book z 2023 r.', about: 'Polska wersja DASH dla osób z nadciśnieniem albo wysokim prawidłowym ciśnieniem. Porcje są dla 2000 kcal, bo tylko takie podaje źródło.', warn: true, url: 'https://ncez.pzh.gov.pl/wp-content/uploads/2023/12/E-book-Zalecenia-zywieniowe-w-nadcisnieniu-tetniczym.pdf', rules: () => [
     { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true, note: 'Najważniejsza zasada przy nadciśnieniu.' },
@@ -171,15 +176,18 @@ const DIETS = {
     { id: 'nuts', label: 'Orzechy, pestki i strączki', what: 'g', w: { N: 1, L: 0.48, s: 1.9, p: 0.34 }, min: 4, per: 7, unit: 43, unitName: 'porcji', note: 'Zalecenie: 4–5 porcji na tydzień. Porcja: ok. 43 g orzechów, 2 łyżki pestek (ok. 15 g) albo ok. 90 g ugotowanych strączków.' },
     { id: 'fish', label: 'Ryby', what: 'g', w: FISH, min: 200, per: 7, note: 'Zalecenie: przynajmniej 2 porcje tygodniowo, najlepiej tłuste morskie (po ok. 100 g).' },
     { id: 'meat', label: 'Mięso i ryby', what: 'g', w: { D: 1, R: 1, X: 1, O: 1, H: 1, r: -0.3 }, max: 2, per: 1, unit: 90, unitName: 'porcji', note: 'Najwyżej 2 porcje po ok. 90 g, chude. ' + RAW }, { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: ograniczaj, bez liczby. Próg to dolna granica z Talerza. ' + RAW },
-    { id: 'fats', label: 'Dodane tłuszcze', what: 'g', w: { T: 1, Z: 1, B: 1 }, max: 3, per: 1, unit: 10, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje, roślinne. Porcja: łyżka oleju (10 g).' }] },
-  lipid: { name: 'Zaburzenia lipidowe', short: 'Cholesterol', by: 'NCEZ, e-book z 2023 r.', about: 'Przy podwyższonym cholesterolu lub trójglicerydach: mniej tłuszczów nasyconych i cukru, więcej błonnika i tłustych ryb.', warn: true, url: 'https://ncez.pzh.gov.pl/wp-content/uploads/2023/12/Dieta-w-zaburzeniach-lipidowych.pdf', rules: () => [
-    { id: 'sat', label: 'Tłuszcze nasycone', what: 'pct', nut: 'sat', kcal: 9, max: 10, own: true, note: 'Zalecenie: ograniczaj, bez liczby. Próg jest z zaleceń WHO.' }, { id: 'fib', label: 'Błonnik', what: 'nut', nut: 'fib', min: 25, per: 1, note: 'Zalecenie: 25–40 g dziennie.' },
+    { id: 'fats', label: 'Dodane tłuszcze', what: 'g', w: { T: 1, Z: 1, B: 1 }, max: 3, per: 1, unit: 10, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje, roślinne. Porcja: łyżka oleju (10 g).' },
+    satR(10, 'Zalecenie: wybieraj tłuszcze roślinne zamiast nasyconych, bez liczby. Próg jest z zaleceń WHO, a w badaniach nad DASH było to 6%.', { own: true })] },
+  lipid: { name: 'Zaburzenia lipidowe', short: 'Cholesterol', by: 'NCEZ, e-book z 2023 r.; udział tłuszczu: opis diet szpitalnych, gov.pl, 2023', about: 'Przy podwyższonym cholesterolu lub trójglicerydach: mniej tłuszczów nasyconych i cukru, więcej błonnika i tłustych ryb.', warn: true, url: 'https://ncez.pzh.gov.pl/wp-content/uploads/2023/12/Dieta-w-zaburzeniach-lipidowych.pdf', rules: () => [
+    satR(7, 'E-book: ograniczaj, bez liczby. Próg 7% energii jest z diety szpitalnej dla osób z hiperlipidemią lub miażdżycą (gov.pl, 2023).'), fatR(30, 'Zalecenie: 20–30% energii (ta sama dieta szpitalna). Ważniejszy jest rodzaj tłuszczu niż ilość.'), { id: 'fib', label: 'Błonnik', what: 'nut', nut: 'fib', min: 25, per: 1, note: 'Zalecenie: 25–40 g dziennie.' },
     { id: 'sug', label: 'Cukry wolne', what: 'pct', nut: 'sug', kcal: 4, max: 10, note: 'Zalecenie: najwyżej 6–10% energii.' }, { id: 'oily', label: 'Tłuste ryby morskie', what: 'g', w: { O: 1 }, min: 2, per: 7, unit: 100, unitName: 'porcji', note: 'Zalecenie: 2 razy w tygodniu. Porcja: 100 g.' },
     { id: 'nuts', label: 'Orzechy i pestki', what: 'g', w: { N: 1 }, min: 30, per: 1, note: 'Zalecenie: mała garść dziennie (ok. 30 g), bez soli i cukru.' }, { id: 'fruit', label: 'Owoce', what: 'g', w: { F: 1 }, min: 2, per: 1, unit: 100, unitName: 'porcji', note: 'Zalecenie: 2–3 porcje. Porcja: ok. 100 g (przyjęte przez aplikację). Sok się nie liczy.' },
     { id: 'whole', label: 'Pełne ziarno wśród zbóż', what: 'ratio', w: { W: 1 }, of: WHOLE_G, min: 50, own: true, note: 'Zalecenie: wybieraj pełnoziarniste, bez liczby.' }, { id: 'leg', label: 'Strączki', what: 'g', w: { L: 1 }, min: 3, per: 7, unit: 90, unitName: 'porcji', own: true, note: 'Zalecenie: jak najczęściej. Próg 3 porcji (po ok. 90 g ugotowanych) jest z diety śródziemnomorskiej.' },
     { id: 'red', label: 'Czerwone mięso i wędliny', what: 'g', w: RED, max: 350, per: 7, own: true, note: 'Zalecenie: ograniczaj, zwłaszcza tłuste i przetworzone. Próg to dolna granica z Talerza. ' + RAW }, { id: 'salt', label: 'Sól', what: 'nut', nut: 'salt', max: 5, per: 1, low: true },
     { id: 'alc', label: 'Alkohol', what: 'g', w: { A: 1 }, max: 0, per: 7, note: 'Zalecenie: w ogóle, szczególnie przy wysokich trójglicerydach.' }] },
-  lekko: { name: 'Lekkostrawna', short: 'Lekkostrawna', by: 'Diety NFZ, 2025', about: 'Głównie przy chorobach żołądka i jelit oraz po operacjach. To nie jest dieta odchudzająca. Aplikacja sprawdza, jak często jesz produkty z listy niezalecanych.', warn: true, url: 'https://diety.nfz.gov.pl/images/ebooki/dieta-lekkostrawna.pdf', rules: () => [
+  lekko: { name: 'Lekkostrawna', short: 'Lekkostrawna', by: 'Diety NFZ, 2025; udział tłuszczu: opis diet szpitalnych, gov.pl, 2023', about: 'Głównie przy chorobach żołądka i jelit oraz po operacjach. To nie jest dieta odchudzająca. Aplikacja sprawdza, jak często jesz produkty z listy niezalecanych.', warn: true, url: 'https://diety.nfz.gov.pl/images/ebooki/dieta-lekkostrawna.pdf', rules: () => [
+    fatR(30, 'Zalecenie: 20–30% energii (dieta łatwostrawna w szpitalach). W odmianie z ograniczeniem tłuszczu, zalecanej przez lekarza, 15–25%.'),
+    satR(10, 'Zalecenie: jak najmniej, nie więcej niż 10% energii. W odmianie z ograniczeniem tłuszczu najwyżej 7%.'),
     avoid('fry', 'Smażone, panierowane, fast food', '', 'dania gotowane, duszone bez obsmażania albo pieczone w folii'), avoid('meat', 'Tłuste i wędzone mięso, wędliny, ryby', 'Bez chudych wędlin.', 'kurczak, indyk, schab albo gotowana szynka'),
     avoid('whole', 'Pełne ziarno i grube kasze', 'Tu odwrotnie niż w innych dietach: lepsze są jasne produkty.', 'jasne pieczywo, biały ryż, kasza jaglana, manna albo kuskus'), avoid('leg', 'Strączki', 'Tofu i napój sojowy są w porządku.', 'tofu naturalne'), avoid('nuts', 'Orzechy i pestki', '', ''),
     avoid('veg', 'Ciężkostrawne warzywa', 'Cebula, czosnek, por, kapusta, kalafior, brukselka, rzodkiewka, grzyby, papryka, surowy ogórek, warzywa konserwowe.', 'marchew, cukinia, dynia, burak, szpinak albo pomidor bez skórki'),
@@ -187,6 +195,16 @@ const DIETS = {
     avoid('sweet', 'Słodycze i słone przekąski', 'Biszkopty, kisiel, budyń, miód i gorzka czekolada są w porządku.', 'kisiel, budyń bez cukru albo biszkopty'), avoid('drink', 'Kawa, alkohol, soki, słodkie napoje', '', 'niegazowana woda, słaba herbata, kompot albo kawa zbożowa'),
     { id: 'meals', label: 'Posiłki', what: 'meals', min: 5, per: 1, unitName: 'posiłków', note: 'Zalecenie: 5–6 mniejszych posiłków.' }, { id: 'fib', label: 'Błonnik', what: 'nut', nut: 'fib', min: 25, per: 1, note: 'Tyle samo co u zdrowych (20 g po 65. roku życia), ale z delikatnych warzyw, dojrzałych owoców i jasnych zbóż.' }] }
 };
+// The day's fibre, saturated fat, free sugars and salt against the chosen diet's limits (WHO's where it has none) -> [{ id, label, val, target, isMin, state }].
+// Limits given as a share of energy are turned into grams with the day's kcal goal, or with what was eaten when there is no goal.
+function dayNutrients(st, id, kcalGoal) {
+  const pick = DIETS[id].rules(kcalGoal || st.kcal), who = DIETS.who.rules();
+  return [['fib', 'Błonnik'], ['sat', 'Tłuszcze nasycone'], ['sug', 'Cukry wolne'], ['salt', 'Sól']].map(([nut, label]) => {
+    const own = pick.find(r => r.nut === nut && !r.unit), r = own || who.find(x => x.nut === nut), isMin = r.min != null, lim = isMin ? r.min : r.max;
+    const target = r.what === 'pct' ? (kcalGoal || st.kcal) * lim / 100 / r.kcal : lim, val = st[nut];
+    return { id: nut, label, val, target, isMin, who: !own, state: isMin ? (val >= target * 0.995 ? 'ok' : 'under') : val <= target * 1.005 ? 'ok' : 'over' };
+  });
+}
 const dietW = (g, w) => Object.keys(w).reduce((t, k) => t + (g[k] || 0) * w[k], 0);
 // How a diet's rules are kept -> [{ ...rule, val, target, state: 'ok' | 'near' | 'bad' | null (cannot tell), gap, top: [{ food, v, share }] }]
 // near: up to r.near, else within 30% below a minimum or 20% above a maximum. With under 70% of the kcal recognised a rule is judged only when the

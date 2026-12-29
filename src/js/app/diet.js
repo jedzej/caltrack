@@ -20,9 +20,13 @@ function dietRow(e) {
   const r = DB.rows[i], I = DB.I;
   return { g: r[I.g] || '', sat: r[I.sat], sug: r[I.sug], salt: r[I.salt], fib: r[I.fib], guess };
 }
-function dietData(rg) {
+function dietFoods() {   // -> { own: the user's corrections, food: entry -> its groups and nutrients }
   const own = new Map((state.foodGroups || []).filter(g => !g.deleted && dietGroupKeyOk(g.group)).map(g => [g.id.slice(2), g.group])), cache = new Map();
   const food = e => { const k = dietKey(e) + '|' + e.per100.kcal + '|' + e.per100.f + '|' + e.per100.c; let x = cache.get(k); if (!x) cache.set(k, x = dietFood(e, dietRow(e), own.get(dietKey(e)))); return x; };
+  return { own, food };
+}
+function dietData(rg) {
+  const { own, food } = dietFoods();
   const im = intakeByDay(), days = new Set();
   for (let k = rg.from; k <= rg.to; k = addDays(k, 1)) { const x = im.get(k); if (x && x.n > 0 && x.kcal > 0 && dayDone(k)) days.add(k); }
   return { st: dietStats(state.entries, days, food), own };
@@ -102,6 +106,18 @@ function renderDietTab(rg) {
   if (mine.length) h += '<div class="macro-chart"><div class="mc-head"><b>Twoje poprawki</b></div>' + mine.map(f => '<div class="dr-f"><span>' + esc(f.name) + '</span>' + dietSelect(f, own) + '</div>').join('') + '</div>';
   h += '<div class="muted small">Skąd dane: grupy produktów z bazy i z nazw, w daniach typowe proporcje. Sól, cukier, tłuszcze nasycone i błonnik dla ' + fmt(st.label * 100) + '% kalorii z etykiet lub tabel typowych wartości, reszta to szacunek z grupy. To orientacja, nie porada lekarska.</div>';
   el.innerHTML = h;
+}
+// The day summary's table of fibre, saturated fat, free sugars and salt ('' for a day without entries)
+function dayNutrientsHTML(k, kcalGoal) {
+  const es = liveEntries(state, k).filter(e => !e.planned); if (!es.length) return '';
+  const head = '<div class="dd-sec"><h3>Błonnik, cukry, sól</h3>';
+  if (!DB.ready && !DB.error) return head + '<div class="muted small">Wczytuję bazę produktów…</div></div>';
+  const st = dietStats(es, new Set([k]), dietFoods().food); if (!st || !(st.kcal > 0)) return '';
+  const id = dietPick(), rows = dayNutrients(st, id, kcalGoal), g1 = v => fmt(v, v < 10 ? 1 : 0) + ' g', top = n => st.foods.filter(f => f[n] > 0).sort((a, b) => b[n] - a[n])[0];
+  return head + '<table class="dd-mac dd-nut"><thead><tr><th></th><th>Zjedzone</th><th>Zalecane</th></tr></thead><tbody>' + rows.map(r => { const t = top(r.id);
+    return '<tr><td>' + r.label + (t ? '<small>najwięcej: ' + esc(t.name) + '</small>' : '') + '</td><td class="' + r.state + '">ok. ' + g1(r.val) + '</td><td>' + (r.isMin ? 'min. ' : 'maks. ') + g1(r.target) + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '<div class="muted small">Limity: ' + (rows.every(r => r.who) ? 'WHO' : esc(DIETS[id].name) + (rows.some(r => r.who) && id !== 'who' ? ', a gdzie ich nie podaje, WHO' : '')) + ' (dietę wybierasz w Analizy → Dieta). ' +
+    'Dla ' + fmt(st.label * 100) + '% kalorii dane są z etykiet lub tabel, reszta to szacunek' + (st.known < 0.995 ? ', a ' + fmt((1 - st.known) * 100) + '% kalorii jest nierozpoznane i się nie liczy' : '') + '. Cukry wolne: bez tych z owoców, warzyw i samego mleka. Sól bez dosypanej w kuchni.</div></div>';
 }
 function setFoodGroup(key, g) {
   const id = 'g:' + key, now = Date.now(), cur = (state.foodGroups || (state.foodGroups = [])).find(x => x.id === id);

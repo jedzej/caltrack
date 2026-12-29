@@ -7,7 +7,7 @@ const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const html = src('index.html').replace(/^\/\*@include (\S+)\*\/\n/gm, (_, p) => src(p));
 const m = html.match(/\/\/ ==PURE-START==[^\n]*\n([\s\S]*?)\/\/ ==PURE-END==/);
 assert.ok(m, 'pure block not found');
-const lib = new Function(m[1] + '\nreturn { dietFood, dietStats, evalDiet, dietByName, dietKey, DIETS, DIET_BUILTIN, DIET_NAMES, FOOD_GROUPS, parseComp, oddDays, mealSizes, cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, balanceVerdict, exLastDone, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
+const lib = new Function(m[1] + '\nreturn { dayNutrients, dietFood, dietStats, evalDiet, dietByName, dietKey, DIETS, DIET_BUILTIN, DIET_NAMES, FOOD_GROUPS, parseComp, oddDays, mealSizes, cycLenAt, parseKey, cyclePhase, cycleStarts, cycleStats, mergeStates, mergeRecords, normalizeState, defaultState, trimExport, verdict, fold, toCSV, entryNutrition, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays, parseFoodList, foodStem, linFit, weekBalance, estimateTDEE, normPortion, portionText, scalePortion, e1rm, weightForReps, parseReps, prevSetFor, planDiff, planItemsFromWorkout, workoutStats, exerciseSessions, bestSet, workoutRecords, workoutsCSV, EX_BUILTIN, goalAt, unchosenStartGoal, unchosenStartGoal, autoGoal, normWGoal, GOAL_START, needsFor, needsSmart, trackingStart, intakeShift, importForWipe, dayWeights, qrEncode, qrDataCodewords, parseDuration, durText, cardioPace, cardioProfile, distText, aiReport, normAiPrompts, AI_DIRS, implausibleAmount, bmiOf, bmiCat, rangeRecords, balanceSeries, balanceVerdict, exLastDone, groupCounts, groupGrid, topFoods, planWeekdays, streaks, planDayProfile, foodEffects, demoState, DEMO_VARIANTS };')();
 const { parseFoodList, foodStem, linFit, weekBalance, estimateTDEE } = lib;
 const { trimExport } = lib;
 const { mergeStates, normalizeState, defaultState, verdict, fold, toCSV, sumEntries, macroGramsFromPct, mealForTime, normMealCfg, addDays } = lib;
@@ -695,6 +695,20 @@ test('diet: amounts and values checked against real products', () => {
   const rule = (diet, id, n, grams, ...per) => { const es = ['01', '02', '03', '04', '05', '06', '07'].map(d => ({ ...P(n, ...per), id: d, date: '2026-12-' + d, meal: 'obiad', grams })); return evalDiet(diet, dietStats(es, new Set(es.map(e => e.date)), e => dietFood(e, null))).find(r => r.id === id).val; };
   near(rule('talerz', 'red', 'Schab', 100, 142, 21, 6, 0), 490, 1); near(rule('talerz', 'red', 'Schab pieczony', 100, 142, 21, 6, 0), 700, 1); near(rule('talerz', 'red', 'Szynka', 100, 110, 20, 3, 1), 700, 1);
   near(rule('nadc', 'meat', 'Pierś z kurczaka', 129, 98, 21, 1, 0), 1); near(rule('nadc', 'nuts', 'Siemię lniane', 15, 511, 20, 40, 3), 7, 0.1); near(rule('nadc', 'nuts', 'Orzechy włoskie', 43, 654, 15, 65, 7), 7, 0.1);
+});
+test('diet: easily digestible also limits the share of fat', () => {
+  const es = ['01', '02', '03', '04', '05'].map(d => ({ ...P('Kurczak', 200, 20, 10, 0), id: d, date: '2026-12-' + d, meal: 'obiad', grams: 100 })), r = evalDiet('lekko', dietStats(es, new Set(es.map(e => e.date)), e => dietFood(e, null))).find(r => r.id === 'fat');
+  assert.equal(Math.round(r.val), 45); assert.equal(r.state, 'bad');
+});
+test('diet: limits of fat and saturated fat in every diet', () => {
+  const m = {}; for (const id in DIETS) { const r = DIETS[id].rules(2000), g = k => (r.find(x => x.id === k) || {}).max; m[id] = [g('fat'), g('sat')]; assert.equal(new Set(r.map(x => x.id)).size, r.length); }
+  assert.deepEqual(m, { talerz: [35, undefined], who: [30, 10], dash: [27, 6], med: [undefined, 10], nadc: [undefined, 10], lipid: [30, 7], lekko: [30, 10] });
+});
+test('dayNutrients: limits of the chosen diet, else of WHO, in grams for the day', () => {
+  const es = [{ ...P('Ser żółty', 350, 25, 27, 0), id: 'a', date: '2026-12-01', meal: 'obiad', grams: 100 }], st = dietStats(es, new Set(['2026-12-01']), e => dietFood(e, null)), by = (d, k) => Object.fromEntries(lib.dayNutrients(st, d, k).map(r => [r.id, r]));
+  const w = by('who', 1800); assert.equal(w.sat.target, 20); assert.equal(w.sug.target, 45); assert.equal(w.fib.state, 'under'); assert.equal(w.sat.state, 'ok'); assert.equal(w.salt.state, 'ok');
+  assert.equal(by('lipid', 1800).sat.target, 14); assert.equal(by('lipid', 1800).sat.state, 'over'); assert.equal(by('dash', 1800).salt.target, 5.8);
+  assert.equal(by('dash', 1800).sug.who, true); assert.equal(by('talerz', 0).sat.target.toFixed(1), (35 / 9).toFixed(1));
 });
 test('foodGroups: corrections normalized, merged, only those used go to a report', () => {
   const g = (k, group, updatedAt, deleted = false) => ({ id: 'g:' + k, group, updatedAt, deleted }), e = entry('1', 1, { name: 'Bigos domowy', date: '2026-11-28' });

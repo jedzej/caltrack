@@ -101,7 +101,7 @@ function renderDayInfo() {
       return '<tr' + (q === 'kcal' ? ' class="kc"' : '') + '><td>' + l + '</td><td' + (st ? ' class="' + st + '"' : '') + '>' + fmt(eaten[q]) + ' ' + u + '</td>' + (hasPlan ? '<td>' + (plan[q] > 0 ? fmt(plan[q]) + ' ' + u : '–') + '</td>' : '') + '<td>' + (gq ? fmt(gq) + ' ' + u : '–') + '</td><td' + (st ? ' class="' + st + '"' : '') + '>' + (gq ? (bl > 0 ? '+' : bl < 0 ? '−' : '') + fmt(Math.abs(bl)) + ' ' + u : '–') + '</td></tr>'; }).join('') +
     '</tbody></table>' + (hasGoal ? '<div class="muted small">Cel ' + (g.source === 'auto' ? 'ustawiony automatycznie z celu wagowego' : 'ustawiony ręcznie') + (g.date && g.date !== GOAL_START ? ', obowiązuje od ' + dmy(g.date) : '') + '.</div>' : '') +
     (list.length ? '<div class="day-del"><button type="button" class="btn danger sm" data-action="delete-day" data-arm-label="Na pewno usunąć cały dzień?">' + ICONS.del + ' Usuń dzień</button></div>' : '') +
-    '</div><div class="dd-sec"><h3>Bilans</h3>';
+    '</div>' + dayNutrientsHTML(k, hasGoal ? g.kcal : 0) + '<div class="dd-sec"><h3>Bilans</h3>';
   if (tdee) {
     const word = v => v < 0 ? 'deficyt' : v > 0 ? 'nadwyżka' : 'na zero';
     const gd = hasGoal ? g.kcal - tdee : null, bal = eaten.kcal - tdee, est = hasGoal ? goalStatus(eaten.kcal, g.kcal) : cls(bal);   // as the day bar
