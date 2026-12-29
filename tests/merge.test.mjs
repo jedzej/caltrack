@@ -685,6 +685,17 @@ test('diet: a portion of curd cheese is 80 g, of skyr or milk a glass', () => {
   const near = (a, b) => assert.ok(Math.abs(a - b) < 0.06, a + ' ' + b);
   near(v('Twaróg chudy', 160), 2); near(v('Serek wiejski', 80), 1); near(v('Skyr naturalny', 240), 1); near(v('Skyr tiramisu', 240), 1); near(v('Twaróg chudy', 80, 'dash'), 1); near(v('Twaróg chudy', 80, 'med'), 1);
 });
+test('diet: amounts and values checked against real products', () => {
+  const near = (a, b, d = 0.06) => assert.ok(Math.abs(a - b) <= d, a + ' ' + b), row = o => ({ g: '', sat: null, sug: null, salt: null, fib: null, guess: true, ...o });
+  const pump = dietFood(P('Pumpernikiel', 177, 4.4, 1.1, 32.6), null); assert.equal(pump.g.W, 100); near(pump.salt, 1.1);
+  assert.equal(dietFood(P('Ryż gotowany biały', 145, 3, 0.3, 32), null).g.G, 41); assert.equal(dietFood(P('Hummus', 286, 8, 20, 15), null).g.L, 100); assert.equal(dietFood(P('Soczewica zielona', 317, 24, 1, 50), null).g.L, 250);
+  assert.equal(dietFood(P('Jogurt naturalny', 60, 4.3, 2, 6.2), null).sug, 0); assert.ok(dietFood(P('Serek waniliowy', 137, 7, 6, 14), null).sug > 5); assert.equal(dietFood(P('Makaron', 351, 14, 1, 70), null).sug, 0);
+  near(dietFood(P('Sos sojowy', 60, 10, 0, 5), null).salt, 16); near(dietFood(P('Kapusta kiszona', 18, 1, 0, 3), row({ salt: 0.04 })).salt, 1.6, 0.2); near(dietFood(P('Winogrona czerwone', 69, 0.7, 0.2, 18), null).fib, 1); near(dietFood(P('Jabłko Granny Smith', 58, 0, 0, 13), null).fib, 2.2);
+  assert.equal(dietFood(P('Chipsy paprykowe', 520, 6, 30, 52), row({ g: 'P', guess: false })).main, 'Y'); assert.equal(dietFood(P('Bursztyn', 383, 27, 30, 1), null).main, 'K');
+  const rule = (diet, id, n, grams, ...per) => { const es = ['01', '02', '03', '04', '05', '06', '07'].map(d => ({ ...P(n, ...per), id: d, date: '2026-12-' + d, meal: 'obiad', grams })); return evalDiet(diet, dietStats(es, new Set(es.map(e => e.date)), e => dietFood(e, null))).find(r => r.id === id).val; };
+  near(rule('talerz', 'red', 'Schab', 100, 142, 21, 6, 0), 490, 1); near(rule('talerz', 'red', 'Schab pieczony', 100, 142, 21, 6, 0), 700, 1); near(rule('talerz', 'red', 'Szynka', 100, 110, 20, 3, 1), 700, 1);
+  near(rule('nadc', 'meat', 'Pierś z kurczaka', 129, 98, 21, 1, 0), 1); near(rule('nadc', 'nuts', 'Siemię lniane', 15, 511, 20, 40, 3), 7, 0.1); near(rule('nadc', 'nuts', 'Orzechy włoskie', 43, 654, 15, 65, 7), 7, 0.1);
+});
 test('foodGroups: corrections normalized, merged, only those used go to a report', () => {
   const g = (k, group, updatedAt, deleted = false) => ({ id: 'g:' + k, group, updatedAt, deleted }), e = entry('1', 1, { name: 'Bigos domowy', date: '2026-11-28' });
   const a = normalizeState({ ...st([e]), foodGroups: [g(dietKey(e), 'V', 1), g('n:inne', 'S', 1), g('n:zle', 'XX', 1), { id: 'zle' }] }), b = normalizeState({ ...st([]), foodGroups: [g(dietKey(e), 'X', 2)] });

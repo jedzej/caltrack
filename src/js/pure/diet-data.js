@@ -39,14 +39,15 @@ const DIET_NAMES = [
   // drinks
   [/\b(cola|pepsi|sprite|fanta|energy|red bull)\b.*\b(zero|light|max|bez cukru)\b|\bwod[ay]\b(?!.*smak)|\b(kawa|espresso|americano|herbat(?:a|y|e|ka|ki)|napar|yerba)\b(?!.*(mlek|latte|cappuc|ciast|bez[ay]))/, 'I'],
   [/\b(latte|cappuccino|flat white|kawa)\b/, '=kawa-z-mlekiem'],
-  [/\b(piwo|lager|ipa|radler|cydr|heineken|lech|zywiec|tyskie|bursztyn)\b.*\b(0|0 0|zero|free|bezalk\w*)\b|bezalkohol|\bpiwo 0\b/, 'I'],
+  [/\b(piwo|lager|ipa|radler|cydr|heineken|lech|zywiec|tyskie)\b.*\b(0|0 0|zero|free|bezalk\w*)\b|bezalkohol|\bpiwo 0\b/, 'I'],
   [/\b(piwo|piwa|wino|wina|prosecco|wodka|whisky|whiskey|gin|rum|likier|nalewka|aperol|cydr|szampan|lager|ipa)\b/, 'A'],
   [/\b(napoj|mleko|drink)\b.*\b(owsian\w*|migdal\w*|ryzow\w*|kokos\w*|almond|rice|oat)\b/, '=mleko-owsiane'], [/\b(napoj|mleko|produkt|jogurt)\b.*\bsoj\w*|alpro.*soj/, '=napoj-sojowy'],
   [/\bsok z (limonki|cytryny)|\b(sok|soki)\b.*\b(pomidor\w*|warzyw\w*|marchw\w*|burak\w*|wielowarzyw\w*)\b/, 'V'], [/\b(sok|soki|smoothie)\b/, 'J'],
   [/\b(cola|pepsi|sprite|fanta|oranzada|lemoniada|nektar|napoj|tonic|energy|red bull|monster energy|kompot|kwas chlebowy|ice tea|kubus)\b/, 'C'],
+  [/\bbursztyn\b/, 'K'], [/mesterbak|\bgrovt/, 'W'], [/kal[ae]?mata/, '=oliwki-kalamata'], [/\b[mn]uss frucht/, 'N'], [/pufulet|\bczips|\bcrunchips/, 'Y'],
   // dough and dishes
   [/\bpomidor\w* suszon|suszon\w* pomidor/, 'V200T8'], [/\bskrobi/, 'I'], [/\bpaleczk\w* kukur/, 'Y'], [/\bpasta\b.*\b(fasol|ciecierz|soczew|straczk)/, 'L'], [/\btarta\b(?!.*(szpin|warzyw|losos))(?<!bulka tarta)|big milk|michalk|nuxor|cynamonk|\brurk\w* z|dumle|chocolate|hazelnut|bueno|katarzynk/, 'S'], [/\bmieszank\w* (bakal|orzech|student)/, 'N'],
-  [/\bciasto na pizz/, '=ciasto-pizza-60'], [/\bciasto francuskie/, '=ciasto-francuskie'], [/\bwafle?\b.*\b(ryz\w*|kukuryd\w*|gryczan\w*|zboz\w*)|pufulet/, 'G'],
+  [/\bciasto na pizz/, '=ciasto-pizza-60'], [/\bciasto francuskie/, '=ciasto-francuskie'], [/\bwafle?\b.*\b(ryz\w*|kukuryd\w*|gryczan\w*|zboz\w*)/, 'G'],
   [/\bsernik/, '=sernik'], [/\b(szarlotk|jablecznik)/, '=szarlotka'], [/\bfasolk\w* po bret/, '=fasolka-bretonska'], [/\bpizz/, '=pizza-margherita'],
   [/\brosol\b.*\b(z|i) makaron|\brosol z\b/, '=rosol-makaron'], [/\b(rosol(?!ow)|bulion|wywar)/, '=rosol'],
   [/\b(krem|zupa)\b.*\bdyni/, '=krem-dyniowy'], [/\b(krem|zupa)\b.*\bbrokul/, '=krem-brokulowy'], [/\bpomidorow\w*\b.*\bmakaron|\bzupa pomidorow\w* z\b/, '=pomidorowa-makaron'], [/\bzupa\b.*\bpomidor|^pomidorowa$/, '=zupa-pomidorowa'],
@@ -82,7 +83,7 @@ const DIET_NAMES = [
   [/\b(twarog|twarozek|ser twarog|ser bial|serek|serki|bieluch|jogurt|kefir|maslank|skyr|mleko|mleka|zsiadle|ricotta|cottage|almette|ser polt|serwatk|ser chudy|ser tlusty\b)/, 'M'], [/\b(ser|sera|sery|gouda|cheddar|mo[zc]+arel|feta|favita|parmez|grana|edam|radamer|camembert|brie|halloumi|manouri|oscyp|emmental|gruyer|burrat|gorgonz|pecorin|mascarp|korycin|mimolet|havarti|maasdam|tylzyc|salami ser)/, 'K'],
   // legumes, vegetables, fruit
   [/\bfasol\w* (szparag|zielona)|\bszparagowa/, 'V'], [/\b(fasol|ciecierz|cieciork|soczew|groch\b|\bsoja|soj[iy]\b|tofu|tempeh|hummus|bob\b|falafel|straczk|edamame|pasta .*(fasol|straczk))/, 'L'], [/\b(ziemniak|kartof|batat|puree|talarki)/, 'P'],
-  [/\b(pomidor|passat|koncentrat|przecier|ogork|ogorek|ogorecz|cornichon|korniszon|patison|bambus|papryk|cebul|czosn|szczypi|marchew|marchw|pietrusz|natka|seler|burak|burac|brokul|kalafior|kapust|kimchi|salat|rukol|roszponk|szpinak|jarmuz|rzodkiew|por\b|pora\b|cukini|baklazan|pieczark|grzyb|kurki|boczniak|dyni|kukuryd|kolba|groszek|szparag|bruksel|kalarep|kielk|warzyw|wloszcz|mix salat|rabarbar|cykori|karczoch|fenkul|chrzan|koper|bazyli|rzep)/, 'V'],
+  [/\b(pomidor|passat|koncentrat|przecier|papryczk|ogork|ogorek|ogorecz|cornichon|korniszon|patison|bambus|papryk|cebul|czosn|szczypi|marchew|marchw|pietrusz|natka|seler|burak|burac|brokul|kalafior|kapust|kimchi|salat|rukol|roszponk|szpinak|jarmuz|rzodkiew|por\b|pora\b|cukini|baklazan|pieczark|grzyb|kurki|boczniak|dyni|kukuryd|kolba|groszek|szparag|bruksel|kalarep|kielk|warzyw|wloszcz|mix salat|rabarbar|cykori|karczoch|fenkul|chrzan|koper|bazyli|rzep)/, 'V'],
   [/\b(jabl|grusz|sliw|banan|pomaran|mandaryn|klementyn|grejp|cytryn|limonk|kiwi|trusk|borow|jagod|malin|jezyn|porzecz|winogr|brzoskw|nektaryn|paragua|morel|czeresn|wisni|arbuz|melon|ananas|mango|awokado|avocado|daktyl|rodzyn|figi|figa|zurawin|kaki\b|granat|papaj|owoc|mus\b|muss\b|frucht|agrest|aroni|liczi|marakuj|pomelo)/, 'F'],
   // grain
   [/\b(orkisz\w*|owsian\w*|razow|graham|pelnoziarn|pelne ziarno|pelnego ziar|wieloziarn|pumpern\w*|bran\b|otreb|kasz\w* (?!mann|kusk)|gryczan|jaglan|peczak|jeczmien|bulgur|komos|quinoa|amarant|ryz\w* (braz|dzik|czerw|czarn)|brazow\w* ryz|chleb zytni|zytni na zakw)/, 'W'],
