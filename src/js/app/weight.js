@@ -93,14 +93,17 @@ const PHASES = { m: ['Miesiączka', 'Waga zwykle spada w ciągu kilku dni od poc
   o: ['Owulacja (szacunkowo)', 'Możliwy krótki wzrost wagi o kilkaset gramów, zwykle znika po 1–2 dniach.', 'Owulacja'],
   l: ['Faza lutealna', 'Organizm zatrzymuje więcej wody, a apetyt często rośnie. Wzrost wagi o 0,5–2 kg przed miesiączką to woda, nie tłuszcz: patrz na średnią z cyklu.', 'Lutealna'] };
 PHASES.x = ['Po spodziewanym terminie', 'Jeśli miesiączka już się zaczęła, wpisz jej pierwszy dzień powyżej.', 'Spóźnienie'];
-// What to expect in each phase (typical, it differs between women): [label, text]
+// What to expect in each phase (typical, it differs between women): [label, text]. Weight and appetite only: no phase is
+// called a stronger or a weaker one, as studies find next to no effect of the phase on strength and endurance (McNulty 2020,
+// Colenso-Semple 2023), and foretelling low energy discourages by itself. Training has one text, the same in every phase.
 const PHASE_EXPECT = {
-  m: [['Waga', 'spada w ciągu kilku dni, gdy schodzi woda zatrzymana przed miesiączką.'], ['Apetyt', 'wraca do zwykłego.'], ['Energia', 'możliwe zmęczenie i skurcze w pierwszych dniach; lżejszy trening jest w porządku.']],
-  f: [['Waga', 'najniższa i najstabilniejsza w cyklu: najlepszy moment, żeby porównywać się z poprzednimi cyklami.'], ['Apetyt', 'zwykle mniejszy, łatwiej trzymać deficyt.'], ['Energia', 'zwykle rośnie: dobry czas na cięższe treningi.']],
-  o: [['Waga', 'możliwy krótki wzrost o kilkaset gramów, zwykle znika po 1–2 dniach.'], ['Apetyt', 'bez większych zmian.'], ['Energia', 'zwykle wysoka.']],
-  l: [['Waga', 'rośnie o 0,5–2 kg przez zatrzymaną wodę, najbardziej tuż przed miesiączką. To nie tłuszcz: patrz na średnią z cyklu.'], ['Apetyt', 'często większy, zwłaszcza na słodkie. Spalanie też nieco rośnie, ale zwykle mniej, niż podpowiada apetyt.'], ['Energia', 'pod koniec fazy może spadać, sen bywa gorszy.']],
+  m: [['Waga', 'spada w ciągu kilku dni, gdy schodzi woda zatrzymana przed miesiączką.'], ['Apetyt', 'zwykle taki jak na co dzień.']],
+  f: [['Waga', 'najniższa i najstabilniejsza w cyklu: najlepszy moment, żeby porównywać się z poprzednimi cyklami.'], ['Apetyt', 'zwykle taki jak na co dzień.']],
+  o: [['Waga', 'możliwy krótki wzrost o kilkaset gramów, zwykle znika po 1–2 dniach.'], ['Apetyt', 'bez większych zmian.']],
+  l: [['Waga', 'może wzrosnąć o 0,5–2 kg przez zatrzymaną wodę. To nie tłuszcz i nie cofa Twoich postępów: patrz na średnią z cyklu.'], ['Apetyt', 'może być trochę większy, organizm też spala wtedy nieco więcej. Sycące posiłki z białkiem i błonnikiem ułatwiają trzymanie celu.']],
   x: [['Waga', 'może być jeszcze podwyższona przez wodę, aż miesiączka się zacznie.'], ['Długość', 'cykl o kilka dni dłuższy niż średnio to częsta rzecz.']]
 };
+const PHASE_TRAINING = ['Trening', 'w każdej fazie możesz ćwiczyć i bić rekordy: w badaniach faza cyklu prawie nie wpływa na siłę i wytrzymałość. Kieruj się tym, jak czujesz się danego dnia, nie kalendarzem.'];
 const plDays = n => n === 1 ? 'dzień' : 'dni';
 // The tip under the phase bar: the chosen phase, its days in the cycle in progress (past, now or to come) and what to expect.
 // mid: where its arrow points, in % of the bar.
@@ -112,7 +115,7 @@ function cycTipHTML(ph, p, mid) {
     : 'teraz · ' + span + (toEnd === 0 ? ', ostatni dzień' : ', jeszcze ' + toEnd + ' ' + plDays(toEnd));
   return '<div class="cyc-tip ph-' + p.k + '" style="--at:' + mid + '%" aria-live="polite"><div class="cyc-tip-h"><b>' + PHASES[p.k][0] + '</b><span class="muted small">' + (p.k === 'x' ? '' : 'dni ' + p.from + '–' + p.to + ' · ') + when + '</span></div>' +
     (p.k === 'x' ? '<div>' + PHASES.x[1] + '</div>' : '') +
-    '<dl>' + PHASE_EXPECT[p.k].map(([l, x]) => '<dt>' + l + '</dt><dd>' + x + '</dd>').join('') + '</dl></div>';
+    '<dl>' + PHASE_EXPECT[p.k].concat([PHASE_TRAINING]).map(([l, x]) => '<dt>' + l + '</dt><dd>' + x + '</dd>').join('') + '</dl></div>';
 }
 function renderCycle() {
   if (!$('c-date').value) $('c-date').value = todayKey();
